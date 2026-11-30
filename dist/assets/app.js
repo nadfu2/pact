@@ -89,7 +89,7 @@ body>[role="dialog"]>div:last-child,body>[data-more-sheet]>div:last-child{animat
 @media (min-width:820px){.pact-root{max-width:calc(1000px / var(--pact-zoom,1))}}
 @media (max-width:1000px){.pact-root{border-left:0!important;border-right:0!important;box-shadow:none!important}}
 /* ---- v10.33 desktop: front-page layout at wide widths ---- */
-@media (min-width:1180px){
+@media (min-width:1024px){
 .pact-root{max-width:1440px!important;border-left:0!important;border-right:0!important;box-shadow:none!important}
 .pact-root>header{order:1;padding-left:48px!important;padding-right:48px!important;padding-top:22px!important}
 .pact-root .np-title{font-size:64px!important;line-height:1.05}

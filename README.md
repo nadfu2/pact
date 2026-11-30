@@ -389,7 +389,7 @@ Tests: `test/v9.mjs` (52 checks). `test/v8.mjs` now expects the Energy button on
 - "Today at a glance" flag follows the updated green accent in dark mode.
 
 ## v10.33: desktop layout
-- At widths of 1180px and up the app becomes a front page: a larger masthead, the five tabs as a newspaper section bar under it (instead of the bottom bar), a wider page, and no ruled background lines.
+- at widths of 1024px and up the app becomes a front page: a larger masthead, the five tabs as a newspaper section bar under it (instead of the bottom bar), a wider page, and no ruled background lines.
 - Home becomes two columns (with the greeting and "Today at a glance" across the top). Ideas, Schedule, Development and Social sit in a centred wide column.
 - Phones and tablets under 1180px are unchanged.
 - Not done yet: three-pane Messages, Ideas map strip and the Friend Book profile panel from the mockups.
