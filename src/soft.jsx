@@ -3,24 +3,24 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 
 export const TONE = {
-  for: 'linear-gradient(160deg,#5A2A1E,#33110A)',
-  clay: 'linear-gradient(160deg,#C9CE8E,#B6BB79)',
-  sand: 'linear-gradient(160deg,#FFEC9C,#FBDD6F)',
-  moss: 'linear-gradient(160deg,#F9D0CE,#F2B9B6)',
+  for: 'linear-gradient(160deg,#7A4A3F,#4E2A23)',
+  clay: 'linear-gradient(160deg,#E8683C,#D14C18)',
+  sand: 'linear-gradient(160deg,#F8DFA0,#F4D68C)',
+  moss: 'linear-gradient(160deg,#8A5548,#6E3F34)',
 };
-const SH = '0 12px 26px rgba(68,25,16,.22), inset 0 1px 0 rgba(255,255,255,.22)';
-const INK = '#441910';
+const SH = '0 12px 26px rgba(103,60,51,.22), inset 0 1px 0 rgba(255,255,255,.22)';
+const INK = '#673C33';
 
 export const Title = ({ children }) => (
-  <h2 className="soft-title" style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 58, lineHeight: .95, letterSpacing: '-.045em', margin: '4px 0 14px' }}>{children}<span style={{ color: '#8A8F4A' }}>.</span></h2>
+  <h2 className="soft-title" style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 58, lineHeight: .95, letterSpacing: '-.045em', margin: '4px 0 14px' }}>{children}<span style={{ color: '#D14C18' }}>.</span></h2>
 );
 export const Tile = ({ tone = 'sand', onClick, style, children, ...p }) => {
   const dark = tone !== 'sand';
-  return <button {...p} className={dark ? 'soft-tile soft-dark' : 'soft-tile soft-sand'} onClick={onClick} style={{ border: 0, borderRadius: 28, padding: 18, textAlign: 'left', color: dark ? '#FFF7D6' : INK, background: TONE[tone], boxShadow: SH, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', ...style }}>{children}</button>;
+  return <button {...p} className={dark ? 'soft-tile soft-dark' : 'soft-tile soft-sand'} onClick={onClick} style={{ border: 0, borderRadius: 28, padding: 18, textAlign: 'left', color: dark ? '#FBEFCB' : INK, background: TONE[tone], boxShadow: SH, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', ...style }}>{children}</button>;
 };
 export const Cap = ({ children, style }) => <div style={{ fontSize: 10, letterSpacing: '.2em', fontWeight: 700, textTransform: 'uppercase', opacity: .75, ...style }}>{children}</div>;
 export const Big = ({ children, size = 30, style }) => <div style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: size, letterSpacing: '-.04em', lineHeight: 1, ...style }}>{children}</div>;
-export const Pill = ({ children, tone = 'for', ...p }) => <button {...p} style={{ border: 0, borderRadius: 999, padding: '14px 22px', fontWeight: 700, fontSize: 15, color: tone === 'sand' ? INK : '#FFF7D6', background: TONE[tone], boxShadow: SH, ...(p.style || {}) }}>{children}</button>;
+export const Pill = ({ children, tone = 'for', ...p }) => <button {...p} style={{ border: 0, borderRadius: 999, padding: '14px 22px', fontWeight: 700, fontSize: 15, color: tone === 'sand' ? INK : '#FBEFCB', background: TONE[tone], boxShadow: SH, ...(p.style || {}) }}>{children}</button>;
 
 
 export const CamIcon = ({ size = 22 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"><path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4z" /><circle cx="12" cy="13" r="3.6" /></svg>;
@@ -68,13 +68,13 @@ export function PostcardCamera({ cloud, signedIn, showFab }) {
   return <>
     <input ref={ref} data-postcard-input type="file" accept="image/*" capture="environment" onChange={onPick} style={{ display: 'none' }} />
     {showFab && <button data-postcard-fab aria-label="Send a postcard" onClick={() => ref.current && ref.current.click()} style={{ position: 'fixed', right: 20, bottom: 'calc(96px + env(safe-area-inset-bottom))', zIndex: 60, width: 64, height: 64, borderRadius: 999, border: 0, background: TONE.clay, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: SH, cursor: 'pointer' }}><CamIcon size={28} /></button>}
-    {toast && <div data-postcard-toast role="status" className="soft-dark" style={{ position: 'fixed', left: 16, right: 16, bottom: kb.inset > 80 ? kb.inset + 12 : 'calc(170px + env(safe-area-inset-bottom))', zIndex: 100001, borderRadius: 26, padding: '14px 16px', background: toast.state === 'err' ? TONE.clay : TONE.for, color: '#FFF7D6', boxShadow: '0 14px 30px rgba(0,0,0,.35)' }}>
+    {toast && <div data-postcard-toast role="status" className="soft-dark" style={{ position: 'fixed', left: 16, right: 16, bottom: kb.inset > 80 ? kb.inset + 12 : 'calc(170px + env(safe-area-inset-bottom))', zIndex: 100001, borderRadius: 26, padding: '14px 16px', background: toast.state === 'err' ? TONE.clay : TONE.for, color: '#FBEFCB', boxShadow: '0 14px 30px rgba(0,0,0,.35)' }}>
       {toast.state === 'sending' && <div style={{ fontWeight: 700 }}>Sending…</div>}
       {toast.state === 'err' && <div style={{ fontSize: 14, fontWeight: 600 }}>{toast.msg}</div>}
       {toast.state === 'sent' && !capOpen && <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <div style={{ flex: 1 }}><Big size={18}>Sent to your friends</Big><div style={{ fontSize: 12, opacity: .75, marginTop: 4 }}>Gone in 24 hours. Saved to your weekly recap.</div></div>
-        <button data-postcard-undo onClick={undo} style={{ border: 0, borderRadius: 999, padding: '9px 14px', background: 'rgba(244,239,228,.18)', color: '#FFF7D6', fontWeight: 700 }}>Undo</button>
-        <button data-postcard-caption className="soft-keep" onClick={() => setCapOpen(true)} style={{ border: 0, borderRadius: 999, padding: '9px 14px', background: '#FFF7D6', color: '#441910', fontWeight: 700 }}>Caption</button>
+        <button data-postcard-undo onClick={undo} style={{ border: 0, borderRadius: 999, padding: '9px 14px', background: 'rgba(244,239,228,.18)', color: '#FBEFCB', fontWeight: 700 }}>Undo</button>
+        <button data-postcard-caption className="soft-keep" onClick={() => setCapOpen(true)} style={{ border: 0, borderRadius: 999, padding: '9px 14px', background: '#FBEFCB', color: '#673C33', fontWeight: 700 }}>Caption</button>
       </div>}
       {toast.state === 'sent' && capOpen && <div style={{ display: 'flex', gap: 8 }}>
         <input data-postcard-caption-input className="soft-field" autoFocus value={capText} onChange={e => setCapText(e.target.value.slice(0, 140))} placeholder="Add a caption" style={{ flex: 1, minWidth: 0, border: 0, borderRadius: 999, padding: '10px 14px', background: 'rgba(244,239,228,.95)', color: INK, fontSize: 15 }} />
@@ -91,13 +91,13 @@ export function PostcardViewer({ items, Avatar, onClose, onDelete }) {
   React.useEffect(() => { const t = setTimeout(() => { if (i < items.length - 1) setI(i + 1); else onClose(); }, 5500); return () => clearTimeout(t); }, [i, items.length]); // eslint-disable-line
   if (!cur) return null;
   const go = (d) => { const n = i + d; if (n < 0) return; if (n >= items.length) onClose(); else setI(n); };
-  return createPortal(<div data-postcard-viewer role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, zIndex: 100002, background: '#33110A', color: '#FFF7D6' }}>
+  return createPortal(<div data-postcard-viewer role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, zIndex: 100002, background: '#4E2A23', color: '#FBEFCB' }}>
     {cur.image ? <img src={cur.image} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ position: 'absolute', inset: 0, background: TONE.for }} />}
     <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(0,0,0,.45),transparent 25%,transparent 65%,rgba(0,0,0,.6))' }} />
     <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '35%' }} onClick={() => go(-1)} />
     <div style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: '65%' }} onClick={() => go(1)} />
     <div style={{ position: 'absolute', left: 14, right: 14, top: 'calc(14px + env(safe-area-inset-top))', display: 'flex', gap: 5 }}>
-      {items.map((_, j) => <div key={j} style={{ flex: 1, height: 4, borderRadius: 2, background: j < i ? '#FFF7D6' : 'rgba(244,239,228,.35)', overflow: 'hidden' }}>{j === i && <div key={i} style={{ height: '100%', background: '#FFF7D6', animation: 'pactStory 5.5s linear forwards' }} />}</div>)}
+      {items.map((_, j) => <div key={j} style={{ flex: 1, height: 4, borderRadius: 2, background: j < i ? '#FBEFCB' : 'rgba(244,239,228,.35)', overflow: 'hidden' }}>{j === i && <div key={i} style={{ height: '100%', background: '#FBEFCB', animation: 'pactStory 5.5s linear forwards' }} />}</div>)}
     </div>
     <style>{'@keyframes pactStory{from{width:0}to{width:100%}}'}</style>
     <div style={{ position: 'absolute', left: 14, right: 14, top: 'calc(32px + env(safe-area-inset-top))', display: 'flex', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>
@@ -105,7 +105,7 @@ export function PostcardViewer({ items, Avatar, onClose, onDelete }) {
       <div style={{ flex: 1 }}><b>{cur.mine ? 'You' : (cur.display_name || cur.username)}</b><div style={{ fontSize: 11, opacity: .8 }}>{ago(cur.created_at)}</div></div>
     </div>
     <button aria-label="Close" data-postcard-close onClick={onClose} style={{ position: 'absolute', right: 14, top: 'calc(32px + env(safe-area-inset-top))', width: 40, height: 40, borderRadius: 999, border: 0, background: 'rgba(0,0,0,.35)', color: '#fff', fontSize: 22 }}>×</button>
-    {cur.tags && <div style={{ position: 'absolute', left: 18, bottom: 'calc(96px + env(safe-area-inset-bottom))', display: 'flex', gap: 6, pointerEvents: 'none' }}>{String(cur.tags).split(',').filter(Boolean).map(tg => <span key={tg} style={{ borderRadius: 999, padding: '5px 11px', fontSize: 12, fontWeight: 800, background: 'rgba(244,239,228,.92)', color: '#441910' }}>{tg === 'new' ? (cur.mine ? '✦ New for me' : '✦ New for them') : tg === 'outside' ? '☀ Outside' : tg}</span>)}</div>}
+    {cur.tags && <div style={{ position: 'absolute', left: 18, bottom: 'calc(96px + env(safe-area-inset-bottom))', display: 'flex', gap: 6, pointerEvents: 'none' }}>{String(cur.tags).split(',').filter(Boolean).map(tg => <span key={tg} style={{ borderRadius: 999, padding: '5px 11px', fontSize: 12, fontWeight: 800, background: 'rgba(244,239,228,.92)', color: '#673C33' }}>{tg === 'new' ? (cur.mine ? '✦ New for me' : '✦ New for them') : tg === 'outside' ? '☀ Outside' : tg}</span>)}</div>}
     {cur.body && <div style={{ position: 'absolute', left: 18, right: 18, bottom: 'calc(40px + env(safe-area-inset-bottom))', fontSize: 18, fontWeight: 600, lineHeight: 1.3, textShadow: '0 1px 8px rgba(0,0,0,.5)', pointerEvents: 'none' }}>{cur.body}</div>}
     {cur.mine && <button data-postcard-delete onClick={() => { onDelete(cur); }} style={{ position: 'absolute', right: 14, bottom: 'calc(34px + env(safe-area-inset-bottom))', border: 0, borderRadius: 999, padding: '9px 14px', background: 'rgba(0,0,0,.4)', color: '#fff', fontWeight: 700 }}>Delete</button>}
   </div>, document.body);
@@ -126,8 +126,8 @@ export function SoftHome({ c }) {
     <div data-soft-home style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 90 }}>
       <div data-soft-rings style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 2px 0' }}>
         {rings.map(([k, l]) => { const on = per === k; return <button key={k} data-soft-ring={k} aria-pressed={on} onClick={() => setPer(k)} style={{ border: 0, background: 'none', padding: 0, textAlign: 'center', color: 'inherit', width: 74 }}>
-          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 66, height: 66, borderRadius: 999, margin: '0 auto', padding: 4, background: on ? 'linear-gradient(160deg,#C9CE8E,#B6BB79)' : 'linear-gradient(160deg,#FFEC9C,#FBDD6F)', boxShadow: SH }}>
-            <span className={on ? 'soft-dark' : 'soft-sand'} style={{ width: '100%', height: '100%', borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: on ? TONE.for : '#FFF7D6', color: on ? '#FFF7D6' : INK, fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 22, letterSpacing: '-.04em' }}>{sets[k].length}</span>
+          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 66, height: 66, borderRadius: 999, margin: '0 auto', padding: 4, background: on ? 'linear-gradient(160deg,#E8683C,#D14C18)' : 'linear-gradient(160deg,#F8DFA0,#F4D68C)', boxShadow: SH }}>
+            <span className={on ? 'soft-dark' : 'soft-sand'} style={{ width: '100%', height: '100%', borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: on ? TONE.for : '#FBEFCB', color: on ? '#FBEFCB' : INK, fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 22, letterSpacing: '-.04em' }}>{sets[k].length}</span>
           </span>
           <span style={{ display: 'block', fontSize: 10, letterSpacing: '.2em', fontWeight: 700, marginTop: 6, opacity: on ? 1 : .6 }}>{l}</span></button>; })}
       </div>
@@ -156,7 +156,7 @@ export function SoftHome({ c }) {
       <Tile tone="sand" as="div" data-soft-how style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '16px 18px', cursor: 'default' }} onClick={undefined}>
         <Big size={24}>How are you?</Big>
         <span style={{ display: 'flex', gap: 10 }}>
-          {[['mood', '☺', onMood], ['energy', '⚡', onEnergy], ['note', '✎', onNote]].map(([k, g, fn]) => <span key={k} className="soft-light" role="button" tabIndex={0} aria-label={k} data-soft-log={k} onClick={fn} style={{ width: 44, height: 44, borderRadius: 999, background: INK, color: '#FFF7D6', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>{g}</span>)}
+          {[['mood', '☺', onMood], ['energy', '⚡', onEnergy], ['note', '✎', onNote]].map(([k, g, fn]) => <span key={k} className="soft-light" role="button" tabIndex={0} aria-label={k} data-soft-log={k} onClick={fn} style={{ width: 44, height: 44, borderRadius: 999, background: INK, color: '#FBEFCB', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>{g}</span>)}
         </span>
       </Tile>
       <div>
@@ -170,9 +170,9 @@ export function SoftHome({ c }) {
         </div>
       </div>
       <Pill data-soft-plan onClick={onPlan} tone="clay">+ Plan something</Pill>
-      <button data-soft-roamie onClick={onRoamie} style={{ border: 0, borderRadius: 999, padding: '16px 20px', background: INK, color: '#FFF7D6', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: SH, textAlign: 'left' }}>
+      <button data-soft-roamie onClick={onRoamie} style={{ border: 0, borderRadius: 999, padding: '16px 20px', background: INK, color: '#FBEFCB', display: 'flex', justifyContent: 'space-between', alignItems: 'center', boxShadow: SH, textAlign: 'left' }}>
         <span><b style={{ letterSpacing: '.2em', fontSize: 11 }}>ASK ROAMIE</b> <span style={{ opacity: .6, fontSize: 14, marginLeft: 8 }}>or log anything…</span></span>
-        <span style={{ width: 38, height: 38, borderRadius: 999, background: '#8A8F4A', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>🎙</span>
+        <span style={{ width: 38, height: 38, borderRadius: 999, background: '#D14C18', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>🎙</span>
       </button>
     </div>
   );
@@ -189,8 +189,8 @@ export function SoftPlanBody({ cols, matching, canMatch, onToggleMatch, friends,
   const initial = (n) => (String(n || '?').trim()[0] || '?').toUpperCase();
   return (
     <section data-listings data-soft-plan>
-      <div style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(68,25,16,.09)', marginTop: 10 }}>
-        {[['Just me', false], ['Time match', true]].map(([l, v]) => <button key={l} data-soft-seg={v ? 'match' : 'me'} aria-pressed={matching === v} onClick={() => { if (matching !== v && (canMatch || !v)) onToggleMatch(); }} style={{ flex: 1, border: 0, borderRadius: 999, padding: '11px 0', fontWeight: 700, fontSize: 14, background: matching === v ? TONE.for : 'transparent', color: matching === v ? '#FFF7D6' : 'inherit', boxShadow: matching === v ? '0 6px 14px rgba(68,25,16,.25), inset 0 1px 0 rgba(255,255,255,.2)' : 'none' }}>{l}</button>)}
+      <div style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(103,60,51,.09)', marginTop: 10 }}>
+        {[['Just me', false], ['Time match', true]].map(([l, v]) => <button key={l} data-soft-seg={v ? 'match' : 'me'} aria-pressed={matching === v} onClick={() => { if (matching !== v && (canMatch || !v)) onToggleMatch(); }} style={{ flex: 1, border: 0, borderRadius: 999, padding: '11px 0', fontWeight: 700, fontSize: 14, background: matching === v ? TONE.for : 'transparent', color: matching === v ? '#FBEFCB' : 'inherit', boxShadow: matching === v ? '0 6px 14px rgba(103,60,51,.25), inset 0 1px 0 rgba(255,255,255,.2)' : 'none' }}>{l}</button>)}
       </div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', margin: '14px 4px 8px' }}>
         <Big size={22}>{title}</Big>
@@ -198,9 +198,9 @@ export function SoftPlanBody({ cols, matching, canMatch, onToggleMatch, friends,
       </div>
       {matching && <div data-match-picker style={{ margin: '4px 0 10px' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
-          {friends.map(f => <span key={f.id} data-match-chip={f.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '5px 6px 5px 5px', borderRadius: 999, background: TONE.moss, color: '#FFF7D6', boxShadow: SH }}>
+          {friends.map(f => <span key={f.id} data-match-chip={f.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '5px 6px 5px 5px', borderRadius: 999, background: TONE.moss, color: '#FBEFCB', boxShadow: SH }}>
             <span style={{ width: 28, height: 28, borderRadius: 999, background: TONE.for, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 13 }}>{initial(f.name)}</span><b style={{ fontSize: 13 }}>{f.name}</b>
-            <button data-match-remove={f.id} aria-label={`Stop comparing with ${f.name}`} onClick={() => onUnpick(f.id)} style={{ width: 24, height: 24, border: 0, borderRadius: 999, background: 'rgba(255,255,255,.2)', color: '#FFF7D6' }}>×</button></span>)}
+            <button data-match-remove={f.id} aria-label={`Stop comparing with ${f.name}`} onClick={() => onUnpick(f.id)} style={{ width: 24, height: 24, border: 0, borderRadius: 999, background: 'rgba(255,255,255,.2)', color: '#FBEFCB' }}>×</button></span>)}
           <button data-match-add aria-expanded={pickerOpen || friends.length === 0} onClick={() => setPickerOpen(o => !o)} style={{ width: 38, height: 38, borderRadius: 999, border: '2px dashed currentColor', background: 'transparent', color: 'inherit', fontSize: 20 }}>+</button>
         </div>
         {(pickerOpen || friends.length === 0) && <div data-match-list style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -217,7 +217,7 @@ export function SoftPlanBody({ cols, matching, canMatch, onToggleMatch, friends,
             <div />{cols.map(c => <div key={c.id} style={{ textAlign: 'center', fontSize: 10, letterSpacing: '.2em', fontWeight: 700, textTransform: 'uppercase', opacity: .65 }}>{c.name}</div>)}
           </div>
           <div ref={scroller} data-list-scroll style={{ maxHeight: 460, overflowY: 'auto', overscrollBehavior: 'contain' }}>
-            <div style={{ position: 'relative', height: 24 * PX, display: 'grid', gridTemplateColumns: grid, backgroundImage: `repeating-linear-gradient(to bottom,transparent 0,transparent ${PX - 1}px,rgba(68,25,16,.08) ${PX - 1}px,rgba(68,25,16,.08) ${PX}px)` }}>
+            <div style={{ position: 'relative', height: 24 * PX, display: 'grid', gridTemplateColumns: grid, backgroundImage: `repeating-linear-gradient(to bottom,transparent 0,transparent ${PX - 1}px,rgba(103,60,51,.08) ${PX - 1}px,rgba(103,60,51,.08) ${PX}px)` }}>
               <div style={{ position: 'relative' }}>{Array.from({ length: 24 }, (_, h) => <div key={h} style={{ position: 'absolute', left: 0, top: top(h * 60) + 3, width: 28, textAlign: 'right', fontSize: 10, opacity: .55 }}>{String(h).padStart(2, '0')}</div>)}</div>
               {cols.map((c, ci) => (
                 <div key={c.id} data-list-col={c.id} onClick={c.mine ? (e) => { if (e.target.closest('[data-list-block],[data-cal-block]')) return; const r = e.currentTarget.getBoundingClientRect(); const st = Math.max(0, Math.min(1380, Math.floor(((e.clientY - r.top) / PX) * 4) * 15)); onSlot && onSlot(st, Math.min(1440, st + 60)); } : undefined} style={{ position: 'relative', cursor: c.mine ? 'pointer' : undefined }}>
@@ -227,14 +227,14 @@ export function SoftPlanBody({ cols, matching, canMatch, onToggleMatch, friends,
                     const tn = b.kind === 'cal' ? 'sand' : c.mine ? (b.past ? 'moss' : (i % 3 === 1 ? 'clay' : 'for')) : (ci % 2 ? 'sand' : 'moss');
                     const dark = tn !== 'sand';
                     return <button key={i} data-list-block={c.mine && b.kind !== 'cal' ? b.id : undefined} data-cal-block={b.kind === 'cal' ? '' : undefined} disabled={!c.mine || b.kind === 'cal'} onClick={() => c.mine && b.kind !== 'cal' && onTapTask(b.id)}
-                      className={dark ? 'soft-dark' : 'soft-sand'} style={{ position: 'absolute', top: top(b.s), height: h, left: `calc(${(b.lane || 0) * w}% + 2px)`, width: `calc(${w}% - 5px)`, border: 0, borderRadius: 18, padding: '7px 10px', textAlign: 'left', overflow: 'hidden', background: TONE[tn], color: dark ? '#FFF7D6' : INK, boxShadow: SH, opacity: b.past ? .6 : 1 }}>
+                      className={dark ? 'soft-dark' : 'soft-sand'} style={{ position: 'absolute', top: top(b.s), height: h, left: `calc(${(b.lane || 0) * w}% + 2px)`, width: `calc(${w}% - 5px)`, border: 0, borderRadius: 18, padding: '7px 10px', textAlign: 'left', overflow: 'hidden', background: TONE[tn], color: dark ? '#FBEFCB' : INK, boxShadow: SH, opacity: b.past ? .6 : 1 }}>
                       {c.mine ? <><b style={{ display: 'block', fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 13, letterSpacing: '-.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.t}</b>{h >= 44 && <span style={{ fontSize: 10.5, opacity: .8 }}>{String(Math.floor(b.s / 60)).padStart(2, '0')}:{String(b.s % 60).padStart(2, '0')} – {String(Math.floor(b.e / 60) % 24).padStart(2, '0')}:{String(b.e % 60).padStart(2, '0')}</span>}</> : <span style={{ fontSize: 11, fontWeight: 700 }}>Busy</span>}
                     </button>;
                   })}
                 </div>
               ))}
-              {nowMin != null && isToday && <div style={{ position: 'absolute', left: 34, right: 0, top: top(nowMin), height: 2, background: '#8A8F4A', borderRadius: 2, pointerEvents: 'none' }}><span style={{ position: 'absolute', left: -4, top: -4, width: 10, height: 10, borderRadius: 99, background: '#8A8F4A' }} /></div>}
-              {free.map((f, i) => <div key={i} data-all-free style={{ position: 'absolute', left: 36, right: 2, top: top(f.s), height: top(f.e) - top(f.s), borderRadius: 18, background: 'rgba(200,100,60,.16)', border: '2px dashed rgba(200,100,60,.6)', pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 800, letterSpacing: '.18em', color: '#B6BB79' }}>ALL FREE</div>)}
+              {nowMin != null && isToday && <div style={{ position: 'absolute', left: 34, right: 0, top: top(nowMin), height: 2, background: '#D14C18', borderRadius: 2, pointerEvents: 'none' }}><span style={{ position: 'absolute', left: -4, top: -4, width: 10, height: 10, borderRadius: 99, background: '#D14C18' }} /></div>}
+              {free.map((f, i) => <div key={i} data-all-free style={{ position: 'absolute', left: 36, right: 2, top: top(f.s), height: top(f.e) - top(f.s), borderRadius: 18, background: 'rgba(200,100,60,.16)', border: '2px dashed rgba(200,100,60,.6)', pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 800, letterSpacing: '.18em', color: '#D14C18' }}>ALL FREE</div>)}
             </div>
           </div>
         </div>
@@ -248,7 +248,7 @@ export function SoftPlanBody({ cols, matching, canMatch, onToggleMatch, friends,
 export function SoftIdeas({ items, cat, cats, onCat, savedCount, showFavs, onFavs, onSearch, onOpen, onAdd, onFav, isFav, onSurprise, adventure, onBack, more, filters, photo, broken, setBroken, clip }) {
   const hero = items[0], rest = items.slice(1);
   const label = showFavs ? 'Saved' : cat;
-  const chip = (on) => ({ border: 0, borderRadius: 999, padding: '10px 16px', fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap', flexShrink: 0, background: on ? TONE.for : TONE.sand, color: on ? '#FFF7D6' : INK, boxShadow: on ? SH : '0 4px 10px rgba(68,25,16,.1), inset 0 1px 0 rgba(255,255,255,.5)' });
+  const chip = (on) => ({ border: 0, borderRadius: 999, padding: '10px 16px', fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap', flexShrink: 0, background: on ? TONE.for : TONE.sand, color: on ? '#FBEFCB' : INK, boxShadow: on ? SH : '0 4px 10px rgba(103,60,51,.1), inset 0 1px 0 rgba(255,255,255,.5)' });
   return (
     <div data-ideas-front data-soft-ideas style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 90 }}>
       <button data-ideas-search-toggle onClick={onSearch} className="soft-sand" style={{ border: 0, borderRadius: 999, padding: '14px 20px', textAlign: 'left', background: TONE.sand, boxShadow: SH, opacity: .95 }}>🔍 <span style={{ opacity: .6, marginLeft: 6 }}>Search places and ideas</span></button>
@@ -264,7 +264,7 @@ export function SoftIdeas({ items, cat, cats, onCat, savedCount, showFavs, onFav
           <Big size={40} style={{ marginTop: 8, overflowWrap: 'anywhere' }}>{hero.title}</Big>
           <div style={{ fontSize: 14, opacity: .85, marginTop: 8 }}>{clip(hero.desc)}{hero.distance ? ` · ${hero.distance}` : ''}</div>
         </div>
-        <button data-fav-heart className="soft-keep" aria-pressed={isFav(hero)} aria-label="Save" onClick={(e) => { e.stopPropagation(); onFav(hero); }} style={{ position: 'absolute', right: 16, top: 16, width: 44, height: 44, borderRadius: 999, border: 0, background: 'rgba(255,255,255,.9)', color: isFav(hero) ? '#8A8F4A' : INK, fontSize: 20 }}>{isFav(hero) ? '♥' : '♡'}</button>
+        <button data-fav-heart className="soft-keep" aria-pressed={isFav(hero)} aria-label="Save" onClick={(e) => { e.stopPropagation(); onFav(hero); }} style={{ position: 'absolute', right: 16, top: 16, width: 44, height: 44, borderRadius: 999, border: 0, background: 'rgba(255,255,255,.9)', color: isFav(hero) ? '#D14C18' : INK, fontSize: 20 }}>{isFav(hero) ? '♥' : '♡'}</button>
       </div>}
       {hero && <Pill data-idea-add onClick={() => onAdd(hero)} tone="clay">Add to a plan</Pill>}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -293,8 +293,8 @@ export function SoftGrowth({ rows, domain, onDomain, onOpen, invites, onAccept, 
   const climbing = rows.filter(r => r.delta > 0).length;
   return (
     <div data-skill-index data-soft-growth style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 90 }}>
-      <div style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(68,25,16,.09)' }}>
-        {[['work', 'Work'], ['personal', 'Personal']].map(([k, l]) => <button key={k} data-domain-work={k === 'work' ? '' : undefined} data-domain-personal={k === 'personal' ? '' : undefined} aria-pressed={domain === k} onClick={() => onDomain(k)} style={{ flex: 1, border: 0, borderRadius: 999, padding: '11px 0', fontWeight: 700, fontSize: 14, background: domain === k ? TONE.for : 'transparent', color: domain === k ? '#FFF7D6' : 'inherit', boxShadow: domain === k ? '0 6px 14px rgba(68,25,16,.25), inset 0 1px 0 rgba(255,255,255,.2)' : 'none' }}>{l}</button>)}
+      <div style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(103,60,51,.09)' }}>
+        {[['work', 'Work'], ['personal', 'Personal']].map(([k, l]) => <button key={k} data-domain-work={k === 'work' ? '' : undefined} data-domain-personal={k === 'personal' ? '' : undefined} aria-pressed={domain === k} onClick={() => onDomain(k)} style={{ flex: 1, border: 0, borderRadius: 999, padding: '11px 0', fontWeight: 700, fontSize: 14, background: domain === k ? TONE.for : 'transparent', color: domain === k ? '#FBEFCB' : 'inherit', boxShadow: domain === k ? '0 6px 14px rgba(103,60,51,.25), inset 0 1px 0 rgba(255,255,255,.2)' : 'none' }}>{l}</button>)}
       </div>
       {invites.map(v => <Tile key={v.id} tone="clay" as="div" data-buddy-invite style={{ borderRadius: 26 }}>
         <Cap>Invitation</Cap><div style={{ marginTop: 6, fontSize: 15 }}><b>{v.friend_name}</b> wants to learn <b>{v.skill}</b> with you.</div>
@@ -315,7 +315,7 @@ export function SoftGrowth({ rows, domain, onDomain, onOpen, invites, onAccept, 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', width: '100%' }}>
             <Big size={22}>{sk.name}</Big><Big size={26}>{pct}%</Big>
           </div>
-          <div style={{ height: 10, borderRadius: 99, background: 'rgba(0,0,0,.14)', width: '100%', overflow: 'hidden' }}><div style={{ width: pct + '%', height: '100%', borderRadius: 99, background: i % 4 === 1 || i % 4 === 3 ? '#F9D0CE' : '#8A8F4A' }} /></div>
+          <div style={{ height: 10, borderRadius: 99, background: 'rgba(0,0,0,.14)', width: '100%', overflow: 'hidden' }}><div style={{ width: pct + '%', height: '100%', borderRadius: 99, background: i % 4 === 1 || i % 4 === 3 ? '#F9D0CE' : '#D14C18' }} /></div>
           <div style={{ fontSize: 12, opacity: .8, display: 'flex', justifyContent: 'space-between', width: '100%' }}><span>{next ? next.title : 'All chapters done'}</span><span>{delta > 0 ? '▲ ' + delta : ''}</span></div>
         </Tile>
       ))}
@@ -327,8 +327,8 @@ export function SoftGrowth({ rows, domain, onDomain, onOpen, invites, onAccept, 
 // ---------- Friends ----------
 export function SoftSubNav({ tabs, value, onPick }) {
   return (
-    <div data-social-subnav className="no-scrollbar" style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(68,25,16,.09)', gap: 2, overflowX: 'auto' }}>
-      {tabs.map(t => <button key={t.id} data-social-sub={t.id} aria-pressed={value === t.id} onClick={() => onPick(t.id)} style={{ flex: '1 0 auto', border: 0, borderRadius: 999, padding: '11px 14px', fontWeight: 700, fontSize: 13, background: value === t.id ? TONE.for : 'transparent', color: value === t.id ? '#FFF7D6' : 'inherit', boxShadow: value === t.id ? '0 6px 14px rgba(68,25,16,.25), inset 0 1px 0 rgba(255,255,255,.2)' : 'none', whiteSpace: 'nowrap' }}>{t.label}{t.badge ? <span style={{ marginLeft: 6, padding: '1px 7px', borderRadius: 99, background: '#8A8F4A', color: '#fff', fontSize: 11 }}>{t.badge}</span> : null}</button>)}
+    <div data-social-subnav className="no-scrollbar" style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(103,60,51,.09)', gap: 2, overflowX: 'auto' }}>
+      {tabs.map(t => <button key={t.id} data-social-sub={t.id} aria-pressed={value === t.id} onClick={() => onPick(t.id)} style={{ flex: '1 0 auto', border: 0, borderRadius: 999, padding: '11px 14px', fontWeight: 700, fontSize: 13, background: value === t.id ? TONE.for : 'transparent', color: value === t.id ? '#FBEFCB' : 'inherit', boxShadow: value === t.id ? '0 6px 14px rgba(103,60,51,.25), inset 0 1px 0 rgba(255,255,255,.2)' : 'none', whiteSpace: 'nowrap' }}>{t.label}{t.badge ? <span style={{ marginLeft: 6, padding: '1px 7px', borderRadius: 99, background: '#D14C18', color: '#fff', fontSize: 11 }}>{t.badge}</span> : null}</button>)}
     </div>
   );
 }
@@ -338,11 +338,11 @@ export function SoftFriendWall({ list, Avatar, unreadBy, onOpen, onMessage, onIn
     <div data-friend-wall style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
       {list.map((fr, i) => {
         const tn = tones[i % 4]; const unread = fr.userId && unreadBy[fr.userId];
-        return <div key={fr.id} data-friend-row className={tn === 'sand' ? 'soft-sand' : 'soft-dark'} style={{ borderRadius: 28, padding: 16, background: TONE[tn], color: tn === 'sand' ? INK : '#FFF7D6', boxShadow: SH, display: 'flex', flexDirection: 'column', gap: 6, minHeight: 190 }}>
+        return <div key={fr.id} data-friend-row className={tn === 'sand' ? 'soft-sand' : 'soft-dark'} style={{ borderRadius: 28, padding: 16, background: TONE[tn], color: tn === 'sand' ? INK : '#FBEFCB', boxShadow: SH, display: 'flex', flexDirection: 'column', gap: 6, minHeight: 190 }}>
           <div data-friend-open onClick={() => fr.userId && onOpen(fr)} style={{ cursor: fr.userId ? 'pointer' : 'default' }}>
             <div style={{ position: 'relative', width: 64, height: 64 }}>
               <div style={{ borderRadius: 999, overflow: 'hidden', width: 64, height: 64, border: '3px solid rgba(255,255,255,.4)' }}><Avatar src={fr.avatar} name={fr.name} size={58} /></div>
-              {unread ? <span style={{ position: 'absolute', right: -2, top: -2, width: 14, height: 14, borderRadius: 99, background: '#8A8F4A', border: '2px solid #fff' }} /> : null}
+              {unread ? <span style={{ position: 'absolute', right: -2, top: -2, width: 14, height: 14, borderRadius: 99, background: '#D14C18', border: '2px solid #fff' }} /> : null}
             </div>
             <Big size={22} style={{ marginTop: 10 }}>{fr.name}</Big>
             <div style={{ fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', fontWeight: 700, opacity: .7, marginTop: 4 }}>{fr.bio ? <span data-friend-bio style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{fr.bio}</span> : (fr.lastSeen || fr.type || '')}</div>
@@ -401,7 +401,7 @@ export function SoftFeed({ cloud, Avatar, signedIn, upcoming }) {
     <div data-soft-feed style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 90 }}>
       <Tile tone="sand" as="div" data-share-compose onClick={() => setOpen(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: '14px 16px', cursor: 'pointer' }}>
         <span style={{ fontSize: 15, opacity: .75, flex: 1 }}>What are you up to?</span>
-        <span data-share-photo role="button" aria-label="Add a photo" onClick={(e) => { e.stopPropagation(); setOpen(true); camRef.current && camRef.current.click(); }} style={{ width: 40, height: 40, borderRadius: 999, background: 'rgba(68,25,16,.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><CamIcon size={20} /></span>
+        <span data-share-photo role="button" aria-label="Add a photo" onClick={(e) => { e.stopPropagation(); setOpen(true); camRef.current && camRef.current.click(); }} style={{ width: 40, height: 40, borderRadius: 999, background: 'rgba(103,60,51,.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><CamIcon size={20} /></span>
         <span style={{ borderRadius: 999, padding: '8px 16px', background: TONE.clay, color: '#fff', fontWeight: 700, fontSize: 13 }}>Share</span>
       </Tile>
       <input ref={fileRef} data-share-file type="file" accept="image/*" onChange={pickPhoto} style={{ display: 'none' }} />
@@ -415,8 +415,8 @@ export function SoftFeed({ cloud, Avatar, signedIn, upcoming }) {
         return <div data-postcard-row><Cap style={{ margin: '2px 4px 8px' }}>Postcards · last 24h</Cap>
           <div className="no-scrollbar" style={{ display: 'flex', gap: 12, overflowX: 'auto', padding: '2px 4px 6px' }}>
             {row.map(g => <button key={g.id} data-postcard-open={g.id} onClick={() => g.add ? window.dispatchEvent(new Event('pact-postcard')) : setViewer(g.items)} style={{ border: 0, background: 'none', padding: 0, flex: '0 0 auto', textAlign: 'center', color: 'inherit' }}>
-              <span style={{ display: 'block', position: 'relative', width: 62, height: 62, borderRadius: 999, boxShadow: g.add ? 'none' : '0 0 0 3px #8A8F4A', padding: 0 }}>
-                <span style={{ display: 'block', width: 62, height: 62, borderRadius: 999, overflow: 'hidden', border: '3px solid #FFF7D6', boxSizing: 'border-box' }}>{g.add ? <span style={{ display: 'flex', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', background: 'rgba(68,25,16,.1)' }}><CamIcon size={22} /></span> : <Avatar src={g.first.avatar} name={g.first.display_name || g.first.username} size={56} />}</span>
+              <span style={{ display: 'block', position: 'relative', width: 62, height: 62, borderRadius: 999, boxShadow: g.add ? 'none' : '0 0 0 3px #D14C18', padding: 0 }}>
+                <span style={{ display: 'block', width: 62, height: 62, borderRadius: 999, overflow: 'hidden', border: '3px solid #FBEFCB', boxSizing: 'border-box' }}>{g.add ? <span style={{ display: 'flex', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', background: 'rgba(103,60,51,.1)' }}><CamIcon size={22} /></span> : <Avatar src={g.first.avatar} name={g.first.display_name || g.first.username} size={56} />}</span>
               </span>
               <span style={{ display: 'block', fontSize: 11, fontWeight: 600, marginTop: 6, opacity: .8 }}>{g.add ? 'Add' : g.first.mine ? 'You' : (g.first.display_name || g.first.username || '').split(' ')[0]}</span>
             </button>)}
@@ -424,11 +424,11 @@ export function SoftFeed({ cloud, Avatar, signedIn, upcoming }) {
       })()}
       {viewer && <PostcardViewer items={viewer} Avatar={Avatar} onClose={() => setViewer(null)} onDelete={async (p) => { setViewer(null); try { await cloud.deletePost(p.id); await load(); } catch (e) { setErr(String(e.message)); } }} />}
       {err === 'setup' && <Tile tone="clay" as="div" style={{ borderRadius: 24 }}><Big size={18}>Feed needs one setup step</Big><div style={{ fontSize: 13, marginTop: 6, opacity: .9 }}>Run supabase/UPGRADE_FEED.sql once in the Supabase SQL editor, then reopen this tab.</div></Tile>}
-      {err && err !== 'setup' && <div style={{ fontSize: 13, color: '#B6BB79' }}>{err}</div>}
+      {err && err !== 'setup' && <div style={{ fontSize: 13, color: '#D14C18' }}>{err}</div>}
       {posts && posts.filter(p => p.kind !== 'postcard').length === 0 && !err && <Tile tone="sand" as="div" style={{ borderRadius: 24 }}><Big size={20}>{signedIn ? 'Nothing shared yet' : 'Sign in to share'}</Big><div style={{ fontSize: 13, opacity: .7, marginTop: 4 }}>Share what you are up to. Only your friends can see it.</div></Tile>}
       {(posts || []).filter(p => p.kind !== 'postcard').map((p, i) => {
         const tn = p.plan_title ? 'clay' : (i % 2 ? 'sand' : 'for');
-        return <div key={p.id} data-feed-post={p.id} className={tn === 'sand' ? 'soft-sand' : 'soft-dark'} style={{ borderRadius: 28, padding: 16, background: TONE[tn], color: tn === 'sand' ? INK : '#FFF7D6', boxShadow: SH }}>
+        return <div key={p.id} data-feed-post={p.id} className={tn === 'sand' ? 'soft-sand' : 'soft-dark'} style={{ borderRadius: 28, padding: 16, background: TONE[tn], color: tn === 'sand' ? INK : '#FBEFCB', boxShadow: SH }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{ borderRadius: 999, overflow: 'hidden', width: 40, height: 40, border: '2px solid rgba(255,255,255,.45)' }}><Avatar src={p.avatar} name={p.display_name || p.username} size={36} /></div>
             <div style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 15 }}>{p.mine ? 'You' : (p.display_name || p.username)}</b><div style={{ fontSize: 11, opacity: .7 }}>{ago(p.created_at)}{p.username ? ` · @${p.username}` : ''}</div></div>
@@ -440,14 +440,14 @@ export function SoftFeed({ cloud, Avatar, signedIn, upcoming }) {
           {p.plan_title && <div style={{ marginTop: 10, borderRadius: 18, padding: '10px 14px', background: 'rgba(255,255,255,.2)' }}><Cap>Plan</Cap><Big size={20} style={{ marginTop: 4 }}>{p.plan_title}</Big>{p.plan_when && <div style={{ fontSize: 12, opacity: .85, marginTop: 3 }}>{p.plan_when}</div>}</div>}
         </div>;
       })}
-      {open && createPortal(<div data-share-sheet role="dialog" aria-modal="true" className="soft-sheet" style={{ position: 'fixed', left: 0, right: 0, top: kb.top, height: kb.height, zIndex: 100000, background: '#FFF7D6', color: INK, display: 'flex', flexDirection: 'column' }}>
+      {open && createPortal(<div data-share-sheet role="dialog" aria-modal="true" className="soft-sheet" style={{ position: 'fixed', left: 0, right: 0, top: kb.top, height: kb.height, zIndex: 100000, background: '#FBEFCB', color: INK, display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 'calc(12px + env(safe-area-inset-top)) 16px 8px' }}>
-          <button aria-label="Close" data-share-close onClick={closeComposer} style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'rgba(68,25,16,.1)', color: INK, fontSize: 22, lineHeight: 1 }}>×</button>
+          <button aria-label="Close" data-share-close onClick={closeComposer} style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'rgba(103,60,51,.1)', color: INK, fontSize: 22, lineHeight: 1 }}>×</button>
           <Big size={26} style={{ flex: 1 }}>New post</Big>
         </div>
         <div data-share-scroll style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: '4px 16px 16px' }}>
-          <div style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(68,25,16,.09)' }}>
-            {[['post', 'Feed post · stays'], ['postcard', 'Postcard · 24h']].map(([v, l]) => <button key={v} data-share-kind={v} aria-pressed={kind === v} onClick={() => setKind(v)} style={{ flex: 1, border: 0, borderRadius: 999, padding: '11px 6px', fontWeight: 700, fontSize: 13, background: kind === v ? TONE.for : 'transparent', color: kind === v ? '#FFF7D6' : INK }}>{l}</button>)}
+          <div style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(103,60,51,.09)' }}>
+            {[['post', 'Feed post · stays'], ['postcard', 'Postcard · 24h']].map(([v, l]) => <button key={v} data-share-kind={v} aria-pressed={kind === v} onClick={() => setKind(v)} style={{ flex: 1, border: 0, borderRadius: 999, padding: '11px 6px', fontWeight: 700, fontSize: 13, background: kind === v ? TONE.for : 'transparent', color: kind === v ? '#FBEFCB' : INK }}>{l}</button>)}
           </div>
           <div style={{ fontSize: 12, opacity: .65, margin: '8px 4px 0' }}>{kind === 'postcard' ? 'Disappears after 24 hours. Saved to your weekly recap.' : 'Stays on your profile and in the feed until you delete it.'}</div>
           {preview ? <div style={{ position: 'relative', marginTop: 14 }}><img data-share-preview src={preview} alt="" style={{ width: '100%', maxHeight: 300, objectFit: 'cover', borderRadius: 24, display: 'block' }} /><button aria-label="Remove photo" onClick={clearPhoto} style={{ position: 'absolute', top: 10, right: 10, width: 34, height: 34, borderRadius: 999, border: 0, background: 'rgba(0,0,0,.55)', color: '#fff', fontSize: 20 }}>×</button></div>
@@ -457,12 +457,12 @@ export function SoftFeed({ cloud, Avatar, signedIn, upcoming }) {
             </div>}
           <textarea data-share-text value={text} onChange={e => setText(e.target.value.slice(0, 500))} placeholder={kind === 'postcard' ? 'Add a caption (optional)' : 'Coffee at Pollen, then the gallery…'} rows={4} style={{ width: '100%', boxSizing: 'border-box', marginTop: 14, padding: 14, borderRadius: 20, border: 0, background: '#fff', fontSize: 16, color: INK, display: 'block' }} />
           <Cap style={{ marginTop: 16 }}>Add to it</Cap>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>{[['new', '✦ New for me'], ['outside', '☀ Outside']].map(([v, l]) => { const on = tags.includes(v); return <button key={v} data-share-tag={v} aria-pressed={on} onClick={() => setTags(on ? tags.filter(x => x !== v) : [...tags, v])} style={{ border: 0, borderRadius: 999, padding: '10px 14px', fontWeight: 700, fontSize: 13, background: on ? TONE.for : TONE.sand, color: on ? '#FFF7D6' : INK }}>{l}</button>; })}</div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>{[['new', '✦ New for me'], ['outside', '☀ Outside']].map(([v, l]) => { const on = tags.includes(v); return <button key={v} data-share-tag={v} aria-pressed={on} onClick={() => setTags(on ? tags.filter(x => x !== v) : [...tags, v])} style={{ border: 0, borderRadius: 999, padding: '10px 14px', fontWeight: 700, fontSize: 13, background: on ? TONE.for : TONE.sand, color: on ? '#FBEFCB' : INK }}>{l}</button>; })}</div>
           {upcoming.length > 0 && <><Cap style={{ marginTop: 16 }}>Attach a plan</Cap>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>{upcoming.map(u => <button key={u.id} data-share-attach={u.id} onClick={() => setAttach(attach && attach.id === u.id ? null : u)} style={{ border: 0, borderRadius: 999, padding: '10px 14px', fontWeight: 700, fontSize: 13, background: attach && attach.id === u.id ? TONE.for : TONE.sand, color: attach && attach.id === u.id ? '#FFF7D6' : INK }}>{u.title}</button>)}</div></>}
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>{upcoming.map(u => <button key={u.id} data-share-attach={u.id} onClick={() => setAttach(attach && attach.id === u.id ? null : u)} style={{ border: 0, borderRadius: 999, padding: '10px 14px', fontWeight: 700, fontSize: 13, background: attach && attach.id === u.id ? TONE.for : TONE.sand, color: attach && attach.id === u.id ? '#FBEFCB' : INK }}>{u.title}</button>)}</div></>}
           <div style={{ fontSize: 12, opacity: .65, marginTop: 16 }}>Only your friends can see this.</div>
         </div>
-        <div style={{ padding: '10px 16px calc(14px + env(safe-area-inset-bottom))', background: '#FFF7D6', borderTop: '1px solid rgba(68,25,16,.1)' }}>
+        <div style={{ padding: '10px 16px calc(14px + env(safe-area-inset-bottom))', background: '#FBEFCB', borderTop: '1px solid rgba(103,60,51,.1)' }}>
           <Pill data-share-post onClick={send} tone="clay" style={{ width: '100%', opacity: busy || (!text.trim() && !attach && !photo) ? .55 : 1 }}>{busy ? 'Posting…' : (kind === 'postcard' ? 'Send postcard' : 'Post')}</Pill>
         </div>
       </div>, document.body)}
@@ -476,7 +476,7 @@ export function SoftProfileCard({ cloud, Avatar, name, handle, bio, avatar, user
   React.useEffect(() => { let on = true; if (!signedIn || !cloud.enabled) { setPosts([]); return undefined; } cloud.feed().then(r => { if (on) setPosts(r.filter(p => p.kind !== 'postcard' && (mine ? p.mine : p.user_id === userId))); }).catch(() => on && setPosts([])); return () => { on = false; }; }, [userId, mine, signedIn]); // eslint-disable-line
   return (
     <div data-soft-profile style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div className="soft-dark" style={{ borderRadius: 34, padding: '26px 20px 22px', background: TONE.for, color: '#FFF7D6', boxShadow: SH, textAlign: 'center' }}>
+      <div className="soft-dark" style={{ borderRadius: 34, padding: '26px 20px 22px', background: TONE.for, color: '#FBEFCB', boxShadow: SH, textAlign: 'center' }}>
         <div style={{ display: 'inline-block', borderRadius: 999, overflow: 'hidden', width: 104, height: 104, border: '4px solid rgba(255,255,255,.4)' }}><Avatar src={avatar} name={name} size={96} /></div>
         <Big size={36} style={{ marginTop: 14, overflowWrap: 'anywhere' }}>{name}</Big>
         {handle && <div style={{ fontSize: 13, opacity: .75, marginTop: 6 }}>{handle}</div>}
@@ -486,7 +486,7 @@ export function SoftProfileCard({ cloud, Avatar, name, handle, bio, avatar, user
       {children}
       <Cap style={{ margin: '6px 4px 0' }}>{mine ? 'Your posts' : 'Posts'}</Cap>
       {posts && posts.length === 0 && <Tile tone="sand" as="div" style={{ borderRadius: 24 }}><div style={{ fontSize: 14, opacity: .7 }}>{mine ? 'Nothing shared yet. Share what you are up to in Friends.' : 'Nothing shared yet.'}</div></Tile>}
-      {(posts || []).map((p, i) => <div key={p.id} className={i % 2 ? 'soft-sand' : 'soft-dark'} style={{ borderRadius: 26, padding: 16, background: TONE[i % 2 ? 'sand' : 'moss'], color: i % 2 ? INK : '#FFF7D6', boxShadow: SH }}>
+      {(posts || []).map((p, i) => <div key={p.id} className={i % 2 ? 'soft-sand' : 'soft-dark'} style={{ borderRadius: 26, padding: 16, background: TONE[i % 2 ? 'sand' : 'moss'], color: i % 2 ? INK : '#FBEFCB', boxShadow: SH }}>
         <div style={{ fontSize: 11, opacity: .7 }}>{ago(p.created_at)}</div>
         {p.image && <img src={p.image} alt="" loading="lazy" style={{ width: '100%', maxHeight: 300, objectFit: 'cover', borderRadius: 18, marginTop: 8, display: 'block' }} />}
         {p.body && <div style={{ fontSize: 16, marginTop: 6, lineHeight: 1.3 }}>{p.body}</div>}
@@ -534,13 +534,13 @@ export function SoftWrapped({ tasks, onPlan, onShare, shared, cloud, signedIn })
   if (st.social.length < 2) nextTips.push({ t: 'See a friend', d: `${st.social.length} social ${st.social.length === 1 ? 'plan' : 'plans'}. Invite someone for a coffee.`, q: 'Coffee with a friend' });
   if (st.busiest && st.busiest[1] > 8 * 60) nextTips.push({ t: `Lighten ${dayName(st.busiest[0])}`, d: `${hrs(st.busiest[1])}h planned in one day. Move something earlier in the week.`, q: '' });
   if (nextTips.length === 0) nextTips.push({ t: 'Keep it going', d: 'A balanced week. Repeat what worked and add one new thing.', q: 'Something new' });
-  const card = (tone, children, key) => <div key={key} className={tone === 'sand' ? 'soft-sand' : 'soft-dark'} style={{ flex: '0 0 84%', scrollSnapAlign: 'center', minHeight: 400, borderRadius: 36, padding: 24, background: TONE[tone], color: tone === 'sand' ? INK : '#FFF7D6', boxShadow: SH, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>{children}</div>;
+  const card = (tone, children, key) => <div key={key} className={tone === 'sand' ? 'soft-sand' : 'soft-dark'} style={{ flex: '0 0 84%', scrollSnapAlign: 'center', minHeight: 400, borderRadius: 36, padding: 24, background: TONE[tone], color: tone === 'sand' ? INK : '#FBEFCB', boxShadow: SH, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>{children}</div>;
   const label = off === 0 ? 'This week' : 'Last week';
   const range = `${new Date(st.a + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} – ${new Date(st.b + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
   return (
     <div data-soft-wrapped style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 90 }}>
-      <div style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(68,25,16,.09)' }}>
-        {[[0, 'This week'], [-1, 'Last week']].map(([v, l]) => <button key={v} data-wrapped-week={v} aria-pressed={off === v} onClick={() => setOff(v)} style={{ flex: 1, border: 0, borderRadius: 999, padding: '10px 0', fontWeight: 700, fontSize: 14, background: off === v ? TONE.for : 'transparent', color: off === v ? '#FFF7D6' : 'inherit' }}>{l}</button>)}
+      <div style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(103,60,51,.09)' }}>
+        {[[0, 'This week'], [-1, 'Last week']].map(([v, l]) => <button key={v} data-wrapped-week={v} aria-pressed={off === v} onClick={() => setOff(v)} style={{ flex: 1, border: 0, borderRadius: 999, padding: '10px 0', fontWeight: 700, fontSize: 14, background: off === v ? TONE.for : 'transparent', color: off === v ? '#FBEFCB' : 'inherit' }}>{l}</button>)}
       </div>
       <div data-wrapped-cards className="no-scrollbar" style={{ display: 'flex', gap: 14, overflowX: 'auto', scrollSnapType: 'x mandatory', padding: '4px 0 10px' }}>
         {card('for', <><div><Cap style={{ color: '#F9D0CE' }}>{range}</Cap><Big size={56} style={{ marginTop: 10 }}>Your week.</Big></div><div style={{ fontSize: 15, opacity: .85 }}>{st.wk.length === 0 ? 'Nothing planned yet. Plan something and come back.' : `${st.wk.length} ${st.wk.length === 1 ? 'plan' : 'plans'}, ${hrs(st.totalMin)} hours. Swipe for your highlights →`}</div></>, 'a')}
@@ -549,9 +549,9 @@ export function SoftWrapped({ tasks, onPlan, onShare, shared, cloud, signedIn })
         {card('moss', <><Cap>Time outside</Cap><div><Big size={110}>{hrs(st.outMin)}<span style={{ fontSize: 36 }}>h</span></Big><div style={{ fontSize: 15, opacity: .9, marginTop: 6 }}>{st.outside.length} outdoor {st.outside.length === 1 ? 'plan' : 'plans'}</div></div><div style={{ fontSize: 13, opacity: .85 }}>Walks, parks, runs, markets</div></>, 'd')}
         {card('for', <><Cap style={{ color: '#F9D0CE' }}>Busiest day</Cap><div><Big size={st.busiest ? 52 : 40}>{st.busiest ? dayName(st.busiest[0]) : 'None yet'}</Big>{st.busiest && <div style={{ fontSize: 15, opacity: .85, marginTop: 8 }}>{hrs(st.busiest[1])} hours planned</div>}</div><div style={{ fontSize: 13, opacity: .85 }}>{st.social.length} {st.social.length === 1 ? 'plan' : 'plans'} with people</div></>, 'e')}
         {weekCards.length > 0 && card('clay', <><div><Cap>Your postcards</Cap><Big size={52} style={{ marginTop: 8 }}>{weekCards.length} {weekCards.length === 1 ? 'moment' : 'moments'}.</Big></div>
-          <div data-wrapped-postcards style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8, marginTop: 14 }}>{weekCards.slice(0, 6).map(c => <div key={c.id} style={{ position: 'relative', aspectRatio: '3 / 4', borderRadius: 16, overflow: 'hidden', background: 'rgba(255,255,255,.2)' }}><img src={c.image} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /><span style={{ position: 'absolute', left: 6, top: 6, borderRadius: 999, padding: '2px 8px', background: 'rgba(244,239,228,.92)', color: '#441910', fontSize: 10, fontWeight: 800 }}>{new Date(c.created_at).toLocaleDateString('en-GB', { weekday: 'short' })}</span></div>)}</div>
+          <div data-wrapped-postcards style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 8, marginTop: 14 }}>{weekCards.slice(0, 6).map(c => <div key={c.id} style={{ position: 'relative', aspectRatio: '3 / 4', borderRadius: 16, overflow: 'hidden', background: 'rgba(255,255,255,.2)' }}><img src={c.image} alt="" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /><span style={{ position: 'absolute', left: 6, top: 6, borderRadius: 999, padding: '2px 8px', background: 'rgba(244,239,228,.92)', color: '#673C33', fontSize: 10, fontWeight: 800 }}>{new Date(c.created_at).toLocaleDateString('en-GB', { weekday: 'short' })}</span></div>)}</div>
           <div style={{ fontSize: 13, opacity: .85 }}>Only you can see these here.</div></>, 'postcards')}
-        {card('sand', <><Cap>Next week</Cap><div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 10 }}>{nextTips.slice(0, 3).map((t, i) => <div key={i} data-wrapped-tip style={{ borderRadius: 22, padding: '12px 14px', background: 'rgba(68,25,16,.08)' }}><Big size={18}>{t.t}</Big><div style={{ fontSize: 13, opacity: .8, marginTop: 4 }}>{t.d}</div>{t.q && <button data-wrapped-plan className="soft-light" onClick={() => onPlan(t.q)} style={{ marginTop: 8, border: 0, borderRadius: 999, padding: '7px 14px', fontWeight: 700, fontSize: 12, background: TONE.for, color: '#FFF7D6' }}>Plan it</button>}</div>)}</div><div style={{ fontSize: 12, opacity: .6, marginTop: 10 }}>Based on this week’s plans</div></>, 'f')}
+        {card('sand', <><Cap>Next week</Cap><div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 10 }}>{nextTips.slice(0, 3).map((t, i) => <div key={i} data-wrapped-tip style={{ borderRadius: 22, padding: '12px 14px', background: 'rgba(103,60,51,.08)' }}><Big size={18}>{t.t}</Big><div style={{ fontSize: 13, opacity: .8, marginTop: 4 }}>{t.d}</div>{t.q && <button data-wrapped-plan className="soft-light" onClick={() => onPlan(t.q)} style={{ marginTop: 8, border: 0, borderRadius: 999, padding: '7px 14px', fontWeight: 700, fontSize: 12, background: TONE.for, color: '#FBEFCB' }}>Plan it</button>}</div>)}</div><div style={{ fontSize: 12, opacity: .6, marginTop: 10 }}>Based on this week’s plans</div></>, 'f')}
       </div>
       <Pill data-wrapped-share onClick={() => onShare({ body: `${label}: ${st.done.length}/${st.wk.length} plans done, ${st.fresh.length} new ${st.fresh.length === 1 ? 'thing' : 'things'}, ${hrs(st.outMin)}h outside.` })} tone="clay">{shared ? 'Shared ✓' : 'Share my week to the feed'}</Pill>
     </div>
