@@ -185,6 +185,32 @@ export const cloud = {
     if (error) throw new Error(error.message || 'could not save');
     return true;
   },
+  async jarItems(jarId) {
+    const { data, error } = await sb.rpc('jar_items_for', { p_jar: jarId || null });
+    if (error) throw new Error(error.message || 'jar unavailable');
+    return data || [];
+  },
+  async addJarItem(jarId, title, kind, note, image) {
+    const { data, error } = await sb.rpc('add_jar_item', { p_jar: jarId || null, p_title: title, p_kind: kind || 'me', p_note: note || '', p_image: image || '' });
+    if (error) throw new Error(error.message || 'could not add');
+    return data;
+  },
+  async updateJarItem(id, note, image) {
+    const { error } = await sb.rpc('update_jar_item', { p_id: id, p_note: note || '', p_image: image || '' });
+    if (error) throw new Error(error.message || 'could not save');
+    return true;
+  },
+  async deleteJarItem(id) { const { error } = await sb.rpc('delete_jar_item', { p_id: id }); if (error) throw new Error(error.message || 'could not delete'); return true; },
+  async startSharedJar(friendId) {
+    const { data, error } = await sb.rpc('start_shared_jar', { p_friend: friendId });
+    if (error) throw new Error(error.message || 'could not start');
+    return data;
+  },
+  async sharedJars() {
+    const { data, error } = await sb.rpc('my_shared_jars');
+    if (error) throw new Error(error.message || 'jars unavailable');
+    return data || [];
+  },
   async toggleLike(id) {
     const { data, error } = await sb.rpc('toggle_like', { p_post: id });
     if (error) throw new Error(error.message || 'could not like');

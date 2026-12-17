@@ -7,7 +7,7 @@ import FrontPage, { JobFace } from './v10.jsx';
 import PushCheck from './push.jsx';
 import PlannerWizard from './planner.jsx';
 import { LOOK_KEY, readStoredLook, applyLook } from './look.js';
-import { SoftMe, SoftSettingsHub, SoftAppearance, IdeaFriends, SoftRecaps, Spark, SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera, Title } from './soft.jsx';
+import { guessKind, SoftJar, SoftTogether, SoftMe, SoftSettingsHub, SoftAppearance, IdeaFriends, SoftRecaps, Spark, SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera, Title } from './soft.jsx';
 import { InboxSheet, ShareSheet, ShareCard, TimeRequestPopup, ReplyBubble, SwipeRow, ArchiveSheet, packShare, packReply, parseShare, previewOf, shrinkPhoto } from './inbox.jsx';
 import { SITUATIONS, SIT_HINTS, presetPatch, hasSit, comfortOf, ZOOM, LifePanel, EnergyCard, CalmHome, JobHunt, TermPanel, RotaPanel, rotaEvents, CarePanel, BudgetCard, CirclePanel, priceNum, budgetLeft, budgetPass, dstr as gDstr } from './groups.jsx';
 import {
@@ -2824,6 +2824,8 @@ function AppInner({ onReset }) {
   const [activeTab, setActiveTab] = useState('home'); // 'home', 'schedule', 'ideas', 'skills' (Development), 'social', 'profile'
   const [wrappedShared, setWrappedShared] = useState(false);
   const [recapsOpen, setRecapsOpen] = useState(false);
+  const [jarView, setJarView] = useState(null);
+  useEffect(() => { const h = (e) => setJarView(e.detail || {}); window.addEventListener('pact-jar', h); return () => window.removeEventListener('pact-jar', h); }, []);
   useEffect(() => { const h = () => setRecapsOpen(true); window.addEventListener('pact-recaps', h); return () => window.removeEventListener('pact-recaps', h); }, []);
   const [socialSub, setSocialSub] = useState('plans'); // 'plans','friends','people'
   const [profileScreen, setProfileScreen] = useState(null); // null = the hub, else one small screen
@@ -2899,6 +2901,7 @@ function AppInner({ onReset }) {
 
   // --- AUTH & CALENDAR SYNC STATE ---
   const [authUser, setAuthUser] = useState(() => { if (cloud.enabled) return null; try { const v = store.get('roam:session'); return v ? JSON.parse(v) : null; } catch (e) { return null; } });
+  useEffect(() => { const h = (e) => { if (!(authUser && authUser.cloud && cloud.enabled)) return; try { if (!localStorage.getItem('pact_jar_synced')) return; } catch (x) { return; } const t = e.detail && e.detail.title; if (t) cloud.addJarItem(null, t, guessKind(t), '', '').catch(() => {}); }; window.addEventListener('pact-jar-add', h); return () => window.removeEventListener('pact-jar-add', h); }, [authUser]);
   const authUserRef = useRef(null);
   const [authReady, setAuthReady] = useState(!cloud.enabled);
   const [syncStatus, setSyncStatus] = useState('idle'); // idle | saving | saved | offline | error
@@ -8373,7 +8376,7 @@ function AppInner({ onReset }) {
         {activeTab === 'social' && (
           <div className="np-skin space-y-4 animate-in fade-in duration-300">
 
-            {lookNow === 'soft' ? <SoftSubNav value={socialSub} onPick={setSocialSub} tabs={[{ id: 'wrapped', label: 'Week' }, { id: 'plans', label: 'Plans', badge: pendingInvites.length || 0 }, { id: 'friends', label: 'Friend Book', badge: (friendReqs.filter(r => r.direction === 'incoming').length + unreadTotal) || 0 }, { id: 'people', label: 'Your People' }]} /> : (
+            {lookNow === 'soft' ? <SoftSubNav value={socialSub} onPick={setSocialSub} tabs={[{ id: 'wrapped', label: 'Week' }, { id: 'plans', label: 'Plans', badge: pendingInvites.length || 0 }, { id: 'friends', label: 'Friend Book', badge: (friendReqs.filter(r => r.direction === 'incoming').length + unreadTotal) || 0 }, { id: 'together', label: 'Together' }, { id: 'people', label: 'Your People' }]} /> : (
             <div data-social-subnav className="grid grid-cols-3 border-b border-slate-900">
               {[{ id: 'plans', label: 'Plans' }, { id: 'friends', label: 'Friend Book' }, { id: 'people', label: 'Your People' }].map(tab => (
                 <button key={tab.id} data-social-sub={tab.id} onClick={() => setSocialSub(tab.id)} className={`py-2.5 px-0.5 text-[10.5px] whitespace-nowrap uppercase tracking-[0.08em] font-medium ${socialSub === tab.id ? 'border-b-[3px] border-rose-700 text-slate-900 font-semibold -mb-px' : 'text-stone-500'}`}>
@@ -8385,6 +8388,7 @@ function AppInner({ onReset }) {
             )}
 
             {lookNow === 'soft' && socialSub === 'wrapped' && <SoftWrapped cloud={cloud} signedIn={!!(authUser && authUser.cloud)} tasks={tasks} shared={wrappedShared} onPlan={(q) => { setPlannerMode('event'); setPlannerResultsStep(false); setPlannerOpen(true); }} onShare={async (p) => { try { await cloud.postStatus(p.body, '', ''); setWrappedShared(true); } catch (e) { pushToast && pushToast('Run UPGRADE_FEED.sql first to share to the feed'); } }} />}
+            {lookNow === 'soft' && socialSub === 'together' && <SoftTogether cloud={cloud} Avatar={Avatar} signedIn={!!(authUser && authUser.cloud)} friends={friendsList} />}
             {socialSub === 'plans' && (() => {
               const INK = '#673C33', MUT = '#8A6A60', CLAY = '#D14C18', FOR = '#673C33';
               const dayBlock = (ds) => { const dt = ds ? new Date(ds + 'T00:00:00') : null; const ok = dt && !isNaN(dt.getTime()); return (
@@ -9532,6 +9536,7 @@ function AppInner({ onReset }) {
         onClose: () => { setPlannerOpen(false); setPlannerResultsStep(false); setLinkedTargetId(null); setEventConfig(p => ({ ...p, slotPicked: false, planLabel: '' })); }
       }} />}
 
+      {lookNow === 'soft' && jarView && <SoftJar key={jarView.jarId || 'mine'} cloud={cloud} Avatar={Avatar} signedIn={!!(authUser && authUser.cloud)} jarId={jarView.jarId || null} friend={jarView.friend || null} friends={friendsList} onClose={() => setJarView(null)} onOpenJar={(d) => setJarView(d)} onInvite={(fr) => { setJarView(null); setInviteDraft({ taskId: '', friend: fr.name }); setInviteOut(null); setSocialSub('plans'); setActiveTab('social'); }} />}
       {lookNow === 'soft' && recapsOpen && <SoftRecaps cloud={cloud} Avatar={Avatar} signedIn={!!(authUser && authUser.cloud)} tasks={tasks} onClose={() => setRecapsOpen(false)} />}
       {lookNow === 'soft' && <PostcardCamera cloud={cloud} signedIn={!!(authUser && authUser.cloud)} showFab={['ideas'].includes(activeTab) && !plannerOpen} />}
 

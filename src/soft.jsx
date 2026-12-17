@@ -222,7 +222,7 @@ export function SoftHome({ c }) {
   const liveT = todays.find(t => t.status !== 'done' && tm(t.startTime) >= 0 && tm(t.startTime) <= nowM && nowM < endOf(t));
   const left = liveT ? endOf(liveT) - nowM : 0;
   const leftTxt = left >= 60 ? `${Math.floor(left / 60)}h ${left % 60 ? (left % 60) + 'm' : ''} left`.replace('  ', ' ') : `${left} min left`;
-  const addMarble = (text) => { const t = String(text || '').trim(); if (!t) return; const n = [...jar, { id: Date.now(), text: t, date: new Date().toISOString().slice(0, 10) }]; setJar(n); try { localStorage.setItem(JAR_KEY, JSON.stringify(n)); } catch (e) {} setPick(false); setOwn(''); };
+  const addMarble = (text) => { const t = String(text || '').trim(); if (!t) return; const n = [...jar, { id: Date.now(), text: t, date: new Date().toISOString().slice(0, 10) }]; setJar(n); try { localStorage.setItem(JAR_KEY, JSON.stringify(n)); } catch (e) {} window.dispatchEvent(new CustomEvent('pact-jar-add', { detail: { title: t } })); setPick(false); setOwn(''); };
   const todayD = new Date().toISOString().slice(0, 10);
   const doneToday = jar.some(m => m.date === todayD);
   const say = liveT ? `${liveT.title} is on. ${leftTxt}.` : nextT ? `${nextT.title} at ${nextT.startTime}. Get ready at ${readyAt}.` : (todays.length ? 'All done for today. Nice work.' : (hr < 12 ? 'Morning. Nothing planned yet, and that is fine.' : 'A clear day. Plan something small, or just rest.'));
@@ -260,7 +260,8 @@ export function SoftHome({ c }) {
       </div>
       <Tile tone="moss" as="div" data-soft-good onClick={() => setPick(p => !p)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', cursor: 'pointer' }}>
         <span><Cap>One good thing</Cap><Big size={19} style={{ marginTop: 4 }}>{doneToday ? 'In the jar today' : 'Pick one small thing'}</Big></span>
-        <span style={{ fontSize: 12, opacity: .85 }}>{jar.length ? `${jar.length} in your jar` : 'Your jar is empty'}</span>
+        <span style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 2 }}><span style={{ fontSize: 12, opacity: .85 }}>{jar.length ? `${jar.length} in your jar` : 'Your jar is empty'}</span>
+        <button data-open-jar onClick={(e) => { e.stopPropagation(); window.dispatchEvent(new CustomEvent('pact-jar', { detail: {} })); }} className="soft-keep" style={{ border: 0, background: 'transparent', color: 'inherit', textDecoration: 'underline', fontSize: 12.5, padding: '2px 0', fontWeight: 700 }}>See your jar</button></span>
       </Tile>
       {pick && <div data-soft-good-list className="soft-sand" style={{ borderRadius: 26, padding: 14, background: TONE.sand, boxShadow: SH, display: 'flex', flexDirection: 'column', gap: 8 }}>
         <form onSubmit={(e) => { e.preventDefault(); addMarble(own); }} style={{ display: 'flex', gap: 8 }}>
@@ -1054,6 +1055,188 @@ export function SoftMe({ cloud, Avatar, signedIn, name, handle, bio, avatar, cit
         <ProfileHero Avatar={Avatar} name={name} handle={handle} bio={bio} avatar={avatar} city={city} onBioEdit={onEdit} right={<button data-press-edit onClick={onEdit} className="soft-light" style={{ position: 'absolute', right: 16, top: 16, border: 0, borderRadius: 999, padding: '10px 18px', fontWeight: 700, fontSize: 14, background: TONE.clay, boxShadow: SH }}>Edit</button>} />
       )}
       <SoftProfileCard hideHead mine cloud={cloud} Avatar={Avatar} signedIn={signedIn} name={name} handle={handle} bio={bio} avatar={avatar} />
+    </div>
+  );
+}
+
+// ---------- The jar ----------
+export const JAR_KINDS = { together: { label: 'With someone', c1: '#F9D0CE', c2: '#E58E90' }, outside: { label: 'Outside', c1: '#CFC84A', c2: '#9B951F' }, me: { label: 'For me', c1: '#FBE7A6', c2: '#E8B93E' } };
+const OUT_RE = /walk|park|hike|run\b|cycle|ride|garden|outdoor|picnic|beach|trail|sun\b|sunshine|air\b|outside|stroll|lake|canal|forest/i;
+const WITH_RE = /text|call|ring|message|friend|mum|dad|sister|brother|together|with |hug|kind|invite|thank/i;
+export const guessKind = (t) => OUT_RE.test(t) ? 'outside' : WITH_RE.test(t) ? 'together' : 'me';
+const jarSetup = (e) => /jar_items|add_jar_item|start_shared_jar|my_shared_jars|function|schema/i.test(String(e && e.message));
+const dayLabel = (d) => { try { return new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
+const wkd = (d) => { try { return new Date(String(d).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short' }).toUpperCase(); } catch (e) { return ''; } };
+
+function JarGlass({ items, onPick, width = 190 }) {
+  const n = items.length;
+  const size = n <= 20 ? 38 : n <= 34 ? 31 : 25;
+  const cols = Math.max(3, Math.floor((width - 30) / size));
+  const cap = cols * Math.floor(250 / size);
+  const shown = items.slice(-cap);
+  const h = 300;
+  return (
+    <div data-jar-glass style={{ position: 'relative', width, height: h + 20, margin: '0 auto' }}>
+      <div style={{ position: 'absolute', left: width * .22, right: width * .22, top: 0, height: 22, borderRadius: '10px 10px 6px 6px', background: 'linear-gradient(160deg,#7A4A3F,#4E2A23)', zIndex: 2 }} />
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 16, bottom: 0, borderRadius: 34, border: '4px solid rgba(103,60,51,.3)', background: 'linear-gradient(100deg,rgba(255,255,255,.75),rgba(255,251,238,.35) 40%,rgba(255,255,255,.55))', boxShadow: 'inset 0 0 20px rgba(103,60,51,.08)' }}>
+        <div style={{ position: 'absolute', left: 10, top: 20, bottom: 30, width: 7, borderRadius: 6, background: 'rgba(255,255,255,.7)' }} />
+        <div style={{ position: 'absolute', left: 14, right: 14, bottom: 12, display: 'flex', flexWrap: 'wrap-reverse', justifyContent: 'center', alignContent: 'flex-start', height: h - 40 }}>
+          {shown.map((m, i) => { const k = JAR_KINDS[m.kind] || JAR_KINDS.me; return (
+            <button key={m.id} data-jar-marble onClick={() => onPick(m)} aria-label={m.title} style={{ width: size, height: size, margin: 1, borderRadius: 999, border: 0, padding: 0, position: 'relative', background: `radial-gradient(circle at 32% 28%, ${k.c1}, ${k.c2})`, boxShadow: 'inset -3px -4px 6px rgba(0,0,0,.12)', transform: i % 2 ? 'translateY(-3px)' : 'none' }}>
+              <span style={{ position: 'absolute', left: '22%', top: '18%', width: '30%', height: '20%', borderRadius: 999, background: 'rgba(255,255,255,.65)', transform: 'rotate(-30deg)' }} />
+            </button>); })}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MarbleSheet({ m, cloud, signedIn, onClose, onChanged }) {
+  const [note, setNote] = React.useState(m.note || '');
+  const [img, setImg] = React.useState(m.image || '');
+  const [busy, setBusy] = React.useState(false);
+  const k = JAR_KINDS[m.kind] || JAR_KINDS.me;
+  const pickPic = async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f || !m.mine || !signedIn) return; setBusy(true); try { const url = await cloud.uploadPostImage(await shrinkImage(f)); setImg(url); await cloud.updateJarItem(m.id, note, url); onChanged && onChanged(); } catch (er) { /* ignore */ } setBusy(false); };
+  const close = async () => { try { if (m.mine && signedIn && note !== (m.note || '')) { await cloud.updateJarItem(m.id, note, img); onChanged && onChanged(); } } catch (e) { /* ignore */ } onClose(); };
+  return (
+    <div data-jar-sheet onClick={close} style={{ position: 'fixed', inset: 0, zIndex: 100001, background: 'rgba(78,42,35,.45)', display: 'flex', alignItems: 'flex-end' }}>
+      <div className="soft-sheet" onClick={e => e.stopPropagation()} style={{ width: '100%', maxHeight: '86vh', overflowY: 'auto', borderRadius: '34px 34px 0 0', background: '#FBEFCB', color: INK, padding: '22px 20px calc(24px + env(safe-area-inset-bottom))' }}>
+        <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
+          <span style={{ width: 54, height: 54, borderRadius: 999, flexShrink: 0, background: `radial-gradient(circle at 32% 28%, ${k.c1}, ${k.c2})` }} />
+          <div style={{ minWidth: 0 }}><Big size={26} style={{ overflowWrap: 'anywhere' }}>{m.title}</Big><div style={{ fontSize: 13, opacity: .7, marginTop: 4 }}>{dayLabel(m.day || m.created_at)} · {k.label}{m.display_name && !m.mine ? ' · ' + String(m.display_name).split(' ')[0] : ''}</div></div>
+        </div>
+        {img && <img src={img} alt="" style={{ width: '100%', maxHeight: 260, objectFit: 'cover', borderRadius: 24, marginTop: 16, display: 'block' }} />}
+        <div className="soft-sand" style={{ marginTop: 16, borderRadius: 24, padding: 16, background: TONE.sand }}>
+          <Cap>What you wrote</Cap>
+          {m.mine ? <textarea data-jar-note className="soft-field" value={note} maxLength={300} rows={3} onChange={e => setNote(e.target.value)} placeholder="Add a few words about it" style={{ width: '100%', boxSizing: 'border-box', marginTop: 8, border: 0, borderRadius: 16, padding: '10px 12px', fontSize: 15, background: '#FFFBEE', color: INK, resize: 'none' }} />
+            : <div style={{ marginTop: 8, fontSize: 15 }}>{m.note || 'Nothing written.'}</div>}
+        </div>
+        <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>
+          {m.mine && signedIn && <label className="soft-sand" style={{ flex: 1, textAlign: 'center', borderRadius: 999, padding: '15px 10px', fontWeight: 700, background: 'rgba(103,60,51,.12)', cursor: 'pointer' }}>{busy ? 'Adding…' : img ? 'Change picture' : 'Add a picture'}<input type="file" accept="image/*" onChange={pickPic} style={{ display: 'none' }} /></label>}
+          <button data-jar-sheet-close onClick={close} className="soft-dark" style={{ flex: 1, border: 0, borderRadius: 999, padding: '15px 10px', fontWeight: 700, background: TONE.for }}>Close</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MarblePicker({ onAdd, onClose, title }) {
+  const [own, setOwn] = React.useState(false);
+  const [text, setText] = React.useState('');
+  const tones = ['moss', 'sand', 'clay', 'sand', 'moss'];
+  return (
+    <div data-jar-picker onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100001, background: 'rgba(78,42,35,.45)', display: 'flex', alignItems: 'flex-end' }}>
+      <div className="soft-sheet" onClick={e => e.stopPropagation()} style={{ width: '100%', maxHeight: '90vh', overflowY: 'auto', borderRadius: '34px 34px 0 0', background: '#FBEFCB', color: INK, padding: '22px 18px calc(24px + env(safe-area-inset-bottom))' }}>
+        <Big size={34}>{title || 'One good thing'}</Big>
+        <div style={{ fontSize: 14, opacity: .75, margin: '6px 0 14px' }}>Pick one small thing you would enjoy.</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {GOOD.map((g, i) => <button key={g} data-jar-suggest onClick={() => onAdd(g)} className={tones[i] === 'sand' ? 'soft-sand' : 'soft-dark'} style={{ border: 0, borderRadius: 999, padding: '16px 20px', display: 'flex', alignItems: 'center', textAlign: 'left', fontWeight: 700, fontSize: 16, background: TONE[tones[i]], boxShadow: SH }}><span style={{ flex: 1 }}>{g}</span><span aria-hidden style={{ width: 34, height: 34, borderRadius: 999, background: '#4E2A23', display: 'grid', placeItems: 'center', flexShrink: 0 }}><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FBEFCB" strokeWidth="2.6" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg></span></button>)}
+          {own ? <form onSubmit={e => { e.preventDefault(); if (text.trim()) onAdd(text.trim()); }} style={{ display: 'flex', gap: 8 }}>
+            <input data-jar-own autoFocus className="soft-field" value={text} maxLength={80} onChange={e => setText(e.target.value)} placeholder="Something that makes a day better" style={{ flex: 1, minWidth: 0, border: 0, borderRadius: 999, padding: '15px 18px', fontSize: 16, background: '#FFFBEE', color: INK }} />
+            <button type="submit" className="soft-light" style={{ border: 0, borderRadius: 999, padding: '0 22px', fontWeight: 700, background: TONE.clay }}>Add</button>
+          </form> : <button data-jar-else onClick={() => setOwn(true)} className="soft-sand" style={{ borderRadius: 999, padding: '16px 20px', border: '2px dashed rgba(103,60,51,.6)', background: 'transparent', fontWeight: 700, fontSize: 16 }}>Something else…</button>}
+        </div>
+        <div style={{ fontSize: 12.5, opacity: .65, marginTop: 14 }}>Your own list. Add what actually makes a day better.</div>
+      </div>
+    </div>
+  );
+}
+
+const RowTile = ({ tone = 'sand', onClick, children, ...p }) => <div role="button" tabIndex={0} onClick={onClick} onKeyDown={(e) => { if (e.key === 'Enter') onClick && onClick(); }} {...p} className={tone === 'sand' ? 'soft-sand' : 'soft-dark'} style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', boxSizing: 'border-box', borderRadius: 30, padding: '18px 20px', background: TONE[tone], boxShadow: SH, cursor: 'pointer', ...(p.style || {}) }}>{children}</div>;
+const LOCAL_JAR = 'pact_jar_v1';
+const readLocalJar = () => { try { return JSON.parse(localStorage.getItem(LOCAL_JAR) || '[]').map(m => ({ id: 'l' + m.id, title: m.text, kind: guessKind(m.text), note: '', image: '', day: m.date, created_at: m.date + 'T12:00:00', mine: true, local: true })); } catch (e) { return []; } };
+
+export function SoftJar({ cloud, Avatar, signedIn, jarId, friend, friends, onClose, onOpenJar, onInvite }) {
+  const [items, setItems] = React.useState(null);
+  const [shared, setShared] = React.useState([]);
+  const [sel, setSel] = React.useState(null);
+  const [pick, setPick] = React.useState(false);
+  const [err, setErr] = React.useState('');
+  const [chooser, setChooser] = React.useState(false);
+  const online = !!(signedIn && cloud && cloud.enabled && cloud.jarItems);
+  React.useEffect(() => { const prev = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = prev; }; }, []);
+  const load = React.useCallback(async () => {
+    if (!online) { setItems(jarId ? [] : readLocalJar()); return; }
+    try {
+      if (!jarId) { // one-time: move marbles saved on this phone into the cloud jar
+        let flag = ''; try { flag = localStorage.getItem('pact_jar_synced') || ''; } catch (e) { /* ignore */ }
+        if (!flag) { const loc = readLocalJar(); for (const m of loc) { try { await cloud.addJarItem(null, m.title, m.kind, '', ''); } catch (e) { if (jarSetup(e)) throw e; } } try { localStorage.setItem('pact_jar_synced', '1'); } catch (e) { /* ignore */ } }
+      }
+      setItems(await cloud.jarItems(jarId || null)); setErr('');
+      if (!jarId) { try { setShared(await cloud.sharedJars()); } catch (e) { /* ignore */ } }
+    } catch (e) { setItems(readLocalJar()); setErr(jarSetup(e) ? 'setup' : 'Could not load the jar.'); }
+  }, [online, jarId]); // eslint-disable-line
+  React.useEffect(() => { load(); }, [load]);
+  const add = async (title) => {
+    setPick(false); const kind = jarId ? 'together' : guessKind(title);
+    if (!online || err === 'setup') { try { const n = JSON.parse(localStorage.getItem(LOCAL_JAR) || '[]'); n.push({ id: Date.now(), text: title, date: new Date().toISOString().slice(0, 10) }); localStorage.setItem(LOCAL_JAR, JSON.stringify(n)); } catch (e) { /* ignore */ } setItems(readLocalJar()); return; }
+    try { await cloud.addJarItem(jarId || null, title, kind, '', ''); await load(); } catch (e) { setErr(jarSetup(e) ? 'setup' : 'Could not add that.'); }
+  };
+  const startWith = async (fr) => { setChooser(false); try { const id = await cloud.startSharedJar(fr.userId); if (id) onOpenJar({ jarId: id, friend: { userId: fr.userId, name: fr.name, avatar: fr.avatar } }); else setErr('Could not start a jar with them.'); } catch (e) { setErr(jarSetup(e) ? 'setup' : 'Could not start a jar.'); } };
+  const first = friend ? String(friend.name || '').split(' ')[0] : '';
+  const month = new Date().toISOString().slice(0, 7);
+  const monthN = (items || []).filter(m => String(m.day || m.created_at).slice(0, 7) === month).length;
+  const counts = { together: 0, outside: 0, me: 0 };
+  (items || []).forEach(m => { counts[m.kind] = (counts[m.kind] || 0) + 1; });
+  const friendsWithId = (friends || []).filter(f => f.userId && !shared.some(s => s.friend_id === f.userId));
+  return (
+    <div data-soft-jar role="dialog" aria-modal="true" className="soft-sheet" style={{ position: 'fixed', inset: 0, zIndex: 100000, background: '#FBEFCB', color: INK, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: 'calc(14px + env(safe-area-inset-top)) 18px calc(40px + env(safe-area-inset-bottom))' }}>
+      <div style={{ display: 'flex', alignItems: 'center' }}>
+        <button aria-label="Back" data-jar-close onClick={onClose} style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'rgba(103,60,51,.1)', color: INK, fontSize: 22, lineHeight: 1 }}>‹</button>
+        <div style={{ flex: 1, textAlign: 'center', fontSize: 11, letterSpacing: '.2em', fontWeight: 700, opacity: .6 }}>{jarId ? 'FRIENDS' : 'TODAY'}</div><span style={{ width: 40 }} />
+      </div>
+      <Title>{jarId ? `You and ${first || 'friend'}` : 'Your jar'}</Title>
+      {err === 'setup' && <div data-jar-setup className="soft-sand" style={{ borderRadius: 22, padding: 14, background: TONE.sand, fontSize: 13.5, margin: '0 0 12px' }}>The jar needs one setup step: run UPGRADE_JAR.sql in Supabase. Until then marbles stay on this phone.</div>}
+      {err && err !== 'setup' && <div style={{ fontSize: 13, margin: '0 0 10px' }}>{err}</div>}
+      <div style={{ fontSize: 14, opacity: .75, margin: '-4px 4px 14px' }}>{items === null ? '' : jarId ? `${monthN} good ${monthN === 1 ? 'thing' : 'things'} together this month.` : `${monthN} good ${monthN === 1 ? 'thing' : 'things'} this month. Each marble is one.`}</div>
+      {items && <JarGlass items={items} onPick={setSel} />}
+      {!jarId && <div style={{ display: 'flex', gap: 8, justifyContent: 'center', marginTop: 16, flexWrap: 'wrap' }}>
+        {Object.entries(JAR_KINDS).map(([k, v]) => <span key={k} className="soft-sand" style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '8px 14px', borderRadius: 999, background: 'rgba(103,60,51,.1)', fontSize: 13, fontWeight: 700 }}><span style={{ width: 12, height: 12, borderRadius: 999, background: v.c2 }} />{v.label}{counts[k] ? ` · ${counts[k]}` : ''}</span>)}
+      </div>}
+      <div style={{ textAlign: 'center', fontSize: 13, opacity: .65, margin: '14px 0 16px', lineHeight: 1.5 }}>{items && items.length ? 'Tap a marble to remember it.' : ''}<br />An empty jar is just a jar. It fills at its own pace.</div>
+      <Pill data-jar-add onClick={() => setPick(true)} tone="clay" style={{ width: '100%' }}>Add a marble</Pill>
+      {jarId && friend && <div style={{ marginTop: 12 }}><Pill data-jar-invite onClick={() => onInvite && onInvite(friend)} tone="for" style={{ width: '100%' }}>Invite {first} to something small</Pill></div>}
+      {jarId && <div style={{ textAlign: 'center', fontSize: 12.5, opacity: .65, marginTop: 12 }}>Only you two can see this jar.</div>}
+      {jarId && items && items.length > 0 && <div style={{ marginTop: 18, display: 'flex', flexDirection: 'column', gap: 8 }}>
+        {items.slice().reverse().slice(0, 20).map((m, i) => <button key={m.id} onClick={() => setSel(m)} className={i % 3 === 1 ? 'soft-sand' : 'soft-dark'} style={{ border: 0, borderRadius: 999, padding: '13px 20px', display: 'flex', alignItems: 'center', textAlign: 'left', background: TONE[i % 3 === 1 ? 'sand' : i % 3 === 0 ? 'moss' : 'clay'], fontWeight: 700 }}><span style={{ flex: 1, overflowWrap: 'anywhere' }}>{m.title}</span><span style={{ fontSize: 10.5, letterSpacing: '.14em', opacity: .75 }}>{wkd(m.day || m.created_at)}</span></button>)}
+      </div>}
+      {!jarId && online && err !== 'setup' && <div style={{ marginTop: 22 }}>
+        {shared.map(s => <RowTile key={s.jar_id} tone="sand" data-jar-shared onClick={() => onOpenJar({ jarId: s.jar_id, friend: { userId: s.friend_id, name: s.display_name, avatar: s.avatar } })} style={{ marginBottom: 10 }}>
+          <div style={{ flex: 1 }}><Big size={21}>Jar with {String(s.display_name || 'a friend').split(' ')[0]}</Big><div style={{ fontSize: 13, opacity: .75, marginTop: 3 }}>{s.items} good {s.items === 1 ? 'thing' : 'things'} together</div></div>
+          <span aria-hidden style={{ width: 38, height: 38, borderRadius: 999, background: TONE.for, display: 'grid', placeItems: 'center' }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FBEFCB" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
+        </RowTile>)}
+        {friendsWithId.length > 0 && !chooser && <button data-jar-new-shared onClick={() => setChooser(true)} className="soft-sand" style={{ width: '100%', borderRadius: 999, padding: '16px 20px', border: '2px dashed rgba(103,60,51,.6)', background: 'transparent', fontWeight: 700, fontSize: 15 }}>+ Start a jar with a friend</button>}
+        {chooser && <div data-jar-chooser className="soft-sand" style={{ borderRadius: 28, padding: 16, background: TONE.sand }}><Cap>Who is it with?</Cap>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 10 }}>{friendsWithId.map(f => <button key={f.userId} data-jar-friend onClick={() => startWith(f)} className="soft-sand" style={{ display: 'flex', alignItems: 'center', gap: 10, border: 0, borderRadius: 999, padding: '8px 14px 8px 8px', background: 'rgba(255,251,238,.7)', fontWeight: 700, textAlign: 'left' }}><Avatar src={f.avatar} name={f.name} size={34} />{f.name}</button>)}</div></div>}
+        <div style={{ fontSize: 12.5, opacity: .65, marginTop: 10, textAlign: 'center' }}>Only the two of you can see a shared jar.</div>
+      </div>}
+      {sel && <MarbleSheet m={sel} cloud={cloud} signedIn={online} onClose={() => setSel(null)} onChanged={load} />}
+      {pick && <MarblePicker title={jarId ? 'One good thing, together' : 'One good thing'} onAdd={add} onClose={() => setPick(false)} />}
+    </div>
+  );
+}
+
+
+// ---------- Together tab (Friends > Together) ----------
+export function SoftTogether({ cloud, Avatar, signedIn, friends }) {
+  const [shared, setShared] = React.useState(null);
+  const [setup, setSetup] = React.useState(false);
+  React.useEffect(() => { if (!signedIn || !cloud || !cloud.sharedJars) { setShared([]); return undefined; } let on = true; cloud.sharedJars().then(r => { if (on) setShared(r); }).catch(e => { if (on) { setShared([]); if (jarSetup(e)) setSetup(true); } }); return () => { on = false; }; }, [signedIn]); // eslint-disable-line
+  const open = (d) => window.dispatchEvent(new CustomEvent('pact-jar', { detail: d }));
+  const hasFriends = (friends || []).some(f => f.userId);
+  return (
+    <div data-soft-together style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 90 }}>
+      <Heading>Jars</Heading>
+      {setup && <div data-jar-setup className="soft-sand" style={{ borderRadius: 22, padding: 14, background: TONE.sand, fontSize: 13.5 }}>Jars need one setup step: run UPGRADE_JAR.sql in Supabase.</div>}
+      <RowTile tone="moss" data-together-jar onClick={() => open({})}>
+        <div style={{ flex: 1 }}><Big size={22}>Your jar</Big><div style={{ fontSize: 13, opacity: .85, marginTop: 3 }}>One good thing at a time</div></div><span aria-hidden style={{ fontSize: 24, opacity: .8 }}>&rsaquo;</span>
+      </RowTile>
+      {(shared || []).map(s => <RowTile key={s.jar_id} tone="sand" data-together-shared onClick={() => open({ jarId: s.jar_id, friend: { userId: s.friend_id, name: s.display_name, avatar: s.avatar } })}>
+        <Avatar src={s.avatar} name={s.display_name} size={40} />
+        <div style={{ flex: 1 }}><Big size={21}>Jar with {String(s.display_name || 'a friend').split(' ')[0]}</Big><div style={{ fontSize: 13, opacity: .75, marginTop: 3 }}>{s.items} good {s.items === 1 ? 'thing' : 'things'} together</div></div><span aria-hidden style={{ fontSize: 24, opacity: .6 }}>&rsaquo;</span>
+      </RowTile>)}
+      {hasFriends && <button data-together-new-jar onClick={() => open({})} className="soft-sand" style={{ borderRadius: 999, padding: '16px 20px', border: '2px dashed rgba(103,60,51,.6)', background: 'transparent', fontWeight: 700, fontSize: 15 }}>+ Start a jar with a friend</button>}
+      <div style={{ fontSize: 12.5, opacity: .65, textAlign: 'center' }}>Only the two of you can see a shared jar.</div>
     </div>
   );
 }
