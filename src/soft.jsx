@@ -371,7 +371,8 @@ export function SoftPlanBody({ cols, matching, canMatch, onToggleMatch, friends,
 }
 
 // ---------- Ideas ----------
-export function SoftIdeas({ items, cat, cats, onCat, savedCount, showFavs, onFavs, onSearch, onOpen, onAdd, onFav, isFav, onSurprise, adventure, onBack, more, filters, photo, broken, setBroken, clip }) {
+export function SoftIdeas({ items, cat, cats, onCat, savedCount, showFavs, onFavs, onSearch, onOpen, onAdd, onFav, isFav, onSurprise, adventure, onBack, more, filters, photo, broken, setBroken, clip, cloud }) {
+  const loves = useFriendLoves(cloud, items, !!(cloud && cloud.enabled));
   const hero = items[0], rest = items.slice(1);
   const label = showFavs ? 'Saved' : cat;
   const chip = (on) => ({ border: 0, borderRadius: 999, padding: '10px 16px', fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap', flexShrink: 0, background: on ? TONE.for : TONE.sand, color: on ? '#FBEFCB' : INK, boxShadow: on ? SH : '0 4px 10px rgba(103,60,51,.1), inset 0 1px 0 rgba(255,255,255,.5)' });
@@ -387,6 +388,7 @@ export function SoftIdeas({ items, cat, cats, onCat, savedCount, showFavs, onFav
         <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top,rgba(14,28,21,.92),rgba(14,28,21,.15) 70%)' }} />
         <div style={{ position: 'absolute', left: 20, right: 20, bottom: 18 }}>
           <Cap style={{ color: '#F9D0CE' }}>Pick of the day · {label}</Cap>
+          {lovedLabel(loves[ideaKey(hero)]) && <span data-idea-loved style={{ display: 'inline-block', marginTop: 6, padding: '4px 10px', borderRadius: 999, background: 'rgba(249,208,206,.95)', color: INK, fontSize: 12, fontWeight: 700 }}>♥ {lovedLabel(loves[ideaKey(hero)])}</span>}
           <Big size={40} style={{ marginTop: 8, overflowWrap: 'anywhere' }}>{hero.title}</Big>
           <div style={{ fontSize: 14, opacity: .85, marginTop: 8 }}>{clip(hero.desc)}{hero.distance ? ` · ${hero.distance}` : ''}</div>
         </div>
@@ -404,7 +406,7 @@ export function SoftIdeas({ items, cat, cats, onCat, savedCount, showFavs, onFav
       {filters.panel}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
         {rest.map((it, i) => { const tn = ['clay', 'sand', 'for', 'moss'][i % 4]; return <Tile key={it.id} tone={tn} data-idea-item onClick={() => onOpen(it)} style={{ minHeight: 130, borderRadius: 26, padding: 16 }}>
-          <Cap>{it.sub1 ? String(it.sub1) : ''}</Cap><Big size={21} style={{ marginTop: 6, overflowWrap: 'anywhere' }}>{it.title}</Big><div style={{ fontSize: 11.5, opacity: .8, marginTop: 6 }}>{[it.distance, it.price].filter(Boolean).join(' · ')}</div>
+          <Cap>{it.sub1 ? String(it.sub1) : ''}</Cap><Big size={21} style={{ marginTop: 6, overflowWrap: 'anywhere' }}>{it.title}</Big><div style={{ fontSize: 11.5, opacity: .8, marginTop: 6 }}>{[it.distance, it.price].filter(Boolean).join(' · ')}</div>{lovedLabel(loves[ideaKey(it)]) && <div data-idea-loved style={{ marginTop: 6, fontSize: 11.5, fontWeight: 700 }}>♥ {lovedLabel(loves[ideaKey(it)])}</div>}
         </Tile>; })}
         {rest.length === 0 && <div style={{ gridColumn: '1 / -1', fontSize: 13, opacity: .7 }}>Nothing else here yet.</div>}
       </div>
@@ -797,4 +799,61 @@ export function SoftRecaps({ cloud, Avatar, signedIn, tasks, onClose }) {
         </div>
       </div>}
     </div>, document.body);
+}
+
+// ---------- Ideas: what friends said ----------
+export const ideaKey = (it) => String((it && (it.placeId || (String(it.category || '') + ':' + String(it.title || '')))) || '').toLowerCase().slice(0, 160);
+const noteSetup = (e) => /idea_notes|set_idea_note|function|schema/i.test(String(e && e.message));
+
+// Chips for many ideas at once: returns { [key]: { loved: ['Maya', ...], notes: n } } for friends only.
+export function useFriendLoves(cloud, items, signedIn) {
+  const [map, setMap] = React.useState({});
+  const sig = (items || []).map(ideaKey).join('|');
+  React.useEffect(() => {
+    if (!signedIn || !cloud || !cloud.ideaNotes) return undefined;
+    let live = true;
+    const keys = (items || []).map(ideaKey).filter(Boolean).slice(0, 60);
+    if (!keys.length) return undefined;
+    cloud.ideaNotes(keys).then(rows => {
+      if (!live) return; const m = {};
+      rows.forEach(r => { if (r.mine) return; const e = m[r.idea_key] || (m[r.idea_key] = { loved: [], notes: 0 }); if (r.loved) e.loved.push(String(r.display_name || r.username || 'A friend').split(' ')[0]); if (r.note) e.notes++; });
+      setMap(m);
+    }).catch(() => {});
+    return () => { live = false; };
+  }, [sig, signedIn]); // eslint-disable-line
+  return map;
+}
+export const lovedLabel = (e) => !e || !e.loved.length ? '' : e.loved.length === 1 ? `${e.loved[0]} loved this` : `${e.loved[0]} + ${e.loved.length - 1} loved this`;
+
+export function IdeaFriends({ cloud, Avatar, idea, signedIn }) {
+  const key = ideaKey(idea);
+  const [rows, setRows] = React.useState(null);
+  const [text, setText] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const [err, setErr] = React.useState('');
+  const load = React.useCallback(async () => { try { setRows(await cloud.ideaNotes([key])); setErr(''); } catch (e) { setRows([]); setErr(noteSetup(e) ? 'setup' : 'Could not load notes.'); } }, [key]); // eslint-disable-line
+  React.useEffect(() => { if (signedIn && cloud && cloud.ideaNotes) load(); }, [load, signedIn]); // eslint-disable-line
+  if (!signedIn || !cloud || !cloud.ideaNotes) return null;
+  const mine = (rows || []).find(r => r.mine);
+  const others = (rows || []).filter(r => !r.mine && (r.loved || r.note));
+  const save = async (loved, note) => { if (busy) return; setBusy(true); try { await cloud.setIdeaNote(key, loved, note); await load(); } catch (e) { setErr(noteSetup(e) ? 'setup' : 'Could not save.'); } setBusy(false); };
+  return (
+    <div data-idea-friends className="soft-sand" style={{ marginTop: 12, borderRadius: 22, padding: 16, background: TONE.sand, color: INK }}>
+      <Cap>What friends said</Cap>
+      {err === 'setup' && <div data-idea-notes-setup style={{ marginTop: 8, fontSize: 13 }}>Friends' notes need one setup step: run UPGRADE_IDEA_NOTES.sql in Supabase.</div>}
+      {err && err !== 'setup' && <div style={{ marginTop: 8, fontSize: 13 }}>{err}</div>}
+      {rows && !err && others.length === 0 && <div style={{ marginTop: 8, fontSize: 13, opacity: .75 }}>No friends have said anything about this yet.</div>}
+      {others.map(r => (
+        <div key={r.user_id} data-idea-note style={{ display: 'flex', gap: 10, marginTop: 10, alignItems: 'flex-start' }}>
+          <Avatar name={r.display_name || r.username} src={r.avatar} size={30} />
+          <div style={{ minWidth: 0 }}><div style={{ fontWeight: 700, fontSize: 13 }}>{String(r.display_name || r.username || 'A friend').split(' ')[0]}{r.loved ? ' ♥' : ''}</div>{r.note && <div style={{ fontSize: 13.5, overflowWrap: 'anywhere' }}>{r.note}</div>}</div>
+        </div>
+      ))}
+      {!err && <div style={{ display: 'flex', gap: 8, marginTop: 12, alignItems: 'center' }}>
+        <button data-idea-love aria-pressed={!!(mine && mine.loved)} onClick={() => save(!(mine && mine.loved), mine ? mine.note : '')} className={mine && mine.loved ? 'soft-light' : 'soft-sand'} style={{ border: 0, borderRadius: 999, padding: '10px 14px', fontWeight: 700, fontSize: 13, background: mine && mine.loved ? TONE.clay : 'rgba(103,60,51,.12)' }}>♥ {mine && mine.loved ? 'You loved this' : 'I loved this'}</button>
+        <input data-idea-note-input className="soft-field" value={text} maxLength={200} onChange={e => setText(e.target.value)} placeholder={mine && mine.note ? mine.note : 'Add a note for friends'} style={{ flex: 1, minWidth: 0, border: 0, borderRadius: 999, padding: '10px 14px', fontSize: 14, background: '#FFFBEE', color: INK }} />
+        <button data-idea-note-send disabled={busy || !text.trim()} onClick={() => { save(!!(mine && mine.loved), text.trim()); setText(''); }} className="soft-light" style={{ border: 0, borderRadius: 999, padding: '10px 14px', fontWeight: 700, fontSize: 13, background: TONE.clay, opacity: text.trim() ? 1 : .5 }}>Send</button>
+      </div>}
+    </div>
+  );
 }
