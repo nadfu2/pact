@@ -214,3 +214,37 @@ export function SoftGrowth({ rows, domain, onDomain, onOpen, invites, onAccept, 
     </div>
   );
 }
+
+// ---------- Friends ----------
+export function SoftSubNav({ tabs, value, onPick }) {
+  return (
+    <div data-social-subnav style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(27,42,34,.09)', gap: 2 }}>
+      {tabs.map(t => <button key={t.id} data-social-sub={t.id} aria-pressed={value === t.id} onClick={() => onPick(t.id)} style={{ flex: 1, border: 0, borderRadius: 999, padding: '11px 4px', fontWeight: 700, fontSize: 13, background: value === t.id ? TONE.for : 'transparent', color: value === t.id ? '#F4EFE4' : 'inherit', boxShadow: value === t.id ? '0 6px 14px rgba(20,38,30,.25), inset 0 1px 0 rgba(255,255,255,.2)' : 'none', whiteSpace: 'nowrap' }}>{t.label}{t.badge ? <span style={{ marginLeft: 6, padding: '1px 7px', borderRadius: 99, background: '#C8643C', color: '#fff', fontSize: 11 }}>{t.badge}</span> : null}</button>)}
+    </div>
+  );
+}
+export function SoftFriendWall({ list, Avatar, unreadBy, onOpen, onMessage, onInvite, onRemove }) {
+  const tones = ['for', 'sand', 'clay', 'moss'];
+  return (
+    <div data-friend-wall style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+      {list.map((fr, i) => {
+        const tn = tones[i % 4]; const unread = fr.userId && unreadBy[fr.userId];
+        return <div key={fr.id} data-friend-row className={tn === 'sand' ? 'soft-sand' : 'soft-dark'} style={{ borderRadius: 28, padding: 16, background: TONE[tn], color: tn === 'sand' ? INK : '#F4EFE4', boxShadow: SH, display: 'flex', flexDirection: 'column', gap: 6, minHeight: 190 }}>
+          <div data-friend-open onClick={() => fr.userId && onOpen(fr)} style={{ cursor: fr.userId ? 'pointer' : 'default' }}>
+            <div style={{ position: 'relative', width: 64, height: 64 }}>
+              <div style={{ borderRadius: 999, overflow: 'hidden', width: 64, height: 64, border: '3px solid rgba(255,255,255,.4)' }}><Avatar src={fr.avatar} name={fr.name} size={58} /></div>
+              {unread ? <span style={{ position: 'absolute', right: -2, top: -2, width: 14, height: 14, borderRadius: 99, background: '#C8643C', border: '2px solid #fff' }} /> : null}
+            </div>
+            <Big size={22} style={{ marginTop: 10 }}>{fr.name}</Big>
+            <div style={{ fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', fontWeight: 700, opacity: .7, marginTop: 4 }}>{fr.bio ? <span data-friend-bio style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{fr.bio}</span> : (fr.lastSeen || fr.type || '')}</div>
+          </div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 'auto' }}>
+            {fr.userId && <button data-friend-message className="soft-keep" onClick={() => onMessage(fr)} style={{ border: 0, borderRadius: 999, padding: '7px 14px', fontWeight: 700, fontSize: 12, background: 'rgba(255,255,255,.88)', color: INK }}>Message{unread ? ` · ${unread}` : ''}</button>}
+            <button data-friend-invite onClick={() => onInvite(fr)} style={{ border: 0, borderRadius: 999, padding: '7px 14px', fontWeight: 700, fontSize: 12, background: 'rgba(0,0,0,.22)', color: '#fff' }}>Invite</button>
+            {!fr.userId && <button data-friend-remove onClick={() => onRemove(fr)} aria-label={`Remove ${fr.name}`} style={{ border: 0, background: 'none', fontSize: 12, textDecoration: 'underline', color: 'inherit', opacity: .7 }}>Remove</button>}
+          </div>
+        </div>;
+      })}
+    </div>
+  );
+}

@@ -388,6 +388,9 @@ Tests: `test/v9.mjs` (52 checks). `test/v8.mjs` now expects the Energy button on
 - Medicine ticks and meal ticks now reset automatically at midnight (water, pages, energy, care and mood were already per-day).
 - "Today at a glance" flag follows the updated green accent in dark mode.
 
+## v10.44: Friends sub-nav and Friend Book rebuilt (Soft look)
+- Friends has a pill sub-nav (Plans / Friend Book / Your People) and the Friend Book is a two-column tile grid with round pictures (SoftFriendWall). The Plans and Your People lists are not rebuilt yet.
+
 ## v10.43: Growth rebuilt (Soft look)
 - Development is a new component (SoftGrowth): Work/Personal switch, overall tile, this-week and next-up tiles, skills as progress tiles.
 

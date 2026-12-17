@@ -7,7 +7,7 @@ import FrontPage, { JobFace } from './v10.jsx';
 import PushCheck from './push.jsx';
 import PlannerWizard from './planner.jsx';
 import { LOOK_KEY, readStoredLook, applyLook } from './look.js';
-import { SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth } from './soft.jsx';
+import { SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall } from './soft.jsx';
 import { InboxSheet, ShareSheet, ShareCard, ReplyBubble, SwipeRow, ArchiveSheet, packShare, packReply, parseShare, previewOf, shrinkPhoto } from './inbox.jsx';
 import { SITUATIONS, SIT_HINTS, presetPatch, hasSit, comfortOf, ZOOM, LifePanel, EnergyCard, CalmHome, JobHunt, TermPanel, RotaPanel, rotaEvents, CarePanel, BudgetCard, CirclePanel, priceNum, budgetLeft, budgetPass, dstr as gDstr } from './groups.jsx';
 import {
@@ -8338,6 +8338,7 @@ function AppInner({ onReset }) {
         {activeTab === 'social' && (
           <div className="np-skin space-y-4 animate-in fade-in duration-300">
 
+            {lookNow === 'soft' ? <SoftSubNav value={socialSub} onPick={setSocialSub} tabs={[{ id: 'plans', label: 'Plans', badge: pendingInvites.length || 0 }, { id: 'friends', label: 'Friend Book', badge: (friendReqs.filter(r => r.direction === 'incoming').length + unreadTotal) || 0 }, { id: 'people', label: 'Your People' }]} /> : (
             <div data-social-subnav className="grid grid-cols-3 border-b border-slate-900">
               {[{ id: 'plans', label: 'Plans' }, { id: 'friends', label: 'Friend Book' }, { id: 'people', label: 'Your People' }].map(tab => (
                 <button key={tab.id} data-social-sub={tab.id} onClick={() => setSocialSub(tab.id)} className={`py-2.5 px-0.5 text-[10.5px] whitespace-nowrap uppercase tracking-[0.08em] font-medium ${socialSub === tab.id ? 'border-b-[3px] border-rose-700 text-slate-900 font-semibold -mb-px' : 'text-stone-500'}`}>
@@ -8346,6 +8347,7 @@ function AppInner({ onReset }) {
                 </button>
               ))}
             </div>
+            )}
 
             {socialSub === 'plans' && (() => {
               const INK = '#1B2A22', MUT = '#5A675F', CLAY = '#C8643C', FOR = '#1F3A2E';
@@ -8640,6 +8642,7 @@ function AppInner({ onReset }) {
                         {authUser && authUser.cloud && <button data-friendbook-findpact onClick={() => { setFriendQuery(friendBookQ); searchFriend(friendBookQ); }} className="px-3 py-2 border border-slate-900 text-[11px] uppercase tracking-wider font-medium" style={{ borderRadius: 0 }}>Search Pact for {friendBookQ.trim()}</button>}
                       </div>
                     )}
+                    {lookNow === 'soft' ? <SoftFriendWall list={list} Avatar={Avatar} unreadBy={unreadBy} onOpen={openFriendProfile} onMessage={openChat} onInvite={(fr) => { setInviteDraft({ taskId: '', friend: fr.name }); setInviteOut(null); setSocialSub('plans'); setActiveTab('social'); }} onRemove={(fr) => setRemoveAsk({ fr, text: '' })} /> : (
                     <div data-friend-wall className="grid grid-cols-3 gap-x-2.5 gap-y-5">
                       {list.map((fr, i) => (
                         <div key={fr.id} data-friend-row className="min-w-0">
@@ -8656,6 +8659,7 @@ function AppInner({ onReset }) {
                         </div>
                       ))}
                     </div>
+                    )}
                   </>);
                 })()}
 
