@@ -61,6 +61,7 @@ export default function PlannerWizard({ c }) {
   const [meet, setMeet] = useState('coffee');
   const [evPath, setEvPath] = useState('on');
   const [ownTime, setOwnTime] = useState(false);
+  const [whenPop, setWhenPop] = useState(null);
   const [taskOwn, setTaskOwn] = useState({ date: '', time: '' });
   const [chgDur, setChgDur] = useState(false);
   const [fine, setFine] = useState(false);
@@ -232,6 +233,56 @@ export default function PlannerWizard({ c }) {
       const clash = c.checkScheduleAndPrepConflict(f.date, f.time, false);
       c.addPlan({ title: isB ? (f.host ? `${f.title} (hosted by ${f.host})` : f.title) : f.title, date: f.date, startTime: f.time, duration: f.dur, location: f.place || 'To be decided', type: 'social', categoryColor: 'social', meetingType: 'Friendly', notes: `${f.kind}${isB ? '' : ' you are hosting'}.`, clash });
     }, !!(f.title.trim() && dayOk), `${f.kind} · ${f.title || 'untitled'}`);
+  } else if (step === 'when' && typeof document !== 'undefined' && document.documentElement.getAttribute('data-pact-look') === 'soft') {
+    const e2 = c.fromMins(c.toMins(ec.startTime) + dur);
+    const dark = (document.documentElement.getAttribute('data-pact-theme') || '').endsWith('-dark');
+    const tile = (primary) => ({ display: 'block', width: '100%', textAlign: 'left', marginTop: 12, padding: '18px 18px', border: 0, borderRadius: 24, color: primary ? '#F4EFE4' : (dark ? '#F4EFE4' : INK), background: primary ? 'linear-gradient(160deg,#315A45,#1A3227)' : (dark ? 'rgba(255,255,255,.08)' : 'linear-gradient(160deg,#F2E9D5,#DACDB0)'), boxShadow: '0 10px 24px rgba(20,38,30,.18), inset 0 1px 0 rgba(255,255,255,.25)' });
+    const sheet = { position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 100000, maxHeight: '82vh', overflowY: 'auto', padding: '20px 18px 28px', borderRadius: '28px 28px 0 0', background: dark ? '#14261E' : '#F4EFE4', color: dark ? '#F4EFE4' : INK, boxShadow: '0 -20px 50px rgba(0,0,0,.35)' };
+    body = <>
+      <Q t="When?" sub={ec.startTime ? 'Plan alone or with friends. Pick a time either way.' : ''} />
+      <button data-when-own-btn onClick={() => setWhenPop('own')} style={tile(false)}>
+        <span style={{ display: 'block', fontWeight: 800, fontSize: 22, letterSpacing: '-.02em' }}>Pick my own time</span>
+        <span style={{ display: 'block', fontSize: 13, opacity: .7, marginTop: 4 }}>Choose the day and the hour yourself</span>
+      </button>
+      <button data-when-suggest-btn onClick={() => setWhenPop('suggest')} style={tile(true)}>
+        <span style={{ display: 'block', fontWeight: 800, fontSize: 22, letterSpacing: '-.02em' }}>Suggest available times</span>
+        <span style={{ display: 'block', fontSize: 13, opacity: .8, marginTop: 4 }}>{slots.length ? 'Gaps in your schedule that fit' : 'Nothing free in the next week, pick your own'}</span>
+      </button>
+      <div data-when-chosen style={{ marginTop: 18, padding: '14px 16px', borderRadius: 20, background: dark ? 'rgba(255,255,255,.06)' : 'rgba(27,42,34,.06)' }}>
+        <div style={cap}>Your time</div>
+        <div style={{ fontWeight: 800, fontSize: 20, marginTop: 4 }}>{slotText} – {e2}</div>
+        <div style={{ fontSize: 13, opacity: .7, marginTop: 2 }}>About {durWord(dur).toLowerCase()}. <button onClick={() => setWhenPop('own')} style={{ background: 'none', border: 0, padding: 0, textDecoration: 'underline', color: 'inherit', fontSize: 13 }}>Change</button></div>
+      </div>
+      {c.scheduleConflictWarning && <Warn>{c.scheduleConflictWarning}</Warn>}
+      {whenPop && <div data-when-pop-wrap style={{ position: 'fixed', inset: 0, zIndex: 99999 }}>
+        <div onClick={() => setWhenPop(null)} style={{ position: 'absolute', inset: 0, background: 'rgba(10,20,15,.55)' }} />
+        <div data-when-pop={whenPop} role="dialog" aria-modal="true" style={sheet}>
+          {whenPop === 'own' ? <>
+            <div style={{ fontWeight: 800, fontSize: 26, letterSpacing: '-.02em' }}>Pick my own time</div>
+            <div data-own-time style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: 8, marginTop: 8 }}>
+              <Inp type="date" data-own-date value={ec.date} min={c.todayStr} onChange={e => e.target.value && pickSlot(e.target.value, ec.startTime)} style={{ borderRadius: 16, border: 0, background: dark ? 'rgba(255,255,255,.08)' : '#fff', color: 'inherit' }} />
+              <Inp type="time" data-own-clock value={ec.startTime} onChange={e => e.target.value && pickSlot(ec.date, e.target.value)} style={{ borderRadius: 16, border: 0, background: dark ? 'rgba(255,255,255,.08)' : '#fff', color: 'inherit' }} />
+            </div>
+            <Lbl mt={16}>How long</Lbl>
+            <Chips id="dur" items={DURS} val={dur} onPick={(k) => setEc({ duration: k })} />
+          </> : <>
+            <div style={{ fontWeight: 800, fontSize: 26, letterSpacing: '-.02em' }}>Available times</div>
+            <p style={{ fontSize: 13, opacity: .7, margin: '4px 0 0' }}>{slots.length ? 'Gaps that fit, from your schedule.' : 'Nothing free in the next week. Pick your own time instead.'}</p>
+            {slots.map(sl => {
+              const on = ec.date === sl.date && ec.startTime === sl.time;
+              const se = c.fromMins(c.toMins(sl.time) + dur);
+              return <button key={sl.date + sl.time} data-when-slot aria-pressed={on} onClick={() => { pickSlot(sl.date, sl.time); setWhenPop(null); }} style={{ ...tile(on), marginTop: 10, padding: '14px 16px' }}>
+                <span style={{ fontWeight: 800, fontSize: 18 }}>{c.prettyDate(sl.date)}, {sl.time} – {se}</span>
+                {sl.tag && <span style={{ marginLeft: 8, fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', fontWeight: 700, opacity: .8 }}>{sl.tag}</span>}
+                <span style={{ display: 'block', fontSize: 13, opacity: .75, marginTop: 2 }}>{sl.line}</span>
+              </button>;
+            })}
+          </>}
+          <button data-when-pop-done onClick={() => setWhenPop(null)} style={{ ...tile(true), textAlign: 'center', marginTop: 18, padding: '14px', fontWeight: 700, fontSize: 16 }}>{whenPop === 'own' ? 'Use this time' : 'Close'}</button>
+        </div>
+      </div>}
+    </>;
+    next('Next', () => go('where'), true, `${flow === 'tri' ? (ec.planLabel || 'Activity') : sumOuting} · ${slotText}`);
   } else if (step === 'when') {
     body = <>
       <Q t="When suits you?" sub={slots.length ? 'Gaps that fit, from your schedule.' : 'Nothing free in the next week. Pick your own time.'} />
