@@ -8358,8 +8358,8 @@ function AppInner({ onReset }) {
            ========================================================= */}
         {activeTab === 'feed' && lookNow === 'soft' && (
           <div className="np-skin space-y-4 animate-in fade-in duration-300">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}><Title>Feed</Title><span style={{ fontSize: 10, letterSpacing: '.2em', fontWeight: 700, textTransform: 'uppercase', opacity: .6, marginBottom: 18 }}>Friends only</span></div>
-            <SoftFeed cloud={cloud} Avatar={Avatar} signedIn={!!(authUser && authUser.cloud)} upcoming={tasks.filter(t => t.date >= todayDateStr() && t.status !== 'done').sort((a, b) => (a.date + (a.startTime || '')).localeCompare(b.date + (b.startTime || ''))).slice(0, 6).map(t => ({ id: t.id, title: t.title, when: `${prettyDate(t.date)}${t.startTime ? ', ' + t.startTime : ''}` }))} />
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}><Title>Your friends</Title></div>
+            <SoftFeed onRecaps={() => { setSocialSub('wrapped'); setActiveTab('social'); }} cloud={cloud} Avatar={Avatar} signedIn={!!(authUser && authUser.cloud)} upcoming={tasks.filter(t => t.date >= todayDateStr() && t.status !== 'done').sort((a, b) => (a.date + (a.startTime || '')).localeCompare(b.date + (b.startTime || ''))).slice(0, 6).map(t => ({ id: t.id, title: t.title, when: `${prettyDate(t.date)}${t.startTime ? ', ' + t.startTime : ''}` }))} />
           </div>
         )}
         {activeTab === 'social' && (
@@ -9506,7 +9506,7 @@ function AppInner({ onReset }) {
         onClose: () => { setPlannerOpen(false); setPlannerResultsStep(false); setLinkedTargetId(null); setEventConfig(p => ({ ...p, slotPicked: false, planLabel: '' })); }
       }} />}
 
-      {lookNow === 'soft' && <PostcardCamera cloud={cloud} signedIn={!!(authUser && authUser.cloud)} showFab={['feed', 'ideas'].includes(activeTab) && !plannerOpen} />}
+      {lookNow === 'soft' && <PostcardCamera cloud={cloud} signedIn={!!(authUser && authUser.cloud)} showFab={['ideas'].includes(activeTab) && !plannerOpen} />}
 
       {/* =========================================================
           ROAMIE AI ASSISTANT & BUG REPORT DRAWER
