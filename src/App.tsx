@@ -9856,7 +9856,7 @@ function AppInner({ onReset }) {
           { id: 'skills', label: 'Development', icon: GitBranch },
           { id: 'feed', label: 'Feed', icon: Camera },
           { id: 'social', label: 'Social', icon: Users }
-        ].filter(item => !(lookNow === 'soft' && item.id === 'skills') && !(lookNow !== 'soft' && item.id === 'feed')).map(item0 => {
+        ].filter(item => !(lookNow === 'soft' && item.id === 'skills') && !(lookNow !== 'soft' && item.id === 'feed')).sort((a, b) => lookNow === 'soft' ? ['home', 'schedule', 'feed', 'ideas', 'social'].indexOf(a.id) - ['home', 'schedule', 'feed', 'ideas', 'social'].indexOf(b.id) : 0).map(item0 => {
           const item = lookNow === 'soft' ? { ...item0, label: ({ home: 'Today', schedule: 'Plan', social: 'Friends' })[item0.id] || item0.label } : item0;
           const IconComponent = item.icon;
           const isActive = activeTab === item.id;
