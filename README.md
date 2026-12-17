@@ -388,6 +388,13 @@ Tests: `test/v9.mjs` (52 checks). `test/v8.mjs` now expects the Energy button on
 - Medicine ticks and meal ticks now reset automatically at midnight (water, pages, energy, care and mood were already per-day).
 - "Today at a glance" flag follows the updated green accent in dark mode.
 
+## v10.34: Soft look (beta, opt-in)
+- Profile > Appearance > Look: Newspaper (default, unchanged) or Soft (beta). Saved with your account and remembered on the device.
+- Soft restyles the existing screens only: Archivo headings and DM Sans text, round header buttons, soft sand tiles with a light shadow instead of ruled boxes, rounded buttons, quieter section labels, caps navigation. It works with the colour palettes and dark mode.
+- Implemented as one CSS layer in `src/look.js` that only applies while `html[data-pact-look="soft"]` is set, so nothing changes for anyone who leaves it off.
+- Not in this release: the new screen layouts from the mockups (Plan something with two time buttons and popups, Friends feed, profiles). The feed and sharing need new database tables.
+- The temporary version badge moved to the top right and now reads v10.34.
+
 ## v10.33: desktop layout
 - at widths of 1024px and up the app becomes a front page: a larger masthead, the five tabs as a newspaper section bar under it (instead of the bottom bar), a wider page, and no ruled background lines.
 - Home becomes two columns (with the greeting and "Today at a glance" across the top). Ideas, Schedule, Development and Social sit in a centred wide column.
