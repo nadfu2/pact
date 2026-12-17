@@ -2,7 +2,7 @@
 // Shared things travel inside an ordinary message: a readable first line, then an invisible separator and a small JSON payload.
 import React, { useEffect, useRef, useState } from 'react';
 
-const INK = '#1B2A22', FOR = '#1F3A2E', CLAY = '#C8643C', MUT = '#5A675F', RULE = '#CFC7B4', PAPER = '#F4EFE4';
+const INK = '#673C33', FOR = '#673C33', CLAY = '#D14C18', MUT = '#8A6A60', RULE = '#E3D3A8', PAPER = '#FBEFCB';
 const FR = { fontFamily: "'Fraunces', Georgia, serif" };
 const SEP = '⁣';
 
@@ -142,7 +142,7 @@ function Recorder({ onSend, onCancel }) {
   return (
     <div data-recorder style={{ textAlign: 'center', padding: '10px 0 4px' }}>
       <div style={{ ...FR, fontSize: 40, fontWeight: 600, color: INK, fontVariantNumeric: 'tabular-nums' }}>{mmss(secs)}</div>
-      <div style={{ fontSize: 12, color: err ? '#A4452A' : MUT, margin: '2px 0 12px', minHeight: 16 }}>{err || (state === 'rec' ? 'Recording. Tap Send when you are done.' : state === 'sending' ? 'Sending' : 'Tap the button to start.')}</div>
+      <div style={{ fontSize: 12, color: err ? '#B33F12' : MUT, margin: '2px 0 12px', minHeight: 16 }}>{err || (state === 'rec' ? 'Recording. Tap Send when you are done.' : state === 'sending' ? 'Sending' : 'Tap the button to start.')}</div>
       <div style={{ display: 'flex', gap: 10 }}>
         <button data-rec-cancel onClick={cancel} style={{ flex: 1, height: 46, border: `1.5px solid ${INK}`, borderRadius: 0, background: 'transparent', color: INK, fontSize: 12, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase' }}>Cancel</button>
         {state !== 'rec' ? <button data-rec-start disabled={state === 'sending'} onClick={start} style={{ flex: 2, height: 46, border: 0, borderRadius: 0, background: CLAY, color: PAPER, fontSize: 12, fontWeight: 700, letterSpacing: '.1em', textTransform: 'uppercase' }}>&#9679; Record</button>

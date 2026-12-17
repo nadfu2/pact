@@ -114,7 +114,7 @@ export function NotesList({ notes, setNotes, rows = 3 }) {
         <div key={n.id} data-note-item style={{ marginTop: 12, borderTop: `1px solid ${RULE}`, paddingTop: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span style={{ fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', fontWeight: 700, color: MUT }}>{when(n.ts)}</span>
-            <button data-note-del aria-label="Delete this note" onClick={() => setNotes(list.filter(x => x.id !== n.id))} style={{ background: 'none', border: 0, padding: '2px 4px', fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', fontWeight: 700, color: '#A4452A' }}>Delete</button>
+            <button data-note-del aria-label="Delete this note" onClick={() => setNotes(list.filter(x => x.id !== n.id))} style={{ background: 'none', border: 0, padding: '2px 4px', fontSize: 11, letterSpacing: '.1em', textTransform: 'uppercase', fontWeight: 700, color: '#B33F12' }}>Delete</button>
           </div>
           <textarea data-note-text aria-label="Note" rows={Math.min(6, Math.max(2, String(n.text).split('\n').length))} value={n.text} onChange={e => setNotes(list.map(x => x.id === n.id ? { ...x, text: e.target.value } : x))} style={{ width: '100%', boxSizing: 'border-box', marginTop: 4, background: 'transparent', border: 0, padding: 0, fontSize: 15, lineHeight: 1.4, outline: 'none', borderRadius: 0, resize: 'none' }} />
         </div>))}

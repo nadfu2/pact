@@ -22,6 +22,10 @@ ${S} .pact-root h1[data-masthead]{font-family:Archivo,'Arial Black',sans-serif!i
 html[data-pact-look="soft"][data-pact-theme$="-dark"] .pact-root h1[data-masthead]{color:#FBEFCB!important}
 ${LIGHT} body,${LIGHT} .pact-root{background:#FBEFCB!important}
 ${LIGHT} .pact-root h1,${LIGHT} .pact-root h2,${LIGHT} .soft-title{color:#673C33}
+@keyframes pactTwk{0%,100%{transform:scale(.7) rotate(0deg);opacity:.55}50%{transform:scale(1.15) rotate(18deg);opacity:1}}
+@keyframes pactWob{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(8deg) translateY(-2px)}}
+.pact-twk{animation:pactTwk 2.4s ease-in-out infinite}.pact-wob{animation:pactWob 3s ease-in-out infinite;transform-origin:50% 80%}
+@media (prefers-reduced-motion:reduce){.pact-twk,.pact-wob{animation:none!important}}
 /* header */
 ${S} .pact-root>header .np-rule{display:none!important}
 ${S} .pact-root>header [data-dateline]{border:0!important;padding:6px 2px 0!important;opacity:.6}

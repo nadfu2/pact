@@ -61,7 +61,7 @@ export default function PushCheck({ cloud, enable, standalone }) {
         {rows && !bad && <p data-push-allgood style={{ fontSize: 14, fontWeight: 600, color: FOR, margin: '8px 0 0' }}>Every step is in place.</p>}
         {note && <p data-push-note style={{ fontSize: 13, margin: '8px 0 0' }}>{note}</p>}
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 12 }}>
-          <button data-push-run disabled={busy} onClick={run} style={{ ...bt, border: 0, background: FOR, color: '#F4EFE4', opacity: busy ? .5 : 1 }}>{rows ? 'Check again' : 'Check phone alerts'}</button>
+          <button data-push-run disabled={busy} onClick={run} style={{ ...bt, border: 0, background: FOR, color: '#FBEFCB', opacity: busy ? .5 : 1 }}>{rows ? 'Check again' : 'Check phone alerts'}</button>
           <button data-push-enable disabled={busy} onClick={async () => { await enable(); run(); }} style={{ ...bt, border: `1.5px solid ${INK}`, background: 'transparent', color: INK, opacity: busy ? .5 : 1 }}>Turn on alerts</button>
           <button data-push-test disabled={busy} onClick={test} style={{ ...bt, border: `1.5px solid ${INK}`, background: 'transparent', color: INK, opacity: busy ? .5 : 1 }}>Send a test alert</button>
         </div>

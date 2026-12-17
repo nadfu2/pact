@@ -2,7 +2,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 
-const INK = '#1B2A22', MUT = '#5A675F', CLAY = '#C8643C', FOR = '#1F3A2E', RULE = '#CFC7B4', BG = '#F4EFE4', SOFT = '#7C857F';
+const INK = '#673C33', MUT = '#8A6A60', CLAY = '#D14C18', FOR = '#673C33', RULE = '#E3D3A8', BG = '#FBEFCB', SOFT = '#A08880';
 const pad = (n) => String(n).padStart(2, '0');
 export const dstr = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 export const addDays = (s, n) => { const [y, m, d] = s.split('-').map(Number); return dstr(new Date(y, m - 1, d + n)); };
