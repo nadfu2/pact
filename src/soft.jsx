@@ -68,3 +68,69 @@ export function SoftHome({ c }) {
     </div>
   );
 }
+
+// ---------- Plan: timeline in the soft style (used by ScheduleListings) ----------
+const PX = 56;
+export function SoftPlanBody({ cols, matching, canMatch, onToggleMatch, friends, pickList, pickerOpen, setPickerOpen, onPick, onUnpick, onAsk, onTapTask, onShare, onAdd, onSlot, nowMin, free, title, isToday }) {
+  const scroller = React.useRef(null);
+  const top = (m) => (m / 60) * PX;
+  React.useEffect(() => { const el = scroller.current; if (el) { const first = cols[0].blocks.filter(b => !b.past).sort((a, b) => a.s - b.s)[0]; el.scrollTop = Math.max(0, top(Math.max(0, (first ? first.s : (nowMin != null ? nowMin : 480)) - 60))); } }, []); // eslint-disable-line
+  const grid = `34px repeat(${cols.length}, minmax(${matching ? 104 : 120}px, 1fr))`;
+  const tones = ['for', 'clay', 'moss'];
+  const initial = (n) => (String(n || '?').trim()[0] || '?').toUpperCase();
+  return (
+    <section data-listings data-soft-plan>
+      <div style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(27,42,34,.09)', marginTop: 10 }}>
+        {[['Just me', false], ['Time match', true]].map(([l, v]) => <button key={l} data-soft-seg={v ? 'match' : 'me'} aria-pressed={matching === v} onClick={() => { if (matching !== v && (canMatch || !v)) onToggleMatch(); }} style={{ flex: 1, border: 0, borderRadius: 999, padding: '11px 0', fontWeight: 700, fontSize: 14, background: matching === v ? TONE.for : 'transparent', color: matching === v ? '#F4EFE4' : 'inherit', boxShadow: matching === v ? '0 6px 14px rgba(20,38,30,.25), inset 0 1px 0 rgba(255,255,255,.2)' : 'none' }}>{l}</button>)}
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', margin: '14px 4px 8px' }}>
+        <Big size={22}>{title}</Big>
+        <button data-share-open onClick={onShare} style={{ background: 'none', border: 0, fontSize: 12, textDecoration: 'underline', opacity: .75, color: 'inherit' }}>Who sees mine</button>
+      </div>
+      {matching && <div data-match-picker style={{ margin: '4px 0 10px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+          {friends.map(f => <span key={f.id} data-match-chip={f.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '5px 6px 5px 5px', borderRadius: 999, background: TONE.moss, color: '#F4EFE4', boxShadow: SH }}>
+            <span style={{ width: 28, height: 28, borderRadius: 999, background: TONE.for, display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 800, fontSize: 13 }}>{initial(f.name)}</span><b style={{ fontSize: 13 }}>{f.name}</b>
+            <button data-match-remove={f.id} aria-label={`Stop comparing with ${f.name}`} onClick={() => onUnpick(f.id)} style={{ width: 24, height: 24, border: 0, borderRadius: 999, background: 'rgba(255,255,255,.2)', color: '#F4EFE4' }}>×</button></span>)}
+          <button data-match-add aria-expanded={pickerOpen || friends.length === 0} onClick={() => setPickerOpen(o => !o)} style={{ width: 38, height: 38, borderRadius: 999, border: '2px dashed currentColor', background: 'transparent', color: 'inherit', fontSize: 20 }}>+</button>
+        </div>
+        {(pickerOpen || friends.length === 0) && <div data-match-list style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+          {pickList.filter(f => !friends.some(x => x.id === f.id)).length === 0 && <div style={{ fontSize: 13, opacity: .7 }}>{pickList.length === 0 ? 'Add friends in Friends first.' : 'Everyone is already here.'}</div>}
+          {pickList.filter(f => !friends.some(x => x.id === f.id)).map(f => <Tile key={f.id} tone="sand" as="div" data-match-option={f.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderRadius: 20 }}>
+            <span><b>{f.name}</b><span style={{ display: 'block', fontSize: 12, opacity: .7 }}>{f.shared ? 'Shares their time' : (f.asked ? 'Asked' : 'Not sharing yet')}</span></span>
+            {f.shared ? <Pill data-match-pick={f.id} onClick={() => { onPick(f.id); setPickerOpen(false); }} style={{ padding: '8px 16px', fontSize: 13 }}>Compare</Pill> : <Pill tone="sand" data-match-ask={f.id} disabled={f.asked} onClick={() => onAsk(f.id)} style={{ padding: '8px 16px', fontSize: 13 }}>{f.asked ? 'Asked' : 'Ask to share'}</Pill>}
+          </Tile>)}
+        </div>}
+      </div>}
+      <div className="overflow-x-auto no-scrollbar">
+        <div style={{ minWidth: matching ? 34 + cols.length * 104 : undefined }}>
+          <div style={{ display: 'grid', gridTemplateColumns: grid, padding: '4px 0 6px' }}>
+            <div />{cols.map(c => <div key={c.id} style={{ textAlign: 'center', fontSize: 10, letterSpacing: '.2em', fontWeight: 700, textTransform: 'uppercase', opacity: .65 }}>{c.name}</div>)}
+          </div>
+          <div ref={scroller} data-list-scroll style={{ maxHeight: 460, overflowY: 'auto', overscrollBehavior: 'contain' }}>
+            <div style={{ position: 'relative', height: 24 * PX, display: 'grid', gridTemplateColumns: grid, backgroundImage: `repeating-linear-gradient(to bottom,transparent 0,transparent ${PX - 1}px,rgba(27,42,34,.08) ${PX - 1}px,rgba(27,42,34,.08) ${PX}px)` }}>
+              <div style={{ position: 'relative' }}>{Array.from({ length: 24 }, (_, h) => <div key={h} style={{ position: 'absolute', left: 0, top: top(h * 60) + 3, width: 28, textAlign: 'right', fontSize: 10, opacity: .55 }}>{String(h).padStart(2, '0')}</div>)}</div>
+              {cols.map((c, ci) => (
+                <div key={c.id} data-list-col={c.id} onClick={c.mine ? (e) => { if (e.target.closest('[data-list-block],[data-cal-block]')) return; const r = e.currentTarget.getBoundingClientRect(); const st = Math.max(0, Math.min(1380, Math.floor(((e.clientY - r.top) / PX) * 4) * 15)); onSlot && onSlot(st, Math.min(1440, st + 60)); } : undefined} style={{ position: 'relative', cursor: c.mine ? 'pointer' : undefined }}>
+                  {c.blocks.map((b, i) => {
+                    const h = Math.max(30, top(b.e) - top(b.s) - 3); const w = 100 / (b.lanes || 1);
+                    const tone = b.kind === 'cal' ? 'sand' : (c.mine ? (b.past ? 'moss' : tones[(b.lane || 0) % 2 === 0 ? (i % 2 ? 'clay' === 'x' : 0) : 1]) : 'moss');
+                    const tn = b.kind === 'cal' ? 'sand' : c.mine ? (b.past ? 'moss' : (i % 3 === 1 ? 'clay' : 'for')) : (ci % 2 ? 'sand' : 'moss');
+                    const dark = tn !== 'sand';
+                    return <button key={i} data-list-block={c.mine && b.kind !== 'cal' ? b.id : undefined} data-cal-block={b.kind === 'cal' ? '' : undefined} disabled={!c.mine || b.kind === 'cal'} onClick={() => c.mine && b.kind !== 'cal' && onTapTask(b.id)}
+                      className={dark ? 'soft-dark' : 'soft-sand'} style={{ position: 'absolute', top: top(b.s), height: h, left: `calc(${(b.lane || 0) * w}% + 2px)`, width: `calc(${w}% - 5px)`, border: 0, borderRadius: 18, padding: '7px 10px', textAlign: 'left', overflow: 'hidden', background: TONE[tn], color: dark ? '#F4EFE4' : INK, boxShadow: SH, opacity: b.past ? .6 : 1 }}>
+                      {c.mine ? <><b style={{ display: 'block', fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 13, letterSpacing: '-.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{b.t}</b>{h >= 44 && <span style={{ fontSize: 10.5, opacity: .8 }}>{String(Math.floor(b.s / 60)).padStart(2, '0')}:{String(b.s % 60).padStart(2, '0')} – {String(Math.floor(b.e / 60) % 24).padStart(2, '0')}:{String(b.e % 60).padStart(2, '0')}</span>}</> : <span style={{ fontSize: 11, fontWeight: 700 }}>Busy</span>}
+                    </button>;
+                  })}
+                </div>
+              ))}
+              {nowMin != null && isToday && <div style={{ position: 'absolute', left: 34, right: 0, top: top(nowMin), height: 2, background: '#C8643C', borderRadius: 2, pointerEvents: 'none' }}><span style={{ position: 'absolute', left: -4, top: -4, width: 10, height: 10, borderRadius: 99, background: '#C8643C' }} /></div>}
+              {free.map((f, i) => <div key={i} data-all-free style={{ position: 'absolute', left: 36, right: 2, top: top(f.s), height: top(f.e) - top(f.s), borderRadius: 18, background: 'rgba(200,100,60,.16)', border: '2px dashed rgba(200,100,60,.6)', pointerEvents: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 800, letterSpacing: '.18em', color: '#B4502C' }}>ALL FREE</div>)}
+            </div>
+          </div>
+        </div>
+      </div>
+      <button data-soft-add onClick={onAdd} aria-label="Add a plan" style={{ position: 'fixed', right: 22, bottom: 96, width: 58, height: 58, borderRadius: 999, border: 0, background: TONE.clay, color: '#fff', fontSize: 30, boxShadow: SH, zIndex: 20 }}>+</button>
+    </section>
+  );
+}

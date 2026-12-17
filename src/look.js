@@ -140,6 +140,8 @@ html[data-pact-look="soft"][data-pact-theme$="-dark"] .soft-sand{background:rgba
 html[data-pact-look="soft"][data-pact-theme$="-dark"] .soft-sand,html[data-pact-look="soft"][data-pact-theme$="-dark"] .soft-sand *{color:#F4EFE4!important}
 ${S} .soft-dark,${S} .soft-dark *{color:#F4EFE4!important}
 ${S} [data-soft-roamie],${S} [data-soft-roamie] *{color:#F4EFE4!important}
+${S} .pact-root button[class*="bg-purple-9"] *{color:#F4EFE4!important}
+${S}:has([data-soft-plan]) [data-roamie-fab]{display:none!important}
 /* sections: soften the newspaper rules */
 ${S} .np-rule,${S} .pact-root hr{display:none!important}
 ${S} .pact-root [class*="border-t-4"],${S} .pact-root [class*="border-b-4"]{border-width:0!important}

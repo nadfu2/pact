@@ -7,7 +7,7 @@ import FrontPage, { JobFace } from './v10.jsx';
 import PushCheck from './push.jsx';
 import PlannerWizard from './planner.jsx';
 import { LOOK_KEY, readStoredLook, applyLook } from './look.js';
-import { SoftHome } from './soft.jsx';
+import { SoftHome, SoftPlanBody } from './soft.jsx';
 import { InboxSheet, ShareSheet, ShareCard, ReplyBubble, SwipeRow, ArchiveSheet, packShare, packReply, parseShare, previewOf, shrinkPhoto } from './inbox.jsx';
 import { SITUATIONS, SIT_HINTS, presetPatch, hasSit, comfortOf, ZOOM, LifePanel, EnergyCard, CalmHome, JobHunt, TermPanel, RotaPanel, rotaEvents, CarePanel, BudgetCard, CirclePanel, priceNum, budgetLeft, budgetPass, dstr as gDstr } from './groups.jsx';
 import {
@@ -2351,6 +2351,9 @@ function ScheduleListings({ date, mine, friends, matching, canMatch, onToggleMat
   const sub = !matching && upcoming ? `Next: ${upcoming.t} at ${fromMins(upcoming.s)}.` : null;
   const grid = `34px repeat(${cols.length}, minmax(${matching ? 104 : 120}px, 1fr))`;
   const hoursLabels = []; for (let h = H0; h < H1; h += 1) hoursLabels.push(h);
+  if (typeof document !== 'undefined' && document.documentElement.getAttribute('data-pact-look') === 'soft') {
+    return <SoftPlanBody cols={cols} matching={matching} canMatch={canMatch} onToggleMatch={onToggleMatch} friends={friends} pickList={pickList} pickerOpen={pickerOpen} setPickerOpen={setPickerOpen} onPick={onPick} onUnpick={onUnpick} onAsk={onAsk} onTapTask={onTapTask} onShare={onShare} onAdd={onAdd} onSlot={onSlot} nowMin={nowMin} free={free} title={title} isToday={isToday} />;
+  }
   return (
     <section data-listings>
       <KickerRow label="Schedule" right={<span style={kickerRightStyle}>Listings</span>} />
