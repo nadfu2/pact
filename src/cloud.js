@@ -163,6 +163,16 @@ export const cloud = {
     const out = {}; (data || []).forEach(r => { out[r.post_id] = { likes: r.likes, liked: r.liked, comments: r.comments }; });
     return out;
   },
+  async ideaNotes(keys) {
+    const { data, error } = await sb.rpc('idea_notes_for', { p_keys: keys || [] });
+    if (error) throw new Error(error.message || 'notes unavailable');
+    return data || [];
+  },
+  async setIdeaNote(key, loved, note) {
+    const { error } = await sb.rpc('set_idea_note', { p_key: key, p_loved: !!loved, p_note: note || '' });
+    if (error) throw new Error(error.message || 'could not save');
+    return true;
+  },
   async toggleLike(id) {
     const { data, error } = await sb.rpc('toggle_like', { p_post: id });
     if (error) throw new Error(error.message || 'could not like');
