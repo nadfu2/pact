@@ -6475,7 +6475,7 @@ function AppInner({ onReset }) {
 
         {/* Date Scroller (Shown on Today & Plan tabs) */}
         {showPrivacyNotice && <PrivacyNotice onClose={() => setShowPrivacyNotice(false)} />}
-        {({ schedule: 'Plan', ideas: 'Ideas', skills: 'Growth', social: 'Friends' })[activeTab] && <h2 data-look-title className="look-title">{({ schedule: 'Plan', ideas: 'Ideas', skills: 'Growth', social: 'Friends' })[activeTab]}<span>.</span></h2>}
+        {({ schedule: 'Plan', ideas: 'Ideas', skills: 'Growth', social: 'Together' })[activeTab] && <h2 data-look-title className="look-title">{({ schedule: 'Plan', ideas: 'Ideas', skills: 'Growth', social: 'Together' })[activeTab]}<span>.</span></h2>}
         {activeTab === 'schedule' && (<>
           <div className="flex items-center justify-between pt-1">
             <button aria-label="Previous week" onClick={() => setSelectedDateStr(addDaysStr(selectedDateStr, -7))} className="w-9 h-9 border border-stone-300 flex items-center justify-center text-slate-700 hover:border-purple-900">
@@ -9908,7 +9908,7 @@ function AppInner({ onReset }) {
           { id: 'feed', label: 'Feed', icon: Camera },
           { id: 'social', label: 'Social', icon: Users }
         ].filter(item => !(lookNow === 'soft' && item.id === 'skills') && !(lookNow !== 'soft' && item.id === 'feed')).sort((a, b) => lookNow === 'soft' ? ['home', 'schedule', 'feed', 'ideas', 'social'].indexOf(a.id) - ['home', 'schedule', 'feed', 'ideas', 'social'].indexOf(b.id) : 0).map(item0 => {
-          const item = lookNow === 'soft' ? { ...item0, label: ({ home: 'Today', schedule: 'Plan', social: 'Friends' })[item0.id] || item0.label } : item0;
+          const item = lookNow === 'soft' ? { ...item0, label: ({ home: 'Today', schedule: 'Plan', social: 'Together' })[item0.id] || item0.label } : item0;
           const IconComponent = item.icon;
           const isActive = activeTab === item.id;
           return (
