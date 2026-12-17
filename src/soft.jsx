@@ -270,13 +270,22 @@ export function SoftHome({ c }) {
       <div aria-hidden="true" style={{ position: 'relative', height: 46 }}><Spark x='14%' y={6} d={14} c='#B2AB2B' /><Spark x='30%' y={26} d={8} c='#F4D68C' /><Spark x='52%' y={4} d={10} c='#D14C18' o={.8} /><Spark x='72%' y={24} d={14} c='#B2AB2B' /><Spark x='88%' y={6} d={8} c='#F9D0CE' /></div>
       <style>{'@keyframes pactLive{0%{box-shadow:0 0 0 0 rgba(209,76,24,.45)}100%{box-shadow:0 0 0 10px rgba(209,76,24,0)}}.pact-live-dot{animation:pactLive 1.8s ease-out infinite}'}</style>
       <Pill data-soft-plan onClick={onPlan} tone="clay">+ Plan something</Pill>
-      <div data-soft-good className="soft-dark" style={{ background: TONE.moss, borderRadius: 30, padding: '18px 18px 16px', boxShadow: SH, marginTop: 8 }}>
-        <Cap>Your jar</Cap>
-        <Big size={26} style={{ marginTop: 4 }}>{jar.length ? `${jar.length} good ${jar.length === 1 ? 'thing' : 'things'}` : 'One good thing a day'}</Big>
-        <div data-soft-jar-marbles style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '12px 0 14px', minHeight: 30 }}>{jar.slice(-18).map((m, i) => <span key={m.id || i} style={{ width: 28, height: 28, borderRadius: 999, background: ['#D14C18', '#F8DFA0', '#F9D0CE', '#B2AB2B', '#FBEFCB'][i % 5], border: '2px solid #FFFBEE' }} />)}{!jar.length && <span style={{ fontSize: 13, opacity: .8 }}>Marbles you add show up here.</span>}</div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <button data-soft-good-add onClick={() => setPick(p => !p)} className="soft-sand" style={{ flex: 1, border: 0, borderRadius: 999, padding: '13px 12px', fontWeight: 700, background: '#FFFBEE' }}>{doneToday ? 'Add another' : 'Add today’s'}</button>
-          <button data-open-jar onClick={() => window.dispatchEvent(new CustomEvent('pact-jar', { detail: {} }))} className="soft-light" style={{ flex: 1, border: '1.5px solid rgba(251,239,203,.7)', borderRadius: 999, padding: '13px 12px', fontWeight: 700, background: 'transparent', color: '#FBEFCB' }}>See your jar</button>
+      <div data-soft-good className="soft-dark" style={{ background: TONE.moss, borderRadius: 30, padding: '14px 18px 14px 14px', boxShadow: SH, marginTop: 8, display: 'flex', alignItems: 'center', gap: 14 }}>
+        <button data-open-jar aria-label="See your jar" onClick={() => window.dispatchEvent(new CustomEvent('pact-jar', { detail: {} }))} style={{ border: 0, background: 'none', padding: 0, flex: 'none', lineHeight: 0 }}>
+          <svg width="84" height="104" viewBox="0 0 84 104" aria-hidden="true">
+            <rect x="24" y="2" width="36" height="12" rx="5" fill="#4E2A23" />
+            <rect x="6" y="10" width="72" height="90" rx="22" fill="rgba(255,251,238,.22)" stroke="rgba(251,239,203,.75)" strokeWidth="3" />
+            {jar.slice(-12).map((m, i) => { const col = i % 3, row = Math.floor(i / 3); return <circle key={m.id || i} cx={22 + col * 20 + (row % 2 ? 6 : 0)} cy={85 - row * 18} r="9" fill={['#D14C18', '#F8DFA0', '#F9D0CE', '#B2AB2B', '#FBEFCB'][i % 5]} stroke="#FFFBEE" strokeWidth="1.5" />; })}
+            <rect x="12" y="24" width="5" height="46" rx="2.5" fill="rgba(255,255,255,.5)" />
+          </svg>
+        </button>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <Cap>Your jar</Cap>
+          <Big size={22} style={{ marginTop: 2 }}>{jar.length ? `${jar.length} good ${jar.length === 1 ? 'thing' : 'things'}` : 'Still empty'}</Big>
+          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+            <button data-soft-good-add onClick={() => setPick(p => !p)} className="soft-sand" style={{ flex: 1, border: 0, borderRadius: 999, padding: '10px 8px', fontWeight: 700, fontSize: 13.5, background: '#FFFBEE' }}>{doneToday ? 'Add another' : 'Add today’s'}</button>
+            <button onClick={() => window.dispatchEvent(new CustomEvent('pact-jar', { detail: {} }))} className="soft-light" style={{ flex: 1, border: '1.5px solid rgba(251,239,203,.7)', borderRadius: 999, padding: '10px 8px', fontWeight: 700, fontSize: 13.5, background: 'transparent', color: '#FBEFCB' }}>Open</button>
+          </div>
         </div>
       </div>
       {pick && <div data-soft-good-list className="soft-sand" style={{ borderRadius: 26, padding: 14, background: TONE.sand, boxShadow: SH, display: 'flex', flexDirection: 'column', gap: 8 }}>
