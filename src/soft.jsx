@@ -425,7 +425,7 @@ export function SoftFriendWall({ list, Avatar, unreadBy, onOpen, onMessage, onIn
 
 // ---------- Friends feed + share what you're up to ----------
 const ago = (iso) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 1 ? 'now' : m < 60 ? m + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd'; };
-export function SoftFeed({ cloud, Avatar, signedIn, upcoming, onRecaps }) {
+export function SoftFeed({ cloud, Avatar, signedIn, upcoming, tasks }) {
   const [posts, setPosts] = React.useState(null);
   const [err, setErr] = React.useState('');
   const [text, setText] = React.useState('');
@@ -440,6 +440,7 @@ export function SoftFeed({ cloud, Avatar, signedIn, upcoming, onRecaps }) {
   const camRef = React.useRef(null);
   const [tags, setTags] = React.useState([]);
   const [picker, setPicker] = React.useState(false);
+  const [recapsOpen, setRecapsOpen] = React.useState(false);
   const [type, setType] = React.useState('good');
   const [mood, setMood] = React.useState('');
   const kb = useKeyboard();
@@ -476,7 +477,7 @@ export function SoftFeed({ cloud, Avatar, signedIn, upcoming, onRecaps }) {
   const del = async (id) => { try { await cloud.deletePost(id); await load(); } catch (e) { setErr(String(e.message)); } };
   return (
     <div data-soft-feed style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 90 }}>
-      <Tile tone="for" as="div" data-feed-recaps onClick={onRecaps} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', cursor: 'pointer', position: 'relative', overflow: 'hidden' }}>
+      <Tile tone="for" as="div" data-feed-recaps onClick={() => setRecapsOpen(true)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', cursor: 'pointer', position: 'relative', overflow: 'hidden' }}>
         <Spark x={170} y={10} d={11} c='#F4D68C' /><Spark x={196} y={34} d={7} c='#FBEFCB' o={.8} />
         <span><Cap>This week</Cap><Big size={22} style={{ marginTop: 4 }}>Week recaps</Big></span>
         <span style={{ fontSize: 22 }}>›</span>
@@ -522,6 +523,7 @@ export function SoftFeed({ cloud, Avatar, signedIn, upcoming, onRecaps }) {
         </div>;
       })}
       <button data-feed-add aria-label="Share something" onClick={() => setPicker(true)} style={{ position: 'fixed', right: 22, bottom: 96, width: 58, height: 58, borderRadius: 999, border: 0, background: TONE.clay, color: '#fff', fontSize: 30, boxShadow: SH, zIndex: 20 }}>+</button>
+      {recapsOpen && <SoftRecaps cloud={cloud} Avatar={Avatar} signedIn={signedIn} tasks={tasks} onClose={() => setRecapsOpen(false)} />}
       {picker && createPortal(<div data-share-picker role="dialog" aria-modal="true" onClick={() => setPicker(false)} style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'rgba(68,25,16,.45)', display: 'flex', alignItems: 'flex-end' }}>
         <div className="soft-sheet" onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxHeight: '86%', overflowY: 'auto', background: '#FBEFCB', color: INK, borderRadius: '30px 30px 0 0', padding: '18px 16px calc(18px + env(safe-area-inset-bottom))' }}>
           <Big size={28} style={{ margin: '4px 4px 12px' }}>Share something</Big>
@@ -645,4 +647,81 @@ export function SoftWrapped({ tasks, onPlan, onShare, shared, cloud, signedIn })
       <Pill data-wrapped-share onClick={() => onShare({ body: `${label}: ${st.done.length}/${st.wk.length} plans done, ${st.fresh.length} new ${st.fresh.length === 1 ? 'thing' : 'things'}, ${hrs(st.outMin)}h outside.` })} tone="clay">{shared ? 'Shared ✓' : 'Share my week to the feed'}</Pill>
     </div>
   );
+}
+
+// ---------- Week recaps: yours to share, and your friends' to browse ----------
+const recapChips = (st) => { const s = st || {}; const o = []; if (s.done) o.push(`${s.done} done`); if (s.fresh) o.push(`${s.fresh} new ${s.fresh === 1 ? 'thing' : 'things'}`); if (s.outMin) o.push(`${hrs(s.outMin)}h outside`); if (s.social) o.push(`${s.social} with people`); if (s.busiest) o.push(`busiest ${s.busiest}`); return o; };
+const weekLabel = (iso) => `Week of ${new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
+const PicStrip = ({ photos, h = 84 }) => { const ph = (Array.isArray(photos) ? photos : []).filter(Boolean).slice(0, 3); if (!ph.length) return null; return <div style={{ display: 'grid', gridTemplateColumns: `repeat(${ph.length}, minmax(0, 1fr))`, gap: 8 }}>{ph.map((u, i) => <img key={i} src={u} alt="" loading="lazy" style={{ width: '100%', height: h, objectFit: 'cover', borderRadius: 18, display: 'block' }} />)}</div>; };
+export function SoftRecaps({ cloud, Avatar, signedIn, tasks, onClose }) {
+  const [list, setList] = React.useState(null);
+  const [err, setErr] = React.useState('');
+  const [photos, setPhotos] = React.useState([]);
+  const [busy, setBusy] = React.useState(false);
+  const [view, setView] = React.useState(null);
+  const ws = React.useMemo(() => weekStats(tasks || [], 0), [tasks]);
+  const week = ws.a;
+  const stats = { done: ws.done.length, fresh: ws.fresh.length, outMin: ws.outMin, busiest: ws.busiest ? dayName(ws.busiest[0]) : '', social: ws.social.length };
+  const load = React.useCallback(async () => {
+    if (!signedIn) { setList([]); return; }
+    try { setList(await cloud.recaps()); setErr(''); } catch (e) { setList([]); setErr(/my_recaps|function|schema|recaps/i.test(String(e.message)) ? 'setup' : String(e.message)); }
+    try { const rows = await cloud.myPostcards(7); setPhotos((rows || []).map(r => r.image).filter(Boolean).slice(0, 3)); } catch (e) { /* photos are optional */ }
+  }, [signedIn]); // eslint-disable-line
+  React.useEffect(() => { load(); }, [load]);
+  React.useEffect(() => { const prev = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = prev; }; }, []);
+  const mine = (list || []).find(r => r.mine && r.week_start === week);
+  const toggle = async () => {
+    if (busy || !signedIn) return; setBusy(true);
+    try { if (mine) await cloud.unshareRecap(week); else await cloud.shareRecap(week, stats, photos); await load(); } catch (e) { setErr(/share_recap|unshare|function|schema|recaps/i.test(String(e.message)) ? 'setup' : String(e.message)); }
+    setBusy(false);
+  };
+  const others = (list || []).filter(r => !r.mine);
+  const mineOld = (list || []).filter(r => r.mine && r.week_start !== week);
+  const chips = recapChips(stats);
+  return createPortal(
+    <div data-soft-recaps role="dialog" aria-modal="true" className="soft-sheet" style={{ position: 'fixed', inset: 0, zIndex: 100000, background: '#FBEFCB', color: INK, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: 'calc(14px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <button aria-label="Back" data-recaps-close onClick={onClose} style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'rgba(103,60,51,.1)', color: INK, fontSize: 22, lineHeight: 1 }}>‹</button>
+      </div>
+      <Title>Week recaps</Title>
+      {err === 'setup' && <Tile tone="clay" as="div" style={{ borderRadius: 24, marginBottom: 12, width: '100%' }}><Big size={18}>Recaps need one setup step</Big><div style={{ fontSize: 13, marginTop: 6, opacity: .9 }}>Run supabase/UPGRADE_RECAPS.sql once in the Supabase SQL editor, then reopen this page.</div></Tile>}
+      {err && err !== 'setup' && <div style={{ fontSize: 13, color: '#D14C18', marginBottom: 8 }}>{err}</div>}
+      <Tile tone="for" as="div" data-recap-mine style={{ width: '100%', position: 'relative', overflow: 'hidden', gap: 12, justifyContent: 'flex-start' }}>
+        <Spark x='calc(100% - 40px)' y={14} d={13} c='#F4D68C' /><Spark x='calc(100% - 22px)' y={36} d={7} c='#FBEFCB' o={.8} />
+        <div><Cap>Your week</Cap><Big size={24} style={{ marginTop: 4 }}>{weekLabel(week)}</Big></div>
+        {chips.length > 0 ? <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{chips.map(c => <span key={c} style={{ borderRadius: 999, padding: '5px 11px', fontSize: 12, fontWeight: 700, background: 'rgba(251,239,203,.22)' }}>{c}</span>)}</div> : <div style={{ fontSize: 13, opacity: .85 }}>A quiet week so far. It fills as you plan and tick things off.</div>}
+        <PicStrip photos={photos} />
+        <button data-recap-share aria-pressed={!!mine} onClick={toggle} disabled={!signedIn} style={{ border: 0, borderRadius: 999, padding: '10px 10px 10px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(251,239,203,.18)', color: 'inherit', fontWeight: 700, fontSize: 15 }}>
+          <span>{signedIn ? 'Share with friends' : 'Sign in to share'}</span>
+          <span style={{ width: 52, height: 30, borderRadius: 999, background: mine ? '#B2AB2B' : 'rgba(251,239,203,.3)', position: 'relative', transition: 'background .2s' }}><span style={{ position: 'absolute', top: 3, left: mine ? 25 : 3, width: 24, height: 24, borderRadius: 999, background: '#FBEFCB', transition: 'left .2s' }} /></span>
+        </button>
+        <div style={{ fontSize: 12, opacity: .8 }}>{mine ? 'Friends can see this. Switch off to hide it again.' : 'Friends see photos and numbers, never your plan titles.'}</div>
+      </Tile>
+      <Cap style={{ margin: '22px 4px 10px' }}>From your friends</Cap>
+      {list && others.length === 0 && !err && <Tile tone="sand" as="div" style={{ borderRadius: 24, width: '100%' }}><Big size={20}>No recaps yet</Big><div style={{ fontSize: 13, opacity: .7, marginTop: 4 }}>When a friend shares their week, it shows up here.</div></Tile>}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        {others.map((r, i) => <button key={r.id} data-recap-open={r.id} onClick={() => setView(r)} className={i % 2 ? 'soft-sand' : 'soft-dark'} style={{ border: 0, textAlign: 'left', borderRadius: 28, padding: 16, display: 'flex', flexDirection: 'column', gap: 10, background: i % 2 ? TONE.sand : TONE.moss, boxShadow: SH, width: '100%' }}>
+          <span style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span style={{ borderRadius: 999, overflow: 'hidden', width: 40, height: 40, border: '2px solid rgba(255,255,255,.45)', display: 'block' }}><Avatar src={r.avatar} name={r.display_name || r.username} size={36} /></span>
+            <span style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 15 }}>{r.display_name || r.username}</b><span style={{ display: 'block', fontSize: 11, opacity: .75 }}>{weekLabel(r.week_start)}</span></span>
+            <span style={{ fontSize: 20 }}>›</span>
+          </span>
+          <PicStrip photos={r.photos} h={92} />
+          <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{recapChips(r.stats).slice(0, 4).map(c => <span key={c} style={{ borderRadius: 999, padding: '4px 10px', fontSize: 11, fontWeight: 700, background: 'rgba(255,255,255,.22)' }}>{c}</span>)}</span>
+        </button>)}
+      </div>
+      {mineOld.length > 0 && <><Cap style={{ margin: '22px 4px 10px' }}>Your earlier weeks</Cap><div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{mineOld.map(r => <Tile key={r.id} tone="sand" as="div" style={{ width: '100%', borderRadius: 22, padding: '12px 16px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><b>{weekLabel(r.week_start)}</b><span style={{ fontSize: 12, opacity: .7 }}>Shared</span></Tile>)}</div></>}
+      {view && <div data-recap-view role="dialog" aria-modal="true" onClick={() => setView(null)} style={{ position: 'fixed', inset: 0, zIndex: 100001, background: 'rgba(68,25,16,.55)', display: 'flex', alignItems: 'flex-end' }}>
+        <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxHeight: '90%', overflowY: 'auto', background: '#FBEFCB', borderRadius: '30px 30px 0 0', padding: '18px 16px calc(24px + env(safe-area-inset-bottom))' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
+            <span style={{ borderRadius: 999, overflow: 'hidden', width: 44, height: 44, display: 'block' }}><Avatar src={view.avatar} name={view.display_name || view.username} size={44} /></span>
+            <span style={{ flex: 1 }}><Big size={22}>{view.display_name || view.username}</Big><span style={{ display: 'block', fontSize: 12, opacity: .7, marginTop: 2 }}>{weekLabel(view.week_start)}</span></span>
+            <button aria-label="Close" onClick={() => setView(null)} style={{ width: 38, height: 38, borderRadius: 999, border: 0, background: 'rgba(103,60,51,.1)', color: INK, fontSize: 20 }}>×</button>
+          </div>
+          {(Array.isArray(view.photos) ? view.photos : []).filter(Boolean).map((u, i) => <img key={i} src={u} alt="" style={{ width: '100%', maxHeight: 360, objectFit: 'cover', borderRadius: 24, display: 'block', marginBottom: 10 }} />)}
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>{recapChips(view.stats).map(c => <span key={c} style={{ borderRadius: 999, padding: '7px 14px', fontSize: 13, fontWeight: 700, background: TONE.sand, boxShadow: SH }}>{c}</span>)}</div>
+          {recapChips(view.stats).length === 0 && (!Array.isArray(view.photos) || view.photos.length === 0) && <div style={{ fontSize: 14, opacity: .7 }}>A quiet week.</div>}
+        </div>
+      </div>}
+    </div>, document.body);
 }

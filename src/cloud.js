@@ -155,6 +155,21 @@ export const cloud = {
     const { error } = await sb.rpc('edit_post', { p_id: id, p_body: body || '' });
     if (error) throw new Error(error.message || 'could not save');
   },
+  // Week recaps shared with friends. Needs supabase/UPGRADE_RECAPS.sql.
+  async recaps() {
+    const { data, error } = await sb.rpc('my_recaps', { p_limit: 40 });
+    if (error) throw new Error(error.message || 'recaps unavailable');
+    return data || [];
+  },
+  async shareRecap(week, stats, photos) {
+    const { data, error } = await sb.rpc('share_recap', { p_week: week, p_stats: stats || {}, p_photos: photos || [] });
+    if (error) throw new Error(error.message || 'could not share');
+    if (data !== 'ok') throw new Error('could not share');
+  },
+  async unshareRecap(week) {
+    const { error } = await sb.rpc('unshare_recap', { p_week: week });
+    if (error) throw new Error(error.message || 'could not unshare');
+  },
   async myPostcards(days) {
     const { data, error } = await sb.rpc('my_postcards', { p_days: days || 7 });
     if (error) throw new Error(error.message || 'postcards unavailable');
