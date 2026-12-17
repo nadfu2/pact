@@ -154,7 +154,7 @@ ${re} .pact-root>header [data-dateline]{display:none!important}
 ${re}:has([data-soft-home]) [data-roamie-fab]{display:none!important}
 ${re} .pact-root,${re} body{background-image:none!important}
 ${ga} .soft-sand,${ga} .soft-sand *{color:#1B2A22!important}
-html[data-pact-look="soft"][data-pact-theme$="-dark"] .soft-sand{background:rgba(255,255,255,.09)!important;box-shadow:0 10px 22px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.12)!important}
+html[data-pact-look="soft"][data-pact-theme$="-dark"] .soft-sand{background:linear-gradient(160deg,#315A45,#1A3227)!important;box-shadow:0 10px 22px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.14)!important}
 html[data-pact-look="soft"][data-pact-theme$="-dark"] .soft-sand,html[data-pact-look="soft"][data-pact-theme$="-dark"] .soft-sand *{color:#F4EFE4!important}
 ${re} .soft-dark,${re} .soft-dark *{color:#F4EFE4!important}
 ${re} [data-soft-roamie],${re} [data-soft-roamie] *{color:#F4EFE4!important}
@@ -182,7 +182,11 @@ ${re} [data-fine-toggle]{padding:14px 20px!important;border:0!important;border-r
 ${re} [data-fine-toggle] *{color:#1B2A22!important}
 ${re} .lg-bg,${re} .lg-rules,${re} .lg-blob,${re} [class*="lg-ringline"],${re} [class*="lg-compass"]{display:none!important}
 ${ga} .pact-root{background:radial-gradient(120% 55% at 100% 0%,rgba(221,126,84,.16),transparent 62%),radial-gradient(110% 50% at 0% 100%,rgba(49,90,69,.13),transparent 62%),#F4EFE4!important}
-html[data-pact-look="soft"][data-pact-theme$="-dark"] .pact-root{background:radial-gradient(120% 55% at 100% 0%,rgba(221,126,84,.14),transparent 60%),radial-gradient(110% 50% at 0% 100%,rgba(49,90,69,.28),transparent 62%),#12241B!important}
+html[data-pact-look="soft"][data-pact-theme$="-dark"] body,html[data-pact-look="soft"][data-pact-theme$="-dark"] .pact-root{background:#14261E!important}
+html[data-pact-look="soft"][data-pact-theme$="-dark"] .pact-root>header,html[data-pact-look="soft"][data-pact-theme$="-dark"] .pact-root>header>*{background-color:transparent!important}
+html[data-pact-look="soft"][data-pact-theme$="-dark"] .pact-root>header button{background:rgba(255,255,255,.10)!important;color:#F4EFE4!important}
+html[data-pact-look="soft"][data-pact-theme$="-dark"] .pact-root>header button[data-header-messages]{background:#C8643C!important}
+html[data-pact-look="soft"][data-pact-theme$="-dark"] .pact-root>nav{background:rgba(0,0,0,.3)!important;backdrop-filter:blur(14px)}
 ${re}:has([data-soft-wrapped]) [data-roamie-fab],${re}:has([data-soft-profile]) [data-roamie-fab]{display:none!important}
 /* sections: soften the newspaper rules */
 ${re} .np-rule,${re} .pact-root hr{display:none!important}
