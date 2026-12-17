@@ -7,7 +7,7 @@ import FrontPage, { JobFace } from './v10.jsx';
 import PushCheck from './push.jsx';
 import PlannerWizard from './planner.jsx';
 import { LOOK_KEY, readStoredLook, applyLook } from './look.js';
-import { SoftSettingsHub, SoftAppearance, IdeaFriends, SoftRecaps, Spark, SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera, Title } from './soft.jsx';
+import { SoftMe, SoftSettingsHub, SoftAppearance, IdeaFriends, SoftRecaps, Spark, SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera, Title } from './soft.jsx';
 import { InboxSheet, ShareSheet, ShareCard, TimeRequestPopup, ReplyBubble, SwipeRow, ArchiveSheet, packShare, packReply, parseShare, previewOf, shrinkPhoto } from './inbox.jsx';
 import { SITUATIONS, SIT_HINTS, presetPatch, hasSit, comfortOf, ZOOM, LifePanel, EnergyCard, CalmHome, JobHunt, TermPanel, RotaPanel, rotaEvents, CarePanel, BudgetCard, CirclePanel, priceNum, budgetLeft, budgetPass, dstr as gDstr } from './groups.jsx';
 import {
@@ -2838,6 +2838,11 @@ function AppInner({ onReset }) {
   const [myProfile, setMyProfile] = useState({ bio: '', avatar: '' });
   const [profileMsg, setProfileMsg] = useState('');
   const [pressEdit, setPressEdit] = useState(false);
+  const onProfilePhoto = async e => { const f = e.target.files && e.target.files[0]; if (!f) return; try { const dLow = await shrinkImage(f, 480, 58000); let d = ''; if (authUser && authUser.cloud) { try { d = await cloud.uploadAvatar(await photoBlob(f)); } catch (er2) { d = ''; } } if (d) { setMyProfile(prev => ({ ...prev, avatar: d, avatarLow: dLow, hd: true })); setProfileMsg(''); } else { const d2 = await shrinkImage(f, 1024, 190000); setMyProfile(prev => ({ ...prev, avatar: d2, avatarLow: dLow, hd: false })); setProfileMsg('Photo ready. For full quality, run UPGRADE_HD_PHOTOS.sql in Supabase once.'); } } catch (err) { setProfileMsg("That file couldn't be used as a picture."); } e.target.value = ''; };
+  const saveMyProfile = async () => {
+                      if (!authUser || !authUser.cloud) { setProfileMsg('Sign in with an account to share your picture and description with friends.'); return; }
+                      try { let r = await cloud.setMyProfile(myProfile.bio, myProfile.avatar); let small = false; if (r === 'picture_too_big' && myProfile.avatarLow && myProfile.avatarLow !== myProfile.avatar) { r = await cloud.setMyProfile(myProfile.bio, myProfile.avatarLow); if (r === 'ok') { small = true; setMyProfile(prev => ({ ...prev, avatar: prev.avatarLow })); } } if (small) { setProfileMsg(''); pushToast('Saved, at a smaller size. Run UPGRADE_HD_PHOTOS.sql in Supabase for full quality.', 'info'); setPressEdit(false); return; } if (r === 'ok') { setPressEdit(false); setProfileMsg(''); pushToast('Saved. Your friends can now see it.', 'success'); } setProfileMsg(r === 'ok' ? 'Saved. Your friends can now see it.' : r === 'picture_too_big' ? 'That picture is too large. Try a different one.' : 'Could not save. Try again.'); } catch (e) { setProfileMsg("Couldn't save. If this keeps happening, the latest database update hasn't been run yet."); }
+                    };
   const [roamieSmall, setRoamieSmall] = useState(false);
   useEffect(() => {
     let last = 0;
@@ -9003,9 +9008,8 @@ function AppInner({ onReset }) {
                 {profileScreen === null && (
                 <>
                 {lookNow === 'soft' && <><h2 data-look-title className="look-title">Me<span>.</span></h2>
-                  <SoftProfileCard cloud={cloud} Avatar={Avatar} mine signedIn={!!(authUser && authUser.cloud)} name={accountInfo.name} handle="" bio={myProfile.bio} avatar={myProfile.avatar}
-                    actions={<div style={{ fontSize: 12, opacity: .75, marginTop: 14 }}>Edit your photo and description below</div>} /></>}
-                <div data-press-pass className="border border-slate-900 bg-[#FAF8F2]">
+                  <SoftMe cloud={cloud} Avatar={Avatar} signedIn={!!(authUser && authUser.cloud)} name={accountInfo.name} handle={accountInfo.username ? String(accountInfo.username).replace(/^@?/, '@') : ''} bio={myProfile.bio} avatar={myProfile.avatar} city={getLoc(userProfile).city} editing={pressEdit} onEdit={() => setPressEdit(true)} onCancel={() => setPressEdit(false)} onName={(v) => setAccountInfo({ ...accountInfo, name: v })} onBio={(v) => { setMyProfile(prev => ({ ...prev, bio: v })); setProfileMsg(''); }} onPhoto={onProfilePhoto} onRemovePhoto={() => setMyProfile(prev => ({ ...prev, avatar: '' }))} onSave={saveMyProfile} msg={profileMsg} /></>}
+                {lookNow !== 'soft' && <div data-press-pass className="border border-slate-900 bg-[#FAF8F2]">
                   <div className="bg-slate-900 text-[#FBEFCB] px-3 py-1.5 text-[10px] tracking-[0.2em] uppercase flex justify-between items-center"><span>The Pact · Press</span><button data-press-edit aria-label={pressEdit ? 'Close editing' : 'Edit your press card'} onClick={() => { setPressEdit(v => !v); setProfileMsg(''); }} className="uppercase tracking-[0.2em] underline underline-offset-2">{pressEdit ? 'Close' : 'Edit'}</button></div>
                   <div className="p-3.5 flex gap-3.5">
                     {pressEdit ? (
@@ -9030,10 +9034,10 @@ function AppInner({ onReset }) {
                     </div>
                   </div>
                   <div className="px-3.5 pb-3.5"><div className="np-barcode" /></div>
-                </div>
+                </div>}
                 </>
                 )}
-                {profileScreen === null && (
+                {profileScreen === null && lookNow !== 'soft' && (
                 <>
                 {pressEdit ? (
                   <div data-profile-card className="space-y-2">
@@ -9578,16 +9582,16 @@ function AppInner({ onReset }) {
               const todays = d && Array.isArray(d.today) && String(d.today_day || '').slice(0, 10) === today ? d.today : null;
               const nowM = new Date().getHours() * 60 + new Date().getMinutes();
               if (lookNow === 'soft') return (<div className="relative z-[1] px-[18px] pt-5 pb-8" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <div className="flex items-center justify-between"><button data-friend-profile-close onClick={() => setViewFriend(null)} aria-label="Back" style={{ width: 44, height: 44, borderRadius: 999, border: 0, background: 'linear-gradient(160deg,#F2E9D5,#DACDB0)', boxShadow: '0 6px 14px rgba(20,38,30,.15)' }}><ArrowLeft size={18} /></button><span style={{ fontSize: 10, letterSpacing: '.2em', fontWeight: 700, textTransform: 'uppercase', opacity: .65 }}>Friend</span><span style={{ width: 44 }} /></div>
+                <div className="flex items-center justify-between"><button data-friend-profile-close onClick={() => setViewFriend(null)} aria-label="Back" style={{ width: 44, height: 44, borderRadius: 999, border: 0, background: 'linear-gradient(160deg,#F8DFA0,#F4D68C)', boxShadow: '0 6px 14px rgba(20,38,30,.15)' }}><ArrowLeft size={18} /></button><span style={{ fontSize: 10, letterSpacing: '.2em', fontWeight: 700, textTransform: 'uppercase', opacity: .65 }}>Friend</span><span style={{ width: 44 }} /></div>
                 <SoftProfileCard cloud={cloud} Avatar={Avatar} name={name} handle={fr.handle || (d && d.username ? '@' + d.username : '')} bio={bio} avatar={avatar} userId={fr.userId} signedIn={!!(authUser && authUser.cloud)}
-                  actions={<div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginTop: 16 }}>
-                    {fr.userId && <button data-friend-profile-message className="soft-keep" onClick={() => { setViewFriend(null); setActiveTab('social'); setSocialSub('friends'); openChat(fr); }} style={{ border: 0, borderRadius: 999, padding: '12px 22px', fontWeight: 700, background: '#FBEFCB' }}>Message</button>}
-                    <button onClick={() => { setViewFriend(null); setInviteDraft({ taskId: '', friend: fr.name }); setInviteOut(null); setSocialSub('plans'); setActiveTab('social'); }} style={{ border: 0, borderRadius: 999, padding: '12px 22px', fontWeight: 700, background: 'linear-gradient(160deg,#DD7E54,#B4502C)', color: '#fff' }}>Invite</button></div>}>
+                  actions={<div style={{ display: 'flex', gap: 10, justifyContent: 'flex-start' }}>
+                    {fr.userId && <button data-friend-profile-message className="soft-dark" onClick={() => { setViewFriend(null); setActiveTab('social'); setSocialSub('friends'); openChat(fr); }} style={{ border: 0, borderRadius: 999, padding: '13px 26px', fontWeight: 700, fontSize: 15, background: 'linear-gradient(160deg,#7A4A3F,#4E2A23)' }}>Message</button>}
+                    <button className="soft-sand" onClick={() => { setViewFriend(null); setInviteDraft({ taskId: '', friend: fr.name }); setInviteOut(null); setSocialSub('plans'); setActiveTab('social'); }} style={{ border: 0, borderRadius: 999, padding: '13px 26px', fontWeight: 700, fontSize: 15, background: 'linear-gradient(160deg,#F8DFA0,#F4D68C)' }}>Invite</button></div>}>
                   <div className="soft-sand" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-                    <div className="soft-dark" style={{ borderRadius: 24, padding: 16, background: 'linear-gradient(160deg,#DD7E54,#B4502C)', color: '#fff' }}><div style={{ fontSize: 10, letterSpacing: '.2em', fontWeight: 700, opacity: .85 }}>MOOD TODAY</div><div data-friend-profile-mood style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 24, marginTop: 6, letterSpacing: '-.03em' }}>{viewFriend.busy ? '…' : (moodNow || 'Not shared')}</div></div>
-                    <div style={{ borderRadius: 24, padding: 16, background: 'linear-gradient(160deg,#F2E9D5,#DACDB0)', color: '#673C33' }}><div style={{ fontSize: 10, letterSpacing: '.2em', fontWeight: 700, opacity: .7 }}>{first.toUpperCase()}'S DAY</div><div style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 18, marginTop: 6, letterSpacing: '-.03em' }}>{todays === null ? 'Not shared today' : todays.length === 0 ? 'Nothing shared' : todays.length + (todays.length === 1 ? ' plan' : ' plans')}</div></div>
+                    <div className="soft-dark" style={{ borderRadius: 24, padding: 16, background: 'linear-gradient(160deg,#E8683C,#D14C18)', color: '#fff' }}><div style={{ fontSize: 10, letterSpacing: '.2em', fontWeight: 700, opacity: .85 }}>MOOD TODAY</div><div data-friend-profile-mood style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 24, marginTop: 6, letterSpacing: '-.03em' }}>{viewFriend.busy ? '…' : (moodNow || 'Not shared')}</div></div>
+                    <div style={{ borderRadius: 24, padding: 16, background: 'linear-gradient(160deg,#F8DFA0,#F4D68C)', color: '#673C33' }}><div style={{ fontSize: 10, letterSpacing: '.2em', fontWeight: 700, opacity: .7 }}>{first.toUpperCase()}'S DAY</div><div style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 18, marginTop: 6, letterSpacing: '-.03em' }}>{todays === null ? 'Not shared today' : todays.length === 0 ? 'Nothing shared' : todays.length + (todays.length === 1 ? ' plan' : ' plans')}</div></div>
                   </div>
-                  {todays && todays.length > 0 && <div data-friend-profile-today style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{todays.map((a, i) => <div key={i} className="soft-sand" style={{ borderRadius: 20, padding: '12px 16px', background: 'linear-gradient(160deg,#F2E9D5,#DACDB0)', color: '#673C33', boxShadow: '0 8px 18px rgba(20,38,30,.14)' }}><b>{a.t || a.title || 'Busy'}</b><span style={{ float: 'right', opacity: .7 }}>{a.s}{a.e ? ' – ' + a.e : ''}</span></div>)}</div>}
+                  {todays && todays.length > 0 && <div data-friend-profile-today style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{todays.map((a, i) => <div key={i} className="soft-sand" style={{ borderRadius: 20, padding: '12px 16px', background: 'linear-gradient(160deg,#F8DFA0,#F4D68C)', color: '#673C33', boxShadow: '0 8px 18px rgba(20,38,30,.14)' }}><b>{a.t || a.title || 'Busy'}</b><span style={{ float: 'right', opacity: .7 }}>{a.s}{a.e ? ' – ' + a.e : ''}</span></div>)}</div>}
                 </SoftProfileCard>
                 <div className="text-center"><button data-friend-profile-remove onClick={() => setRemoveAsk({ fr, text: '' })} className="text-[12px] text-stone-400 underline">Remove {first} as a friend</button></div>
               </div>);

@@ -637,27 +637,125 @@ export function SoftFeed({ cloud, Avatar, signedIn, upcoming, tasks }) {
 }
 
 // ---------- Profiles ----------
-export function SoftProfileCard({ cloud, Avatar, name, handle, bio, avatar, userId, mine, signedIn, children, actions }) {
+const OLIVE = 'linear-gradient(160deg,#C4BD3C,#A39D22)';
+const Heading = ({ children }) => <div style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 26, letterSpacing: '-.03em', margin: '8px 4px 0', color: INK }}>{children}<span style={{ color: '#D14C18' }}>.</span></div>;
+export function ProfileHero({ Avatar, name, handle, bio, avatar, city, right, onBioEdit }) {
+  return (
+    <div data-soft-hero className="soft-dark" style={{ position: 'relative', borderRadius: 34, overflow: 'hidden', aspectRatio: '1 / 1.12', background: 'linear-gradient(170deg,#F9D0CE,#E8683C 55%,#673C33)', boxShadow: SH }}>
+      {avatar ? <img src={avatar} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : <>
+        <div style={{ position: 'absolute', right: 34, top: 56, width: 112, height: 112, borderRadius: 999, background: 'linear-gradient(160deg,#FCE9A8,#F4D68C)' }} />
+        <div style={{ position: 'absolute', left: 16, top: 16, width: 56, height: 56, borderRadius: 999, background: '#673C33', display: 'grid', placeItems: 'center', fontFamily: 'Archivo, sans-serif', fontWeight: 900, fontSize: 26 }}>{String(name || '?').trim().charAt(0).toUpperCase()}</div>
+      </>}
+      <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top,rgba(52,26,20,.9),rgba(52,26,20,0) 58%)' }} />
+      {right}
+      <div style={{ position: 'absolute', left: 22, right: 22, bottom: 20 }}>
+        <Big size={46} style={{ overflowWrap: 'anywhere' }}>{name || 'Your name'}</Big>
+        <div data-friend-profile-bio style={{ fontSize: 14.5, opacity: .9, marginTop: 6, lineHeight: 1.35 }}>{[handle, bio].filter(Boolean).join(' · ')}{!bio && onBioEdit && <button onClick={onBioEdit} style={{ border: 0, background: 'transparent', color: '#F9D0CE', textDecoration: 'underline', fontSize: 14, padding: 0, marginLeft: handle ? 6 : 0 }}>Add a short description</button>}</div>
+        {city && <span style={{ display: 'inline-block', marginTop: 10, padding: '5px 12px', borderRadius: 999, background: 'rgba(249,208,206,.95)', color: INK, fontSize: 12.5, fontWeight: 700 }}>Based in {city}</span>}
+      </div>
+    </div>
+  );
+}
+const PromptTile = ({ label, text, tone, onEdit }) => (
+  <div data-profile-prompt className="soft-sand" style={{ position: 'relative', borderRadius: 30, padding: '20px 22px', minHeight: 130, background: tone, boxShadow: SH, color: INK }}>
+    <Cap>{label}</Cap>
+    {text ? <div style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 26, lineHeight: 1.08, letterSpacing: '-.03em', marginTop: 12, overflowWrap: 'anywhere' }}>{text}</div>
+      : <button onClick={onEdit} className="soft-sand" style={{ marginTop: 12, border: 0, background: 'transparent', textDecoration: 'underline', fontSize: 15, padding: 0 }}>Tap to write something</button>}
+  </div>
+);
+function ProfileExtras({ cloud, userId, mine, signedIn, first }) {
+  const [ex, setEx] = React.useState({ prompts: {}, favs: [] });
+  const [setup, setSetup] = React.useState(false);
+  const [editing, setEditing] = React.useState(false);
+  const [draft, setDraft] = React.useState(null);
+  const [msg, setMsg] = React.useState('');
+  React.useEffect(() => { if (!signedIn || !cloud || !cloud.profileExtras) return undefined; let on = true; cloud.profileExtras(mine ? null : userId).then(r => { if (on) setEx(r); }).catch(e => { if (on && /function|schema|profile_extras/i.test(String(e && e.message))) setSetup(true); }); return () => { on = false; }; }, [userId, mine, signedIn]); // eslint-disable-line
+  if (!signedIn) return null;
+  const P = ex.prompts || {}; const F = ex.favs || [];
+  const start = () => { setDraft({ sunday: P.sunday || '', upfor: P.upfor || '', favs: [0, 1, 2].map(i => ({ title: (F[i] && F[i].title) || '', sub: (F[i] && F[i].sub) || '' })) }); setMsg(''); setEditing(true); };
+  const save = async () => { try { await cloud.setProfileExtras({ sunday: draft.sunday, upfor: draft.upfor }, draft.favs.filter(f => f.title.trim())); setEx({ prompts: { sunday: draft.sunday.trim(), upfor: draft.upfor.trim() }, favs: draft.favs.filter(f => f.title.trim()).map(f => ({ title: f.title.trim(), sub: f.sub.trim() })) }); setEditing(false); } catch (e) { setMsg(/function|schema|profile_extras/i.test(String(e && e.message)) ? 'setup' : 'Could not save. Try again.'); } };
+  const fld = { width: '100%', boxSizing: 'border-box', border: 0, borderRadius: 18, padding: '11px 14px', fontSize: 15, background: '#FFFBEE', color: INK };
+  if (setup && mine) return <div data-profile-extras-setup className="soft-sand" style={{ borderRadius: 26, padding: 16, background: TONE.sand, color: INK, fontSize: 13.5 }}>Prompts and favourites need one setup step: run UPGRADE_PROFILE_EXTRAS.sql in Supabase.</div>;
+  if (mine && editing && draft) return (
+    <div data-profile-extras-edit className="soft-sand" style={{ borderRadius: 30, padding: 18, background: TONE.sand, boxShadow: SH, color: INK, display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <Cap>A perfect Sunday</Cap><input className="soft-field" maxLength={120} value={draft.sunday} onChange={e => setDraft({ ...draft, sunday: e.target.value })} placeholder="Canal loop, then pottery…" style={fld} />
+      <Cap>I am always up for</Cap><input className="soft-field" maxLength={120} value={draft.upfor} onChange={e => setDraft({ ...draft, upfor: e.target.value })} placeholder="Anything with a canal, a view or a cake" style={fld} />
+      <Cap>Favourites (up to 3)</Cap>
+      {draft.favs.map((f, i) => <div key={i} style={{ display: 'flex', gap: 8 }}><input className="soft-field" maxLength={40} value={f.title} onChange={e => { const n = draft.favs.slice(); n[i] = { ...f, title: e.target.value }; setDraft({ ...draft, favs: n }); }} placeholder={['Canal walks', 'Pottery', 'Good coffee'][i]} style={{ ...fld, flex: 2 }} /><input className="soft-field" maxLength={30} value={f.sub} onChange={e => { const n = draft.favs.slice(); n[i] = { ...f, sub: e.target.value }; setDraft({ ...draft, favs: n }); }} placeholder="Craft, Food…" style={{ ...fld, flex: 1 }} /></div>)}
+      {msg && <div style={{ fontSize: 13 }}>{msg === 'setup' ? 'Needs one setup step: run UPGRADE_PROFILE_EXTRAS.sql in Supabase.' : msg}</div>}
+      <div style={{ display: 'flex', gap: 8 }}><button data-extras-save onClick={save} className="soft-light" style={{ border: 0, borderRadius: 999, padding: '12px 22px', fontWeight: 700, background: TONE.clay }}>Save</button><button onClick={() => setEditing(false)} className="soft-sand" style={{ border: 0, borderRadius: 999, padding: '12px 18px', fontWeight: 700, background: 'rgba(103,60,51,.12)' }}>Cancel</button></div>
+    </div>
+  );
+  const has = P.sunday || P.upfor || F.length;
+  if (!mine && !has) return null;
+  return (
+    <>
+      {(P.sunday || mine) && <PromptTile label="A perfect Sunday" text={P.sunday} tone={OLIVE} onEdit={start} />}
+      {(P.upfor || mine) && <PromptTile label="I am always up for" text={P.upfor} tone={TONE.sand} onEdit={start} />}
+      {F.length > 0 && <>
+        <Heading>{mine ? 'My favourites' : `${first}'s favourites`}</Heading>
+        <div data-profile-favs style={{ display: 'grid', gridTemplateColumns: F.length > 1 ? '1fr 1fr' : '1fr', gap: 12 }}>
+          <Tile tone="clay" style={{ gridRow: F.length > 1 ? 'span 2' : 'auto', minHeight: 170, borderRadius: 30, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}><Big size={28} style={{ overflowWrap: 'anywhere' }}>{F[0].title}</Big>{F[0].sub && <div style={{ fontSize: 13, opacity: .85, marginTop: 4 }}>{F[0].sub}</div>}</Tile>
+          {F.slice(1, 3).map((f, i) => <Tile key={i} tone={i ? 'moss' : 'sand'} style={{ borderRadius: 28, padding: 16 }}><Big size={20} style={{ overflowWrap: 'anywhere' }}>{f.title}</Big>{f.sub && <div style={{ fontSize: 12.5, opacity: .8, marginTop: 4 }}>{f.sub}</div>}</Tile>)}
+        </div>
+      </>}
+      {mine && <button data-extras-edit onClick={start} className="soft-sand" style={{ alignSelf: 'center', border: 0, borderRadius: 999, padding: '10px 18px', fontWeight: 700, fontSize: 13.5, background: 'rgba(103,60,51,.12)' }}>{has ? 'Edit prompts and favourites' : 'Add prompts and favourites'}</button>}
+    </>
+  );
+}
+function RecapStripTile({ cloud, userId, mine, signedIn, first }) {
+  const [r, setR] = React.useState(null);
+  React.useEffect(() => { if (!signedIn || !cloud || !cloud.recaps) return undefined; let on = true; cloud.recaps().then(rows => { if (on) setR((rows || []).find(x => mine ? x.mine : x.user_id === userId) || null); }).catch(() => {}); return () => { on = false; }; }, [userId, mine, signedIn]); // eslint-disable-line
+  if (!r && !mine) return null;
+  const ph = r ? (Array.isArray(r.photos) ? r.photos : []).filter(Boolean).slice(0, 3) : [];
+  const st = r && r.stats ? r.stats : {};
+  const n = (st.done || 0) + (st.fresh || 0);
+  return (
+    <Tile tone="sand" data-me-recaps onClick={() => window.dispatchEvent(new Event('pact-recaps'))} style={{ borderRadius: 30, padding: '16px 18px' }}>
+      <Cap>{mine ? 'My week' : `${first}'s week`}{r ? ' · ' + weekLabel(String(r.week_start).slice(0, 10)).replace('Week of ', '') : ''}</Cap>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginTop: 10 }}>
+        {ph.map((u, i) => <img key={i} src={u} alt="" style={{ width: 46, height: 46, borderRadius: 14, objectFit: 'cover' }} />)}
+        <div style={{ flex: 1, fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 19, lineHeight: 1.1 }}>{r ? (n ? `${n} moments this week` : 'See the week') : 'Share your week with friends'}</div>
+        <span aria-hidden style={{ width: 38, height: 38, borderRadius: 999, background: TONE.for, display: 'grid', placeItems: 'center', flexShrink: 0 }}><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FBEFCB" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg></span>
+      </div>
+    </Tile>
+  );
+}
+function PostsGrid({ posts, mine }) {
+  const typeOf2 = (p) => { const t = String(p.tags || '').split(',').find(x => x.indexOf('t:') === 0); return t ? t.slice(2) : ''; };
+  if (posts && posts.length === 0) return <Tile tone="sand" as="div" style={{ borderRadius: 24 }}><div style={{ fontSize: 14, opacity: .7 }}>{mine ? 'Nothing shared yet. Share what you are up to in Feed.' : 'Nothing shared yet.'}</div></Tile>;
+  return (
+    <div data-profile-posts style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+      {(posts || []).slice(0, 12).map((p, i) => {
+        const ty = typeOf2(p); const label = p.plan_title ? 'Plan' : ty === 'good' ? 'Good thing' : ty === 'free' ? 'Free now' : ty === 'place' ? 'A place' : ty.indexOf('mood:') === 0 ? 'Mood' : '';
+        const tn = p.plan_title ? 'clay' : ty === 'good' ? 'moss' : i % 2 ? 'sand' : 'for';
+        const dark = tn !== 'sand';
+        return (
+          <div key={p.id} className={dark ? 'soft-dark' : 'soft-sand'} style={{ position: 'relative', aspectRatio: '1 / 1', borderRadius: 22, overflow: 'hidden', background: TONE[tn], boxShadow: SH, padding: 10, boxSizing: 'border-box' }}>
+            {p.image ? <img src={p.image} alt="" loading="lazy" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : <>
+              {label && <div style={{ fontSize: 8.5, letterSpacing: '.14em', fontWeight: 700, textTransform: 'uppercase', opacity: .75 }}>{label}</div>}
+              <div style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 13, lineHeight: 1.1, marginTop: 4, display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{p.plan_title || p.body || ''}</div>
+            </>}
+            <span className="soft-light" style={{ position: 'absolute', left: 8, bottom: 8, padding: '3px 9px', borderRadius: 999, background: '#4E2A23', color: '#FBEFCB', fontSize: 10.5, fontWeight: 800 }}>{ago(p.created_at)}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+export function SoftProfileCard({ cloud, Avatar, name, handle, bio, avatar, userId, mine, signedIn, children, actions, hideHead }) {
   const [posts, setPosts] = React.useState(null);
-  React.useEffect(() => { let on = true; if (!signedIn || !cloud.enabled) { setPosts([]); return undefined; } cloud.feed().then(r => { if (on) setPosts(r.filter(p => p.kind !== 'postcard' && (mine ? p.mine : p.user_id === userId))); }).catch(() => on && setPosts([])); return () => { on = false; }; }, [userId, mine, signedIn]); // eslint-disable-line
+  const first = String(name || '').split(' ')[0] || 'Their';
+  React.useEffect(() => { let on = true; if (!signedIn || !cloud.enabled) { setPosts([]); return undefined; } cloud.feed().then(r => { if (on) setPosts(r.filter(p => p.kind !== 'postcard' && (mine ? p.mine : p.user_id === userId))); }).catch(() => { if (on) setPosts([]); }); return () => { on = false; }; }, [userId, mine, signedIn]); // eslint-disable-line
   return (
     <div data-soft-profile style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-      <div className="soft-dark" style={{ borderRadius: 34, padding: '26px 20px 22px', background: TONE.for, color: '#FBEFCB', boxShadow: SH, textAlign: 'center' }}>
-        <div style={{ display: 'inline-block', borderRadius: 999, overflow: 'hidden', width: 104, height: 104, border: '4px solid rgba(255,255,255,.4)' }}><Avatar src={avatar} name={name} size={96} /></div>
-        <Big size={36} style={{ marginTop: 14, overflowWrap: 'anywhere' }}>{name}</Big>
-        {handle && <div style={{ fontSize: 13, opacity: .75, marginTop: 6 }}>{handle}</div>}
-        {bio ? <div data-friend-profile-bio style={{ fontSize: 15, opacity: .9, marginTop: 12, lineHeight: 1.35 }}>{bio}</div> : <div style={{ fontSize: 13, opacity: .6, marginTop: 12 }}>No description yet.</div>}
-        {actions}
-      </div>
+      {!hideHead && <ProfileHero Avatar={Avatar} name={name} handle={handle} bio={bio} avatar={avatar} />}
+      {actions}
       {children}
-      <Cap style={{ margin: '6px 4px 0' }}>{mine ? 'Your posts' : 'Posts'}</Cap>
-      {posts && posts.length === 0 && <Tile tone="sand" as="div" style={{ borderRadius: 24 }}><div style={{ fontSize: 14, opacity: .7 }}>{mine ? 'Nothing shared yet. Share what you are up to in Friends.' : 'Nothing shared yet.'}</div></Tile>}
-      {(posts || []).map((p, i) => <div key={p.id} className={i % 2 ? 'soft-sand' : 'soft-dark'} style={{ borderRadius: 26, padding: 16, background: TONE[i % 2 ? 'sand' : 'moss'], color: i % 2 ? INK : '#FBEFCB', boxShadow: SH }}>
-        <div style={{ fontSize: 11, opacity: .7 }}>{ago(p.created_at)}</div>
-        {p.image && <img src={p.image} alt="" loading="lazy" style={{ width: '100%', maxHeight: 300, objectFit: 'cover', borderRadius: 18, marginTop: 8, display: 'block' }} />}
-        {p.body && <div style={{ fontSize: 16, marginTop: 6, lineHeight: 1.3 }}>{p.body}</div>}
-        {p.plan_title && <div style={{ marginTop: 8, borderRadius: 16, padding: '8px 12px', background: 'rgba(255,255,255,.2)' }}><Cap>Plan</Cap><Big size={18} style={{ marginTop: 3 }}>{p.plan_title}</Big>{p.plan_when && <div style={{ fontSize: 12, opacity: .85, marginTop: 2 }}>{p.plan_when}</div>}</div>}
-      </div>)}
+      <ProfileExtras cloud={cloud} userId={userId} mine={mine} signedIn={signedIn} first={first} />
+      <RecapStripTile cloud={cloud} userId={userId} mine={mine} signedIn={signedIn} first={first} />
+      <Heading>Recent posts</Heading>
+      <PostsGrid posts={posts} mine={mine} />
     </div>
   );
 }
@@ -860,6 +958,21 @@ export function IdeaFriends({ cloud, Avatar, idea, signedIn }) {
 
 // ---------- Settings (simplified) ----------
 const Chev = () => <span aria-hidden style={{ fontSize: 24, lineHeight: 1, opacity: .45, marginLeft: 6 }}>&rsaquo;</span>;
+const SIc = ({ id }) => {
+  const p = { width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: '#FBEFCB', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
+  const d = {
+    home: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
+    reminders: <><path d="M6 8a6 6 0 0 1 12 0c0 7 3 8 3 8H3s3-1 3-8" /><path d="M10 20a2 2 0 0 0 4 0" /></>,
+    calendar: <><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
+    place: <><path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></>,
+    you: <><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></>,
+    friends: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.7-3.5 3.2-5.5 6.5-5.5s5.8 2 6.5 5.5" /><path d="M16 4.7a3.5 3.5 0 0 1 0 6.6M18 14.7c1.9.7 3.1 2.4 3.5 5.3" /></>,
+    health: <path d="M12 20s-8-4.6-8-10.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8C20 15.4 12 20 12 20z" />,
+    privacy: <><rect x="4" y="10" width="16" height="11" rx="3" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></>,
+    advanced: <><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0" /><circle cx="16" cy="6" r="2" /><circle cx="10" cy="12" r="2" /><circle cx="18" cy="18" r="2" /></>,
+  }[id];
+  return <svg {...p}>{d}</svg>;
+};
 export function SoftSettingsHub({ groups, onOpen, onSignOut, signOutLabel }) {
   return (
     <div data-profile-hub data-soft-settings style={{ display: 'flex', flexDirection: 'column', gap: 18, paddingBottom: 30 }}>
@@ -870,6 +983,7 @@ export function SoftSettingsHub({ groups, onOpen, onSignOut, signOutLabel }) {
           <div className="soft-sand" style={{ borderRadius: 28, background: TONE.sand, boxShadow: SH, overflow: 'hidden' }}>
             {g.rows.map(([id, t, d], i) => (
               <button key={id} data-profile-row={id} onClick={() => onOpen(id)} className="soft-sand" style={{ width: '100%', display: 'flex', alignItems: 'center', textAlign: 'left', border: 0, background: 'transparent', padding: '16px 20px', borderTop: i ? '1.5px solid rgba(103,60,51,.14)' : 0 }}>
+                <span className="soft-keep" style={{ width: 44, height: 44, borderRadius: 16, flexShrink: 0, marginRight: 14, display: 'grid', placeItems: 'center', background: i % 2 ? TONE.for : TONE.clay, color: '#FBEFCB', boxShadow: '0 6px 14px rgba(103,60,51,.2)' }}><SIc id={id} /></span>
                 <span style={{ flex: 1, minWidth: 0 }}><span style={{ display: 'block', fontWeight: 800, fontSize: 17, fontFamily: 'Archivo, sans-serif' }}>{t}</span>{d && <span style={{ display: 'block', fontSize: 13, opacity: .72, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{d}</span>}</span>
                 <Chev />
               </button>
@@ -908,6 +1022,38 @@ export function SoftAppearance({ mode, onMode, scale, onScale, look, onLook, onW
         <Cap>Look of the app</Cap>
         <div style={{ marginTop: 10 }}><Seg attr="data-look" value={look} onPick={onLook} opts={[['soft', 'New look'], ['classic', 'Old newspaper']]} /></div>
       </div>
+    </div>
+  );
+}
+
+
+// ---------- Me: profile page ----------
+export function SoftMe({ cloud, Avatar, signedIn, name, handle, bio, avatar, city, editing, onEdit, onCancel, onName, onBio, onPhoto, onRemovePhoto, onSave, msg }) {
+  const fieldStyle = { width: '100%', border: 0, borderRadius: 20, padding: '12px 16px', fontSize: 16, background: '#FFFBEE', color: INK, boxSizing: 'border-box' };
+  return (
+    <div data-soft-me style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {editing ? (
+        <div data-profile-card className="soft-sand" style={{ borderRadius: 34, padding: 20, background: TONE.sand, boxShadow: SH, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <Cap>Edit profile</Cap>
+          <label data-press-photo style={{ alignSelf: 'center', position: 'relative', width: 120, height: 120, borderRadius: 999, overflow: 'hidden', cursor: 'pointer', display: 'block', boxShadow: SH }}>
+            <Avatar src={avatar} name={name} size={120} />
+            <input data-avatar-input type="file" accept="image/*" onChange={onPhoto} style={{ display: 'none' }} />
+            <span className="soft-keep" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, textAlign: 'center', fontSize: 11, fontWeight: 700, padding: '6px 0', background: 'rgba(78,42,35,.75)', color: '#FBEFCB' }}>{avatar ? 'Change' : 'Add photo'}</span>
+          </label>
+          {avatar && <button type="button" onClick={onRemovePhoto} className="soft-sand" style={{ alignSelf: 'center', border: 0, background: 'transparent', textDecoration: 'underline', fontSize: 12, opacity: .75 }}>Remove photo</button>}
+          <input data-press-name className="soft-field" aria-label="Your name" placeholder="Your name" value={name} onChange={e => onName(e.target.value)} style={fieldStyle} />
+          <textarea data-bio-input className="soft-field" aria-label="A short description of you" rows={3} maxLength={280} placeholder="A short description friends will see" value={bio} onChange={e => onBio(e.target.value)} style={{ ...fieldStyle, resize: 'none' }} />
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <button data-profile-save onClick={onSave} className="soft-light" style={{ border: 0, borderRadius: 999, padding: '13px 24px', fontWeight: 700, fontSize: 15, background: TONE.clay, boxShadow: SH }}>Save</button>
+            <button onClick={onCancel} className="soft-sand" style={{ border: 0, borderRadius: 999, padding: '13px 20px', fontWeight: 700, fontSize: 15, background: 'rgba(103,60,51,.12)' }}>Done</button>
+          </div>
+          {msg && <div data-profile-msg style={{ fontSize: 13 }}>{msg}</div>}
+          <div style={{ fontSize: 12, opacity: .7 }}>Only your friends on Pact can see your photo and description.</div>
+        </div>
+      ) : (
+        <ProfileHero Avatar={Avatar} name={name} handle={handle} bio={bio} avatar={avatar} city={city} onBioEdit={onEdit} right={<button data-press-edit onClick={onEdit} className="soft-light" style={{ position: 'absolute', right: 16, top: 16, border: 0, borderRadius: 999, padding: '10px 18px', fontWeight: 700, fontSize: 14, background: TONE.clay, boxShadow: SH }}>Edit</button>} />
+      )}
+      <SoftProfileCard hideHead mine cloud={cloud} Avatar={Avatar} signedIn={signedIn} name={name} handle={handle} bio={bio} avatar={avatar} />
     </div>
   );
 }

@@ -173,6 +173,18 @@ export const cloud = {
     if (error) throw new Error(error.message || 'could not save');
     return true;
   },
+  async profileExtras(userId) {
+    let uid = userId; if (!uid) { const { data: u } = await sb.auth.getUser(); uid = u && u.user && u.user.id; }
+    const { data, error } = await sb.rpc('profile_extras_for', { p_user: uid });
+    if (error) throw new Error(error.message || 'profile extras unavailable');
+    const r = Array.isArray(data) ? data[0] : data;
+    return { prompts: (r && r.prompts) || {}, favs: (r && Array.isArray(r.favs) ? r.favs : []) };
+  },
+  async setProfileExtras(prompts, favs) {
+    const { error } = await sb.rpc('set_profile_extras', { p_prompts: prompts || {}, p_favs: favs || [] });
+    if (error) throw new Error(error.message || 'could not save');
+    return true;
+  },
   async toggleLike(id) {
     const { data, error } = await sb.rpc('toggle_like', { p_post: id });
     if (error) throw new Error(error.message || 'could not like');
