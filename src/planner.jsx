@@ -62,6 +62,7 @@ export default function PlannerWizard({ c }) {
   const [evPath, setEvPath] = useState('on');
   const [ownTime, setOwnTime] = useState(false);
   const [whenPop, setWhenPop] = useState(null);
+  const [coming, setComing] = useState([]);
   const [taskOwn, setTaskOwn] = useState({ date: '', time: '' });
   const [chgDur, setChgDur] = useState(false);
   const [fine, setFine] = useState(false);
@@ -163,7 +164,24 @@ export default function PlannerWizard({ c }) {
       {kind === 'meeting' && <Note>Allows travel time, picks quiet places with seating and wifi, and never double-books you.</Note>}
       {kind === 'meeting'
         ? <><Lbl>What kind of meeting?</Lbl><Chips id="meet" items={MEET} val={meet} onPick={(k) => { setMeet(k); applyOuting('meeting', who, k); }} /></>
-        : <><Lbl>Who is it with?</Lbl><Chips id="who" items={WHO} val={who} onPick={(k) => { setWho(k); applyOuting(kind, k, meet); }} /></>}
+        : (typeof document !== 'undefined' && document.documentElement.getAttribute('data-pact-look') === 'soft')
+          ? (() => {
+            const A = c.Avatar, fl = (c.friends || []).filter(f => f.name);
+            const dk = (document.documentElement.getAttribute('data-pact-theme') || '').endsWith('-dark');
+            const pick = (id) => { const nx = coming.includes(id) ? coming.filter(x => x !== id) : [...coming, id]; setComing(nx); const w2 = nx.length === 0 ? 'alone' : nx.length === 1 ? 'friend' : 'group'; setWho(w2); applyOuting(kind, w2, meet); };
+            const Person = ({ id, name, src, on, locked }) => <button key={id} data-coming={id} aria-pressed={on} onClick={locked ? undefined : () => pick(id)} style={{ background: 'none', border: 0, padding: 0, width: 66, textAlign: 'center', color: 'inherit', opacity: on ? 1 : .75 }}>
+              <span style={{ display: 'inline-block', borderRadius: 999, padding: 3, outline: on ? '3px solid #C8643C' : '3px solid transparent', outlineOffset: 1 }}><A src={src} name={name} size={54} /></span>
+              <span style={{ display: 'block', fontSize: 12, fontWeight: on ? 700 : 500, marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span></button>;
+            return <><Lbl>Who's coming?</Lbl>
+              <div data-whos-coming style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 10 }}>
+                <Person id="you" name="You" src={c.myAvatar} on locked />
+                {fl.map(f => <Person key={f.id} id={f.id} name={String(f.name).split(' ')[0]} src={f.avatar} on={coming.includes(f.id)} />)}
+              </div>
+              <p style={{ fontSize: 13, opacity: .7, margin: '10px 0 0' }}>{coming.length ? `You and ${coming.length} ${coming.length === 1 ? 'friend' : 'friends'}.` : 'Just you for now. Going out on your own is totally fine. Tap friends to add them.'}</p>
+              <Lbl>Or</Lbl><Chips id="who" items={WHO.filter(x => ['date', 'colleagues'].includes(x[0]))} val={who} onPick={(k) => { setComing([]); setWho(k); applyOuting(kind, k, meet); }} />
+            </>;
+          })()
+          : <><Lbl>Who is it with?</Lbl><Chips id="who" items={WHO} val={who} onPick={(k) => { setWho(k); applyOuting(kind, k, meet); }} /></>}
     </>;
     next('Next', () => go('when'), true, sumOuting);
   } else if (step === 'etype') {

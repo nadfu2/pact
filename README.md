@@ -388,6 +388,9 @@ Tests: `test/v9.mjs` (52 checks). `test/v8.mjs` now expects the Energy button on
 - Medicine ticks and meal ticks now reset automatically at midnight (water, pages, energy, care and mood were already per-day).
 - "Today at a glance" flag follows the updated green accent in dark mode.
 
+## v10.36: Who's coming (Soft look only)
+- Plan something > outing step: a row of profile pictures. You are always in; tap friends to add them. No friends picked means going out on your own.
+
 ## v10.35: new "When" step (Soft look only)
 - With the Soft look on, Plan something's When step is two buttons: Pick my own time (date, time and length in a popup) and Suggest available times (gaps from your schedule in a popup). The chosen time shows underneath with a Change link.
 - Newspaper look is unchanged. Still to come: Who's coming with profile pictures, solo-first.

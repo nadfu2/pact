@@ -9442,7 +9442,7 @@ function AppInner({ onReset }) {
         autoNo: () => { patchProfile({ autoLocation: false }); setLocAsk(false); },
         venues: displayedPlannerVenues, selectedVenue: selectedVenueMatch, setSelectedVenue: setSelectedVenueMatch, setSelectedVenueMatch, refreshVenues: handleRefreshMoreVenues,
         searchingVenues: isSearchingLiveVenues, venueSort, setVenueSort, setVenueRefreshOffset, venueIntent, dietaryOptionsList,
-        suggestStartTimes, checkScheduleAndPrepConflict, scheduleConflictWarning, setScheduleConflictWarning,
+        friends: friendsList, Avatar, myAvatar: myProfile.avatar, myName: accountInfo.name, suggestStartTimes, checkScheduleAndPrepConflict, scheduleConflictWarning, setScheduleConflictWarning,
         selectedDateStr, todayStr: todayDateStr(), addDays: addDaysStr, prettyDate, fromMins, toMins, dayWord: (d) => new Date(d + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric' }),
         friendNames: pactFriends.map(f => f.name).filter(Boolean), searchPlaces: searchPlacesByName, findEvents: findEventsNear, addPlan: addPlanDirect, confirmPlan: handleConfirmAddPlan,
         otherTime: (idx) => { const next = [...taskSkip]; next[idx] = (next[idx] || 0) + 1; setTaskSkipState({ sig: taskSig, skip: next }); },
