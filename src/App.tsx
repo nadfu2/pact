@@ -2265,8 +2265,8 @@ const HATCH = 'repeating-linear-gradient(135deg,#CFC7B4 0,#CFC7B4 3px,transparen
 const Portal = ({ children }) => (typeof document !== 'undefined' ? createPortal(children, document.body) : null);
 function KickerRow({ label, right }) {
   return (
-    <div className="flex items-center gap-2.5" style={{ margin: '14px 0 0' }}>
-      <span style={{ background: '#1B2A22', color: '#F4EFE4', fontSize: 14, letterSpacing: '.14em', textTransform: 'uppercase', padding: '5px 11px', fontWeight: 600 }}>{label}</span>
+    <div data-kicker-row className="flex items-center gap-2.5" style={{ margin: '14px 0 0' }}>
+      <span data-kicker-label style={{ background: '#1B2A22', color: '#F4EFE4', fontSize: 14, letterSpacing: '.14em', textTransform: 'uppercase', padding: '5px 11px', fontWeight: 600 }}>{label}</span>
       <span style={{ flex: 1, borderTop: '1px solid #1B2A22' }} />
       {right}
     </div>
@@ -2762,7 +2762,7 @@ function IdeasFront({ items, cat, cats, onCat, savedCount, showFavs, onFavs, onS
   const label = showFavs ? 'Saved' : cat;
   return (
     <div data-ideas-front>
-      <div className="flex items-stretch" style={{ marginTop: 12, background: '#1B2A22', color: '#F4EFE4' }}>
+      <div data-ideas-cats className="flex items-stretch" style={{ marginTop: 12, background: '#1B2A22', color: '#F4EFE4' }}>
         <div className="flex flex-1 overflow-x-auto no-scrollbar">
           <button data-fav-chip onClick={onFavs} style={{ padding: '8px 11px', fontSize: 10, letterSpacing: '.12em', textTransform: 'uppercase', whiteSpace: 'nowrap', background: showFavs ? '#C8643C' : 'transparent', color: '#F4EFE4', fontWeight: showFavs ? 600 : 400, border: 0, borderRadius: 0 }}>Saved ({savedCount})</button>
           {cats.map(c => <button key={c} data-idea-cat={c} onClick={() => onCat(c)} style={{ padding: '8px 11px', fontSize: 10, letterSpacing: '.12em', textTransform: 'uppercase', whiteSpace: 'nowrap', background: !showFavs && cat === c ? '#C8643C' : 'transparent', color: '#F4EFE4', fontWeight: !showFavs && cat === c ? 600 : 400, border: 0, borderRadius: 0 }}>{c}</button>)}
@@ -6421,6 +6421,7 @@ function AppInner({ onReset }) {
 
         {/* Date Scroller (Shown on Today & Plan tabs) */}
         {showPrivacyNotice && <PrivacyNotice onClose={() => setShowPrivacyNotice(false)} />}
+        {({ schedule: 'Plan', ideas: 'Ideas', skills: 'Growth', social: 'Friends' })[activeTab] && <h2 data-look-title className="look-title">{({ schedule: 'Plan', ideas: 'Ideas', skills: 'Growth', social: 'Friends' })[activeTab]}<span>.</span></h2>}
         {activeTab === 'schedule' && (<>
           <div className="flex items-center justify-between pt-1">
             <button aria-label="Previous week" onClick={() => setSelectedDateStr(addDaysStr(selectedDateStr, -7))} className="w-9 h-9 border border-stone-300 flex items-center justify-center text-slate-700 hover:border-purple-900">
