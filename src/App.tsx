@@ -2364,6 +2364,7 @@ function ScheduleListings({ date, mine, friends, matching, canMatch, onToggleMat
           <span><b style={{ display: 'block', fontSize: 12.5, lineHeight: 1.15 }}>Who sees mine</b><span style={{ display: 'block', fontSize: 10.5, opacity: .75, lineHeight: 1.2, marginTop: 1 }}>Set who can see</span></span>
         </button>
       </div>
+      {canMatch && <div data-look-seg role="group" aria-label="View"><button data-look-seg-me aria-pressed={!matching} onClick={() => { if (matching) onToggleMatch(); }}>Just me</button><button data-look-seg-match aria-pressed={matching} onClick={() => { if (!matching) onToggleMatch(); }}>Time match</button></div>}
       {matching && (
         <div data-match-picker style={{ marginTop: 12 }}>
           <div style={{ fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', fontWeight: 700, color: '#5A675F' }}>Comparing you with</div>

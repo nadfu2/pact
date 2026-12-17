@@ -388,6 +388,9 @@ Tests: `test/v9.mjs` (52 checks). `test/v8.mjs` now expects the Energy button on
 - Medicine ticks and meal ticks now reset automatically at midnight (water, pages, energy, care and mood were already per-day).
 - "Today at a glance" flag follows the updated green accent in dark mode.
 
+## v10.38: tiles (Soft look only)
+- Schedule: Just me / Time match switch and rounded timeline blocks. Growth: skills as tonal tiles. Ideas: Also-in items as a tile grid, Wildcard on top. Friend Book: two-column tonal tiles with round pictures.
+
 ## v10.37: big page titles (Soft look only)
 - Plan., Ideas., Growth. and Friends. headings with a clay full stop, as in the mockups; section label bars and the Ideas category bar are now soft and rounded.
 
