@@ -388,6 +388,9 @@ Tests: `test/v9.mjs` (52 checks). `test/v8.mjs` now expects the Energy button on
 - Medicine ticks and meal ticks now reset automatically at midnight (water, pages, energy, care and mood were already per-day).
 - "Today at a glance" flag follows the updated green accent in dark mode.
 
+## v10.39: new Home (Soft look only)
+- Big Today./Morning./Tonight. title, a hero tile for your next plan, a water tile you tap to add a glass, and a Tomorrow tile.
+
 ## v10.38: tiles (Soft look only)
 - Schedule: Just me / Time match switch and rounded timeline blocks. Growth: skills as tonal tiles. Ideas: Also-in items as a tile grid, Wildcard on top. Friend Book: two-column tonal tiles with round pictures.
 

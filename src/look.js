@@ -113,6 +113,25 @@ ${S} [data-idea-item]:nth-of-type(3n+1) *{color:#fff!important}
 ${S} [data-idea-item]:nth-of-type(3n+2){background:linear-gradient(160deg,#315A45,#1A3227)!important}
 ${S} [data-idea-item]:nth-of-type(3n+2) *{color:#F4EFE4!important}
 ${S} [data-idea-item] .font-fr{font-size:21px!important;font-weight:800}
+[data-look-home]{display:none}
+${S} [data-look-home]{display:block}
+${S} [data-look-home] [data-look-title]{margin-top:0}
+${S} [data-look-home-grid]{display:grid;grid-template-columns:1.25fr 1fr;grid-template-rows:auto auto;gap:12px}
+${S} [data-look-home-grid] button{border:0;border-radius:28px;text-align:left;padding:18px;color:#F4EFE4;display:flex;flex-direction:column;justify-content:flex-end;box-shadow:0 12px 26px rgba(20,38,30,.22),inset 0 1px 0 rgba(255,255,255,.22)}
+${S} [data-look-home-grid] small{font-size:10px;letter-spacing:.2em;font-weight:700;opacity:.8}
+${S} [data-look-home-grid] b{font-family:'Archivo',sans-serif;font-weight:800;letter-spacing:-.04em;line-height:1}
+${S} [data-look-home-grid] em{font-style:normal;font-size:12px;opacity:.8;margin-top:6px}
+${S} [data-lh-hero]{grid-row:1/3;min-height:250px;background:linear-gradient(160deg,#315A45,#14261E)}
+${S} [data-lh-hero] b{font-size:34px;margin-top:8px}
+${S} [data-lh-water]{background:linear-gradient(160deg,#DD7E54,#B4502C)}
+${S} [data-lh-water] b{font-size:40px;margin-top:6px}
+${S} [data-lh-next]{background:linear-gradient(160deg,#F2E9D5,#DACDB0);color:#1B2A22!important}
+${S} [data-lh-next] b{font-size:22px;margin-top:6px}
+${S} [data-home-greeting],${S} [data-home-greeting]+p{display:none!important}
+${S} [data-look-home]+div>.min-w-0{display:none!important}
+${S} [data-look-home]+div{justify-content:flex-end!important;margin-top:-4px}
+${S} [data-lh-next] *{color:#1B2A22!important}
+${S} [data-look-home-grid] button:not([data-lh-next]) *{color:#F4EFE4!important}
 /* sections: soften the newspaper rules */
 ${S} .np-rule,${S} .pact-root hr{display:none!important}
 ${S} .pact-root [class*="border-t-4"],${S} .pact-root [class*="border-b-4"]{border-width:0!important}
