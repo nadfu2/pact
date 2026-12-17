@@ -8,7 +8,7 @@ import PushCheck from './push.jsx';
 import PlannerWizard from './planner.jsx';
 import { LOOK_KEY, readStoredLook, applyLook } from './look.js';
 import { SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera } from './soft.jsx';
-import { InboxSheet, ShareSheet, ShareCard, ReplyBubble, SwipeRow, ArchiveSheet, packShare, packReply, parseShare, previewOf, shrinkPhoto } from './inbox.jsx';
+import { InboxSheet, ShareSheet, ShareCard, TimeRequestPopup, ReplyBubble, SwipeRow, ArchiveSheet, packShare, packReply, parseShare, previewOf, shrinkPhoto } from './inbox.jsx';
 import { SITUATIONS, SIT_HINTS, presetPatch, hasSit, comfortOf, ZOOM, LifePanel, EnergyCard, CalmHome, JobHunt, TermPanel, RotaPanel, rotaEvents, CarePanel, BudgetCard, CirclePanel, priceNum, budgetLeft, budgetPass, dstr as gDstr } from './groups.jsx';
 import {
   ArrowLeft,
@@ -5342,7 +5342,7 @@ function AppInner({ onReset }) {
   const askToShare = async (friendId) => {
     const fr = pactFriends.find(f => f.userId === friendId); if (!fr) return;
     setUserProfile(prev => ({ ...prev, matchAsked: { ...(prev.matchAsked || {}), [friendId]: Date.now() } }));
-    try { await cloud.sendMessage(friendId, `${accountInfo.name || 'A friend'} would like to compare schedules with you to find a time. If you are happy for that, open Schedule, tap "Who sees mine" and share with ${accountInfo.name || 'them'}.`); pushToast(`Request sent to ${fr.name}.`, 'success'); }
+    try { await cloud.sendMessage(friendId, packShare('timereq', { name: String(accountInfo.name || 'A friend').slice(0, 40) })); pushToast(`Request sent to ${fr.name}.`, 'success'); }
     catch (e) { pushToast("Couldn't send that request right now. Try again.", 'error'); }
   };
   const setScheduleShare = async (friendId, days, titles) => {
@@ -5356,6 +5356,22 @@ function AppInner({ onReset }) {
   };
   const unreadBy = Object.fromEntries(inboxRows.map(r => [r.user_id, r.unread || 0]));
   const unreadTotal = inboxRows.reduce((n, r) => n + (r.unread || 0), 0);
+  // ---- time-sharing requests: answered with one tap, in the chat card or the popup ----
+  const timeKey = (friendId, at) => `${friendId}:${new Date(at).getTime()}`;
+  const [timePopupSkip, setTimePopupSkip] = useState('');
+  const timeStatus = (m) => { const a = ((userProfile as any).timeAnswered || {})[timeKey(chatWith && chatWith.userId, m.created_at)]; if (a) return a; return schedGrants.some((g: any) => chatWith && g.friend_id === chatWith.userId) ? 'yes' : 'pending'; };
+  const answerTimeRequest = async (friendId, at, accept) => {
+    setUserProfile(prev => ({ ...prev, timeAnswered: { ...((prev as any).timeAnswered || {}), [timeKey(friendId, at)]: accept ? 'yes' : 'no' } }));
+    if (!accept) return;
+    await setScheduleShare(friendId, 14, false);
+    try { await cloud.sendMessage(friendId, packShare('timeok', { days: 14 })); if (chatWith && chatWith.userId === friendId) loadChat(chatWith); } catch (e) { /* the share itself already worked */ }
+  };
+  const timeReqRow = inboxRows.find(r => {
+    if (!(r.unread > 0)) return false; const s = parseShare(r.last_body); if (!s || s.t !== 'timereq') return false;
+    const k = timeKey(r.user_id, r.last_at);
+    return !((userProfile as any).timeAnswered || {})[k] && !schedGrants.some((g: any) => g.friend_id === r.user_id) && timePopupSkip !== k;
+  });
+  useEffect(() => { if (hydrated && authUser && authUser.cloud && !schedLoaded && inboxRows.some(r => { const s = parseShare(r.last_body); return s && s.t === 'timereq'; })) loadSched(); }, [inboxRows, hydrated, schedLoaded]);
   const pendingInvites = sharedEvents.filter(e => !e.is_owner && e.my_status === 'invited');
   const loadChat = async (fr) => {
     try {
@@ -9744,6 +9760,7 @@ function AppInner({ onReset }) {
         </div>
       )}
 
+      {timeReqRow && !(chatWith && chatWith.userId === timeReqRow.user_id) && <TimeRequestPopup name={timeReqRow.display_name || timeReqRow.username || 'A friend'} onAccept={() => answerTimeRequest(timeReqRow.user_id, timeReqRow.last_at, true)} onNotNow={() => { setTimePopupSkip(timeKey(timeReqRow.user_id, timeReqRow.last_at)); answerTimeRequest(timeReqRow.user_id, timeReqRow.last_at, false); }} />}
       {inboxOpen && <InboxSheet rows={inboxRows} friends={pactFriends} unreadBy={unreadBy} Mug={Mug} onOpen={(fr) => openChat(fr)} onClose={() => setInboxOpen(false)} />}
       {chatWith && (
         <div data-chat className="fixed inset-0 z-[320]" style={{ background: '#F4EFE4', animation: 'pact-up .26s cubic-bezier(.2,.9,.25,1) both' }}>
@@ -9761,7 +9778,7 @@ function AppInner({ onReset }) {
               {chatMsgs.map((m, i) => wrapRow(m, m.kind === 'text' && parseShare(m.body) && parseShare(m.body).t === 'reply' ? (
                 <ReplyBubble key={m.id} m={m} mine={m.mine} receipt={m.mine && i === chatMsgs.map(x => x.mine && x.kind === 'text').lastIndexOf(true) ? (String(m.id).startsWith('tmp') ? 'Sending' : m.read_at ? `Read ${new Date(m.read_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : 'read_at' in m ? 'Delivered' : 'Sent') : ''} />
               ) : m.kind === 'text' && parseShare(m.body) ? (
-                <ShareCard key={m.id} m={m} mine={m.mine} Mug={Mug} onSaveIdea={saveSharedIdea} onAddFriend={addSharedFriend} friendIds={new Set(pactFriends.map(f => f.userId))} myId={authUser && authUser.id} receipt={m.mine && i === chatMsgs.map(x => x.mine && x.kind === 'text').lastIndexOf(true) ? (String(m.id).startsWith('tmp') ? 'Sending' : m.read_at ? `Read ${new Date(m.read_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : 'read_at' in m ? 'Delivered' : 'Sent') : ''} />
+                <ShareCard key={m.id} timeStatus={timeStatus} onTime={(mm, acc) => answerTimeRequest(chatWith && chatWith.userId, mm.created_at, acc)} m={m} mine={m.mine} Mug={Mug} onSaveIdea={saveSharedIdea} onAddFriend={addSharedFriend} friendIds={new Set(pactFriends.map(f => f.userId))} myId={authUser && authUser.id} receipt={m.mine && i === chatMsgs.map(x => x.mine && x.kind === 'text').lastIndexOf(true) ? (String(m.id).startsWith('tmp') ? 'Sending' : m.read_at ? `Read ${new Date(m.read_at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}` : 'read_at' in m ? 'Delivered' : 'Sent') : ''} />
               ) : m.kind === 'text' ? (
                 <div key={m.id} data-chat-msg style={{ display: 'flex', flexDirection: 'column', alignItems: m.mine ? 'flex-end' : 'flex-start' }}>
                   <div style={{ maxWidth: '78%', padding: '9px 14px', fontSize: 16, lineHeight: 1.35, overflowWrap: 'anywhere', borderRadius: m.mine ? '18px 18px 4px 18px' : '18px 18px 18px 4px', background: m.mine ? '#1F3A2E' : '#FAF4E0', color: m.mine ? '#F4EFE4' : '#1B2A22', border: m.mine ? 0 : '1px solid #CFC7B4', transformOrigin: m.mine ? 'right bottom' : 'left bottom', animation: m.anim || String(m.id).startsWith('tmp') ? 'pact-pop .42s cubic-bezier(.22,.61,.36,1) both' : 'none' }}>{m.body}</div>

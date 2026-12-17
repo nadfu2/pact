@@ -388,6 +388,14 @@ Tests: `test/v9.mjs` (52 checks). `test/v8.mjs` now expects the Energy button on
 - Medicine ticks and meal ticks now reset automatically at midnight (water, pages, energy, care and mood were already per-day).
 - "Today at a glance" flag follows the updated green accent in dark mode.
 
+## v10.53
+
+Time sharing now asks properly.
+- Asking a friend to compare schedules sends a request card (not a plain message telling them where to tap).
+- The friend gets an immediate popup, "Yasho would like to see when you're free", with Accept and Not now. The same card, with the same two buttons, sits in the chat.
+- Accept shares your busy times for 2 weeks with plan names hidden, and sends them a confirmation card. Not now says nothing to them. Stop any time in Schedule, Who sees mine.
+- No database change needed.
+
 ## v10.52
 
 Fix: text typed in the Share sheet (and the postcard caption) was invisible on some themes, so it looked like the post vanished while typing. The text is now always dark on white.

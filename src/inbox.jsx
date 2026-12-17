@@ -7,7 +7,7 @@ const FR = { fontFamily: "'Fraunces', Georgia, serif" };
 const SEP = '⁣';
 
 export const packShare = (type, data) => {
-  const line = type === 'idea' ? `Shared an idea: ${data.title}` : type === 'friend' ? `Shared a friend: ${data.name}` : type === 'photo' ? 'Sent a photo' : type === 'voice' ? 'Sent a voice note' : type === 'doc' ? `Sent a document: ${data.name}` : 'Shared something';
+  const line = type === 'idea' ? `Shared an idea: ${data.title}` : type === 'friend' ? `Shared a friend: ${data.name}` : type === 'photo' ? 'Sent a photo' : type === 'voice' ? 'Sent a voice note' : type === 'doc' ? `Sent a document: ${data.name}` : type === 'timereq' ? `${data.name || 'A friend'} would like to see when you're free` : type === 'timeok' ? 'Shared my free time with you' : 'Shared something';
   return `${line}${SEP}${JSON.stringify({ t: type, ...data })}`.slice(0, 1990);
 };
 export const parseShare = (body) => {
@@ -284,7 +284,7 @@ export function ShareSheet({ friend, ideas, plans, friends, onPhoto, onIdea, onP
 }
 
 // ---------- How a shared thing looks in the chat ----------
-export function ShareCard({ m, mine, Mug, onSaveIdea, onAddFriend, onPhoto, friendIds, myId, receipt }) {
+export function ShareCard({ m, mine, Mug, onSaveIdea, onAddFriend, onPhoto, friendIds, myId, receipt, timeStatus, onTime }) {
   const s = parseShare(m.body); if (!s) return null;
   const card = { border: `1.5px solid ${INK}`, background: 'rgba(250,248,242,.9)', width: s.t === 'photo' ? 'min(78%, 300px)' : 'min(84%, 340px)', color: INK };
   const kick = { fontSize: 10, letterSpacing: '.16em', textTransform: 'uppercase', fontWeight: 700, color: CLAY };
@@ -293,6 +293,21 @@ export function ShareCard({ m, mine, Mug, onSaveIdea, onAddFriend, onPhoto, frie
     <div data-chat-share={s.t} style={{ display: 'flex', flexDirection: 'column', alignItems: mine ? 'flex-end' : 'flex-start', animation: m.anim ? 'pact-pop .42s cubic-bezier(.22,.61,.36,1) both' : 'none' }}>
       <div style={card}>
         {s.t === 'photo' && <a href={s.url} target="_blank" rel="noreferrer" style={{ display: 'block' }}><img data-chat-photo src={s.url} alt="Shared photo" loading="lazy" style={{ display: 'block', width: '100%', maxHeight: 360, objectFit: 'cover' }} /></a>}
+        {s.t === 'timereq' && (() => {
+          const st = mine ? 'waiting' : (timeStatus ? timeStatus(m) : 'pending');
+          return <div data-time-request={st} style={{ padding: '12px 14px 14px' }}>
+            <div style={kick}>Time sharing</div>
+            <div style={{ ...FR, fontWeight: 600, fontSize: 21, lineHeight: 1.15, marginTop: 4 }}>{mine ? 'You asked to compare schedules' : `${s.name || 'A friend'} would like to see when you’re free`}</div>
+            <div style={{ fontSize: 13, color: MUT, marginTop: 6, lineHeight: 1.35 }}>{mine ? 'Waiting for their answer. They only share if they choose to.' : 'They see busy times only. Your plan names stay hidden. 2 weeks, and you can stop any time.'}</div>
+            {st === 'pending' && <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+              <button data-time-accept onClick={() => onTime && onTime(m, true)} style={{ ...btn, flex: 1, height: 44, background: CLAY }}>Accept</button>
+              <button data-time-decline onClick={() => onTime && onTime(m, false)} style={{ ...btn, flex: 1, height: 44, background: 'transparent', color: INK, border: `1.5px solid ${INK}` }}>Not now</button>
+            </div>}
+            {st === 'yes' && <div data-time-done style={{ marginTop: 10, fontSize: 12, fontWeight: 700, color: FOR }}>✓ Shared for 2 weeks</div>}
+            {st === 'no' && <div style={{ marginTop: 10, fontSize: 12, fontWeight: 700, color: MUT }}>Not now</div>}
+          </div>;
+        })()}
+        {s.t === 'timeok' && <div data-time-ok style={{ padding: '12px 14px 14px' }}><div style={kick}>Time sharing</div><div style={{ ...FR, fontWeight: 600, fontSize: 21, lineHeight: 1.15, marginTop: 4 }}>{mine ? 'You shared your free time' : 'Shared their free time with you'}</div><div style={{ fontSize: 13, color: MUT, marginTop: 6 }}>{mine ? 'For 2 weeks. Stop any time in Schedule, Who sees mine.' : 'You can now use Time match with them in Schedule.'}</div></div>}
         {s.t === 'voice' && <VoiceCard url={s.url} dur={s.dur} mine={mine} />}
         {s.t === 'doc' && <DocRow s={s} />}
         {s.t === 'idea' && (
@@ -317,6 +332,23 @@ export function ShareCard({ m, mine, Mug, onSaveIdea, onAddFriend, onPhoto, frie
         )}
       </div>
       {receipt && <div data-chat-receipt style={{ fontSize: 11, color: MUT, marginTop: 3, letterSpacing: '.04em' }}>{receipt}</div>}
+    </div>
+  );
+}
+
+// A friend asks to see when you are free: answer with one tap, right where you are.
+export function TimeRequestPopup({ name, onAccept, onNotNow }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <div data-time-popup role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, zIndex: 100003 }}>
+      <div style={{ position: 'absolute', inset: 0, background: 'rgba(10,20,15,.55)' }} />
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '22px 20px calc(24px + env(safe-area-inset-bottom))', background: PAPER, color: INK, borderRadius: '28px 28px 0 0', boxShadow: '0 -12px 40px rgba(0,0,0,.3)' }}>
+        <div style={{ fontSize: 10, letterSpacing: '.2em', textTransform: 'uppercase', fontWeight: 700, color: CLAY }}>Time sharing</div>
+        <div style={{ ...FR, fontWeight: 600, fontSize: 28, lineHeight: 1.1, marginTop: 8 }}>{name} would like to see when you’re free</div>
+        <div style={{ fontSize: 14, color: MUT, marginTop: 10, lineHeight: 1.4 }}>They see busy times only, never your plan names. It lasts 2 weeks and you can stop any time in Schedule.</div>
+        <button data-time-popup-accept disabled={busy} onClick={async () => { setBusy(true); await onAccept(); }} style={{ width: '100%', height: 54, marginTop: 18, border: 0, borderRadius: 999, background: CLAY, color: '#fff', fontSize: 17, fontWeight: 700, opacity: busy ? .6 : 1 }}>{busy ? 'Sharing…' : 'Accept'}</button>
+        <button data-time-popup-no disabled={busy} onClick={onNotNow} style={{ width: '100%', height: 48, marginTop: 8, border: 0, background: 'transparent', color: INK, fontSize: 15, fontWeight: 700 }}>Not now</button>
+      </div>
     </div>
   );
 }
