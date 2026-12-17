@@ -388,6 +388,16 @@ Tests: `test/v9.mjs` (52 checks). `test/v8.mjs` now expects the Energy button on
 - Medicine ticks and meal ticks now reset automatically at midnight (water, pages, energy, care and mood were already per-day).
 - "Today at a glance" flag follows the updated green accent in dark mode.
 
+## v10.51
+
+Postcards and photo posts (Soft look).
+- One-tap postcards: a camera button on Friends and Ideas, plus a "Send a postcard" tile on Today. Tap, take the photo, and it goes to your friends for 24 hours. Undo or add a caption afterwards.
+- Postcard row at the top of the feed; tap a friend to watch theirs (tap right for next, left for back, it moves on by itself).
+- Feed posts can have a photo. In the Share sheet you choose "Feed post" (stays) or "Postcard" (24 hours).
+- Your week's postcards appear as a card in Week (Wrapped), only visible to you.
+- Fixes: the Share sheet and viewer are no longer hidden behind the bottom bar, and the Share sheet now lifts above the phone keyboard.
+- Needs supabase/UPGRADE_FEED.sql then supabase/UPGRADE_POSTCARDS.sql.
+
 ## v10.50
 
 Soft look, dark mode: flat deep-forest background (no old glow), header no longer a different shade, tiles are the same forest gradient as the mockups, translucent nav bar.

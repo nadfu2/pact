@@ -7,7 +7,7 @@ import FrontPage, { JobFace } from './v10.jsx';
 import PushCheck from './push.jsx';
 import PlannerWizard from './planner.jsx';
 import { LOOK_KEY, readStoredLook, applyLook } from './look.js';
-import { SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped } from './soft.jsx';
+import { SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera } from './soft.jsx';
 import { InboxSheet, ShareSheet, ShareCard, ReplyBubble, SwipeRow, ArchiveSheet, packShare, packReply, parseShare, previewOf, shrinkPhoto } from './inbox.jsx';
 import { SITUATIONS, SIT_HINTS, presetPatch, hasSit, comfortOf, ZOOM, LifePanel, EnergyCard, CalmHome, JobHunt, TermPanel, RotaPanel, rotaEvents, CarePanel, BudgetCard, CirclePanel, priceNum, budgetLeft, budgetPass, dstr as gDstr } from './groups.jsx';
 import {
@@ -8352,7 +8352,7 @@ function AppInner({ onReset }) {
             </div>
             )}
 
-            {lookNow === 'soft' && socialSub === 'wrapped' && <SoftWrapped tasks={tasks} shared={wrappedShared} onPlan={(q) => { setPlannerMode('event'); setPlannerResultsStep(false); setPlannerOpen(true); }} onShare={async (p) => { try { await cloud.postStatus(p.body, '', ''); setWrappedShared(true); } catch (e) { pushToast && pushToast('Run UPGRADE_FEED.sql first to share to the feed'); } }} />}
+            {lookNow === 'soft' && socialSub === 'wrapped' && <SoftWrapped cloud={cloud} signedIn={!!(authUser && authUser.cloud)} tasks={tasks} shared={wrappedShared} onPlan={(q) => { setPlannerMode('event'); setPlannerResultsStep(false); setPlannerOpen(true); }} onShare={async (p) => { try { await cloud.postStatus(p.body, '', ''); setWrappedShared(true); } catch (e) { pushToast && pushToast('Run UPGRADE_FEED.sql first to share to the feed'); } }} />}
             {lookNow === 'soft' && socialSub === 'feed' && <SoftFeed cloud={cloud} Avatar={Avatar} signedIn={!!(authUser && authUser.cloud)} upcoming={tasks.filter(t => t.date >= todayDateStr() && t.status !== 'done').sort((a, b) => (a.date + (a.startTime || '')).localeCompare(b.date + (b.startTime || ''))).slice(0, 6).map(t => ({ id: t.id, title: t.title, when: `${prettyDate(t.date)}${t.startTime ? ', ' + t.startTime : ''}` }))} />}
             {socialSub === 'plans' && (() => {
               const INK = '#1B2A22', MUT = '#5A675F', CLAY = '#C8643C', FOR = '#1F3A2E';
@@ -9482,6 +9482,8 @@ function AppInner({ onReset }) {
         otherTime: (idx) => { const next = [...taskSkip]; next[idx] = (next[idx] || 0) + 1; setTaskSkipState({ sig: taskSig, skip: next }); },
         onClose: () => { setPlannerOpen(false); setPlannerResultsStep(false); setLinkedTargetId(null); setEventConfig(p => ({ ...p, slotPicked: false, planLabel: '' })); }
       }} />}
+
+      {lookNow === 'soft' && <PostcardCamera cloud={cloud} signedIn={!!(authUser && authUser.cloud)} showFab={['social', 'ideas'].includes(activeTab) && !plannerOpen} />}
 
       {/* =========================================================
           ROAMIE AI ASSISTANT & BUG REPORT DRAWER

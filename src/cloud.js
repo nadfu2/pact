@@ -134,7 +134,7 @@ export const cloud = {
     return data || [];
   },
   async feed() {
-    const { data, error } = await sb.rpc('my_feed', { p_limit: 40 });
+    const { data, error } = await sb.rpc('my_feed', { p_limit: 60 });
     if (error) throw new Error(error.message || 'feed unavailable');
     return data || [];
   },
@@ -142,6 +142,23 @@ export const cloud = {
     const { data, error } = await sb.rpc('post_status', { p_body: body || '', p_plan_title: planTitle || '', p_plan_when: planWhen || '' });
     if (error) throw new Error(error.message || 'could not post');
     return data;
+  },
+  // Postcards (24-hour photo posts) and photo feed posts. Needs supabase/UPGRADE_POSTCARDS.sql.
+  async uploadPostImage(blob) { return this.uploadChatFile(blob, 'jpg', 'image/jpeg'); },
+  async postItem({ body, kind, image, tags, planTitle, planWhen }) {
+    const { data, error } = await sb.rpc('post_item', { p_body: body || '', p_kind: kind || 'post', p_image: image || '', p_tags: tags || '', p_plan_title: planTitle || '', p_plan_when: planWhen || '' });
+    if (error) throw new Error(error.message || 'could not post');
+    if (!data) throw new Error('could not post');
+    return data;   // the new post's id
+  },
+  async editPost(id, body) {
+    const { error } = await sb.rpc('edit_post', { p_id: id, p_body: body || '' });
+    if (error) throw new Error(error.message || 'could not save');
+  },
+  async myPostcards(days) {
+    const { data, error } = await sb.rpc('my_postcards', { p_days: days || 7 });
+    if (error) throw new Error(error.message || 'postcards unavailable');
+    return data || [];
   },
   async deletePost(id) {
     const { error } = await sb.rpc('delete_post', { p_id: id });

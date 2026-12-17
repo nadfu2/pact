@@ -121,6 +121,7 @@ ${S} .soft-dark .soft-keep{color:#1B2A22!important}
 ${S} .soft-dark .soft-keep[aria-pressed="true"]{color:#C8643C!important}
 ${S} .soft-sand .soft-keep{color:#1B2A22!important}
 ${S}:has([data-soft-feed]) [data-roamie-fab]{display:none!important}
+${S}:has([data-postcard-fab]) [data-roamie-fab]{display:none!important}
 /* CHAT + INBOX */
 ${S} [data-chat],${S} [data-inbox]{background:#F4EFE4!important}
 ${S} html[data-pact-theme$="-dark"] [data-chat]{background:#14261E!important}
