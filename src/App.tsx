@@ -7,7 +7,7 @@ import FrontPage, { JobFace } from './v10.jsx';
 import PushCheck from './push.jsx';
 import PlannerWizard from './planner.jsx';
 import { LOOK_KEY, readStoredLook, applyLook } from './look.js';
-import { Spark, SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera, Title } from './soft.jsx';
+import { SoftRecaps, Spark, SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera, Title } from './soft.jsx';
 import { InboxSheet, ShareSheet, ShareCard, TimeRequestPopup, ReplyBubble, SwipeRow, ArchiveSheet, packShare, packReply, parseShare, previewOf, shrinkPhoto } from './inbox.jsx';
 import { SITUATIONS, SIT_HINTS, presetPatch, hasSit, comfortOf, ZOOM, LifePanel, EnergyCard, CalmHome, JobHunt, TermPanel, RotaPanel, rotaEvents, CarePanel, BudgetCard, CirclePanel, priceNum, budgetLeft, budgetPass, dstr as gDstr } from './groups.jsx';
 import {
@@ -2823,6 +2823,8 @@ function AppInner({ onReset }) {
   // --- NAVIGATION & CLOCK STATE ---
   const [activeTab, setActiveTab] = useState('home'); // 'home', 'schedule', 'ideas', 'skills' (Development), 'social', 'profile'
   const [wrappedShared, setWrappedShared] = useState(false);
+  const [recapsOpen, setRecapsOpen] = useState(false);
+  useEffect(() => { const h = () => setRecapsOpen(true); window.addEventListener('pact-recaps', h); return () => window.removeEventListener('pact-recaps', h); }, []);
   const [socialSub, setSocialSub] = useState('plans'); // 'plans','friends','people'
   const [profileScreen, setProfileScreen] = useState(null); // null = the hub, else one small screen
   const setProfileSubTab = (t) => setProfileScreen(t === 'data' ? 'health' : t === 'life' ? 'you' : null);
@@ -9506,6 +9508,7 @@ function AppInner({ onReset }) {
         onClose: () => { setPlannerOpen(false); setPlannerResultsStep(false); setLinkedTargetId(null); setEventConfig(p => ({ ...p, slotPicked: false, planLabel: '' })); }
       }} />}
 
+      {lookNow === 'soft' && recapsOpen && <SoftRecaps cloud={cloud} Avatar={Avatar} signedIn={!!(authUser && authUser.cloud)} tasks={tasks} onClose={() => setRecapsOpen(false)} />}
       {lookNow === 'soft' && <PostcardCamera cloud={cloud} signedIn={!!(authUser && authUser.cloud)} showFab={['ideas'].includes(activeTab) && !plannerOpen} />}
 
       {/* =========================================================
