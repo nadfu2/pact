@@ -425,7 +425,7 @@ export function SoftFriendWall({ list, Avatar, unreadBy, onOpen, onMessage, onIn
 
 // ---------- Friends feed + share what you're up to ----------
 const ago = (iso) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 1 ? 'now' : m < 60 ? m + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd'; };
-export function SoftFeed({ cloud, Avatar, signedIn, upcoming }) {
+export function SoftFeed({ cloud, Avatar, signedIn, upcoming, onRecaps }) {
   const [posts, setPosts] = React.useState(null);
   const [err, setErr] = React.useState('');
   const [text, setText] = React.useState('');
@@ -439,7 +439,16 @@ export function SoftFeed({ cloud, Avatar, signedIn, upcoming }) {
   const fileRef = React.useRef(null);
   const camRef = React.useRef(null);
   const [tags, setTags] = React.useState([]);
+  const [picker, setPicker] = React.useState(false);
+  const [type, setType] = React.useState('good');
+  const [mood, setMood] = React.useState('');
   const kb = useKeyboard();
+  const TYPES = [['postcard', 'A postcard', 'One photo. Gone in 24 hours.'], ['good', 'One good thing', 'A small win from today.'], ['plan', 'A plan', 'Something coming up.'], ['free', 'Free now', 'Let friends know you are around.'], ['mood', 'How today feels', 'A face and a word.'], ['place', 'A place I loved', 'A photo and why.']];
+  const MOODS = [['glad', 'Glad'], ['calm', 'Calm'], ['sleepy', 'Sleepy'], ['caring', 'Soft'], ['think', 'Thinking']];
+  const openType = (t) => { setPicker(false); if (t === 'postcard') { window.dispatchEvent(new Event('pact-postcard')); return; } setType(t); setKind('post'); setTags([]); setMood(''); setAttach(null); setText(''); setOpen(true); };
+  const typeOf = (p) => { const t = String(p.tags || '').split(',').find(x => x.indexOf('t:') === 0); return t ? t.slice(2) : ''; };
+  const showPhoto = type === 'good' || type === 'place';
+  const canSend = type === 'mood' ? !!mood : type === 'plan' ? !!attach : type === 'free' ? true : (!!text.trim() || !!photo);
   const load = React.useCallback(async () => {
     if (!signedIn) { setPosts([]); return; }
     try { setPosts(await cloud.feed()); setErr(''); } catch (e) { setPosts([]); setErr(/my_feed|function|schema/i.test(String(e.message)) ? 'setup' : String(e.message)); }
@@ -451,23 +460,26 @@ export function SoftFeed({ cloud, Avatar, signedIn, upcoming }) {
   const closeComposer = () => { setOpen(false); };
   React.useEffect(() => { if (!open) return undefined; const prev = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = prev; }; }, [open]);
   const send = async () => {
-    if (busy || (!text.trim() && !attach && !photo)) return; setBusy(true);
+    if (busy || !canSend) return; setBusy(true);
     try {
-      if (photo || kind === 'postcard' || tags.length) {
+      const typeTag = type === 'good' ? 't:good' : type === 'free' ? 't:free' : type === 'mood' ? 't:mood:' + mood : type === 'place' ? 't:place' : '';
+      const allTags = [typeTag, ...tags].filter(Boolean).join(',').slice(0, 80);
+      const body = type === 'free' ? (text.trim() || 'Free now') : text.trim();
+      if (photo || allTags) {
         const url = photo ? await cloud.uploadPostImage(await shrinkImage(photo)) : '';
-        await cloud.postItem({ body: text.trim(), kind, image: url, tags: tags.join(','), planTitle: attach ? attach.title : '', planWhen: attach ? attach.when : '' });
-      } else await cloud.postStatus(text.trim(), attach ? attach.title : '', attach ? attach.when : '');
-      setText(''); setAttach(null); setTags([]); setKind('post'); clearPhoto(); setOpen(false); await load();
+        await cloud.postItem({ body, kind: 'post', image: url, tags: allTags, planTitle: attach ? attach.title : '', planWhen: attach ? attach.when : '' });
+      } else await cloud.postStatus(body, attach ? attach.title : '', attach ? attach.when : '');
+      setText(''); setAttach(null); setTags([]); setMood(''); clearPhoto(); setOpen(false); await load();
     } catch (e) { setErr(setupMsg(e)); }
     setBusy(false);
   };
   const del = async (id) => { try { await cloud.deletePost(id); await load(); } catch (e) { setErr(String(e.message)); } };
   return (
     <div data-soft-feed style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 90 }}>
-      <Tile tone="sand" as="div" data-share-compose onClick={() => setOpen(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: '14px 16px', cursor: 'pointer' }}>
-        <span style={{ fontSize: 15, opacity: .75, flex: 1 }}>What are you up to?</span>
-        <span data-share-photo role="button" aria-label="Add a photo" onClick={(e) => { e.stopPropagation(); setOpen(true); camRef.current && camRef.current.click(); }} style={{ width: 40, height: 40, borderRadius: 999, background: 'rgba(103,60,51,.1)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><CamIcon size={20} /></span>
-        <span style={{ borderRadius: 999, padding: '8px 16px', background: TONE.clay, color: '#fff', fontWeight: 700, fontSize: 13 }}>Share</span>
+      <Tile tone="for" as="div" data-feed-recaps onClick={onRecaps} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', cursor: 'pointer', position: 'relative', overflow: 'hidden' }}>
+        <Spark x={170} y={10} d={11} c='#F4D68C' /><Spark x={196} y={34} d={7} c='#FBEFCB' o={.8} />
+        <span><Cap>This week</Cap><Big size={22} style={{ marginTop: 4 }}>Week recaps</Big></span>
+        <span style={{ fontSize: 22 }}>›</span>
       </Tile>
       <input ref={fileRef} data-share-file type="file" accept="image/*" onChange={pickPhoto} style={{ display: 'none' }} />
       <input ref={camRef} data-share-camera type="file" accept="image/*" capture="environment" onChange={pickPhoto} style={{ display: 'none' }} />
@@ -477,11 +489,11 @@ export function SoftFeed({ cloud, Avatar, signedIn, upcoming }) {
         byUser.sort((a, b) => (a.first.mine ? -1 : b.first.mine ? 1 : new Date(b.items[b.items.length - 1].created_at) - new Date(a.items[a.items.length - 1].created_at)));
         const mineG = byUser.find(g => g.first.mine);
         const row = mineG ? byUser : [{ id: 'me-add', add: true, items: [] }, ...byUser];
-        return <div data-postcard-row><Cap style={{ margin: '2px 4px 8px' }}>Postcards · last 24h</Cap>
+        return <div data-postcard-row><Cap style={{ margin: '2px 4px 8px' }}>Postcards · last 24 hours</Cap>
           <div className="no-scrollbar" style={{ display: 'flex', gap: 12, overflowX: 'auto', padding: '2px 4px 6px' }}>
             {row.map(g => <button key={g.id} data-postcard-open={g.id} onClick={() => g.add ? window.dispatchEvent(new Event('pact-postcard')) : setViewer(g.items)} style={{ border: 0, background: 'none', padding: 0, flex: '0 0 auto', textAlign: 'center', color: 'inherit' }}>
-              <span style={{ display: 'block', position: 'relative', width: 62, height: 62, borderRadius: 999, boxShadow: g.add ? 'none' : '0 0 0 3px #D14C18', padding: 0 }}>
-                <span style={{ display: 'block', width: 62, height: 62, borderRadius: 999, overflow: 'hidden', border: '3px solid #FBEFCB', boxSizing: 'border-box' }}>{g.add ? <span style={{ display: 'flex', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', background: 'rgba(103,60,51,.1)' }}><CamIcon size={22} /></span> : <Avatar src={g.first.avatar} name={g.first.display_name || g.first.username} size={56} />}</span>
+              <span style={{ display: 'block', position: 'relative', width: 66, height: 82, borderRadius: 24, boxShadow: g.add ? 'none' : '0 0 0 3px #D14C18', padding: 0 }}>
+                <span style={{ display: 'block', width: 66, height: 82, borderRadius: 24, overflow: 'hidden', border: '3px solid #FBEFCB', boxSizing: 'border-box' }}>{g.add ? <span style={{ display: 'flex', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', background: 'rgba(103,60,51,.1)' }}><CamIcon size={22} /></span> : <Avatar src={g.first.avatar} name={g.first.display_name || g.first.username} size={56} />}</span>
               </span>
               <span style={{ display: 'block', fontSize: 11, fontWeight: 600, marginTop: 6, opacity: .8 }}>{g.add ? 'Add' : g.first.mine ? 'You' : (g.first.display_name || g.first.username || '').split(' ')[0]}</span>
             </button>)}
@@ -492,43 +504,55 @@ export function SoftFeed({ cloud, Avatar, signedIn, upcoming }) {
       {err && err !== 'setup' && <div style={{ fontSize: 13, color: '#D14C18' }}>{err}</div>}
       {posts && posts.filter(p => p.kind !== 'postcard').length === 0 && !err && <Tile tone="sand" as="div" style={{ borderRadius: 24 }}><Big size={20}>{signedIn ? 'Nothing shared yet' : 'Sign in to share'}</Big><div style={{ fontSize: 13, opacity: .7, marginTop: 4 }}>Share what you are up to. Only your friends can see it.</div></Tile>}
       {(posts || []).filter(p => p.kind !== 'postcard').map((p, i) => {
-        const tn = p.plan_title ? 'clay' : (i % 2 ? 'sand' : 'for');
+        const ty = typeOf(p); const moodKey = ty.indexOf('mood:') === 0 ? ty.slice(5) : '';
+        const tn = p.plan_title ? 'clay' : ty === 'good' ? 'moss' : (ty === 'free' || moodKey) ? 'sand' : (i % 2 ? 'sand' : 'for');
+        const tyLabel = ty === 'good' ? 'One good thing' : ty === 'free' ? 'Free now' : ty === 'place' ? 'A place I loved' : moodKey ? 'How today feels' : '';
         return <div key={p.id} data-feed-post={p.id} className={tn === 'sand' ? 'soft-sand' : 'soft-dark'} style={{ borderRadius: 28, padding: 16, background: TONE[tn], color: tn === 'sand' ? INK : '#FBEFCB', boxShadow: SH }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <div style={{ borderRadius: 999, overflow: 'hidden', width: 40, height: 40, border: '2px solid rgba(255,255,255,.45)' }}><Avatar src={p.avatar} name={p.display_name || p.username} size={36} /></div>
             <div style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 15 }}>{p.mine ? 'You' : (p.display_name || p.username)}</b><div style={{ fontSize: 11, opacity: .7 }}>{ago(p.created_at)}{p.username ? ` · @${p.username}` : ''}</div></div>
             {p.mine && <button aria-label="Delete post" data-feed-delete={p.id} onClick={() => del(p.id)} className="soft-keep" style={{ border: 0, background: 'rgba(255,255,255,.25)', borderRadius: 999, width: 30, height: 30, color: 'inherit' }}>×</button>}
           </div>
+          {tyLabel && <Cap style={{ marginTop: 12 }}>{tyLabel}</Cap>}
+          {moodKey && <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 6 }}><RoamieFace size={64} mood={moodKey} /><Big size={24}>{(MOODS.find(m => m[0] === moodKey) || [0, moodKey])[1]}</Big></div>}
           {p.image && <img data-feed-image src={p.image} alt="" loading="lazy" style={{ width: '100%', maxHeight: 340, objectFit: 'cover', borderRadius: 20, marginTop: 12, display: 'block' }} />}
           {p.body && <div style={{ fontSize: 16, marginTop: 10, lineHeight: 1.3 }}>{p.body}</div>}
-          {p.tags && <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>{String(p.tags).split(',').filter(Boolean).map(tg => <span key={tg} style={{ borderRadius: 999, padding: '4px 10px', fontSize: 11, fontWeight: 800, background: 'rgba(255,255,255,.25)' }}>{tg === 'new' ? '✦ New for them' : tg === 'outside' ? '☀ Outside' : tg}</span>)}</div>}
+          {p.tags && <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>{String(p.tags).split(',').filter(x => x && x.indexOf('t:') !== 0).map(tg => <span key={tg} style={{ borderRadius: 999, padding: '4px 10px', fontSize: 11, fontWeight: 800, background: 'rgba(255,255,255,.25)' }}>{tg === 'new' ? '✦ New for them' : tg === 'outside' ? '☀ Outside' : tg}</span>)}</div>}
           {p.plan_title && <div style={{ marginTop: 10, borderRadius: 18, padding: '10px 14px', background: 'rgba(255,255,255,.2)' }}><Cap>Plan</Cap><Big size={20} style={{ marginTop: 4 }}>{p.plan_title}</Big>{p.plan_when && <div style={{ fontSize: 12, opacity: .85, marginTop: 3 }}>{p.plan_when}</div>}</div>}
         </div>;
       })}
+      <button data-feed-add aria-label="Share something" onClick={() => setPicker(true)} style={{ position: 'fixed', right: 22, bottom: 96, width: 58, height: 58, borderRadius: 999, border: 0, background: TONE.clay, color: '#fff', fontSize: 30, boxShadow: SH, zIndex: 20 }}>+</button>
+      {picker && createPortal(<div data-share-picker role="dialog" aria-modal="true" onClick={() => setPicker(false)} style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'rgba(68,25,16,.45)', display: 'flex', alignItems: 'flex-end' }}>
+        <div className="soft-sheet" onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxHeight: '86%', overflowY: 'auto', background: '#FBEFCB', color: INK, borderRadius: '30px 30px 0 0', padding: '18px 16px calc(18px + env(safe-area-inset-bottom))' }}>
+          <Big size={28} style={{ margin: '4px 4px 12px' }}>Share something</Big>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+            {TYPES.map(([k, t, d], i) => { const tone = ['clay', 'sand', 'for', 'sand', 'moss', 'clay'][i]; return <button key={k} data-share-type={k} onClick={() => openType(k)} className={tone === 'sand' ? 'soft-sand' : 'soft-dark'} style={{ border: 0, borderRadius: 24, padding: 14, textAlign: 'left', minHeight: 104, display: 'flex', flexDirection: 'column', justifyContent: 'flex-end', background: TONE[tone], boxShadow: SH }}><Big size={18}>{t}</Big><span style={{ fontSize: 12, opacity: .85, marginTop: 4 }}>{d}</span></button>; })}
+          </div>
+        </div>
+      </div>, document.body)}
       {open && createPortal(<div data-share-sheet role="dialog" aria-modal="true" className="soft-sheet" style={{ position: 'fixed', left: 0, right: 0, top: kb.top, height: kb.height, zIndex: 100000, background: '#FBEFCB', color: INK, display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: 'calc(12px + env(safe-area-inset-top)) 16px 8px' }}>
           <button aria-label="Close" data-share-close onClick={closeComposer} style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'rgba(103,60,51,.1)', color: INK, fontSize: 22, lineHeight: 1 }}>×</button>
-          <Big size={26} style={{ flex: 1 }}>New post</Big>
+          <Big size={26} style={{ flex: 1 }}>{(TYPES.find(t => t[0] === type) || [0, 'New post'])[1]}</Big>
         </div>
         <div data-share-scroll style={{ flex: 1, minHeight: 0, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: '4px 16px 16px' }}>
-          <div style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(103,60,51,.09)' }}>
-            {[['post', 'Feed post · stays'], ['postcard', 'Postcard · 24h']].map(([v, l]) => <button key={v} data-share-kind={v} aria-pressed={kind === v} onClick={() => setKind(v)} style={{ flex: 1, border: 0, borderRadius: 999, padding: '11px 6px', fontWeight: 700, fontSize: 13, background: kind === v ? TONE.for : 'transparent', color: kind === v ? '#FBEFCB' : INK }}>{l}</button>)}
-          </div>
-          <div style={{ fontSize: 12, opacity: .65, margin: '8px 4px 0' }}>{kind === 'postcard' ? 'Disappears after 24 hours. Saved to your weekly recap.' : 'Stays on your profile and in the feed until you delete it.'}</div>
-          {preview ? <div style={{ position: 'relative', marginTop: 14 }}><img data-share-preview src={preview} alt="" style={{ width: '100%', maxHeight: 300, objectFit: 'cover', borderRadius: 24, display: 'block' }} /><button aria-label="Remove photo" onClick={clearPhoto} style={{ position: 'absolute', top: 10, right: 10, width: 34, height: 34, borderRadius: 999, border: 0, background: 'rgba(0,0,0,.55)', color: '#fff', fontSize: 20 }}>×</button></div>
+          <div style={{ fontSize: 13, opacity: .7, margin: '4px 4px 0' }}>{(TYPES.find(t => t[0] === type) || [0, 0, ''])[2]} Stays on your profile until you delete it.</div>
+          {type === 'mood' && <div data-share-moods style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, marginTop: 14 }}>{MOODS.map(([k, l]) => <button key={k} data-share-mood={k} aria-pressed={mood === k} onClick={() => setMood(k)} className={mood === k ? 'soft-dark' : 'soft-sand'} style={{ border: 0, borderRadius: 22, padding: '12px 6px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13, background: mood === k ? TONE.for : TONE.sand, boxShadow: SH }}><RoamieFace size={52} mood={k} />{l}</button>)}</div>}
+          {showPhoto && (preview ? <div style={{ position: 'relative', marginTop: 14 }}><img data-share-preview src={preview} alt="" style={{ width: '100%', maxHeight: 300, objectFit: 'cover', borderRadius: 24, display: 'block' }} /><button aria-label="Remove photo" onClick={clearPhoto} style={{ position: 'absolute', top: 10, right: 10, width: 34, height: 34, borderRadius: 999, border: 0, background: 'rgba(0,0,0,.55)', color: '#fff', fontSize: 20 }}>×</button></div>
             : <div style={{ display: 'flex', gap: 10, marginTop: 14 }}>
               <button data-share-take onClick={() => camRef.current && camRef.current.click()} className="soft-sand" style={{ flex: 1, border: 0, borderRadius: 24, padding: '22px 10px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 14, background: TONE.sand, color: INK, boxShadow: SH }}><CamIcon size={26} />Take a photo</button>
               <button data-share-addphoto onClick={() => fileRef.current && fileRef.current.click()} className="soft-sand" style={{ flex: 1, border: 0, borderRadius: 24, padding: '22px 10px', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, fontWeight: 700, fontSize: 14, background: TONE.sand, color: INK, boxShadow: SH }}><span style={{ fontSize: 24, lineHeight: '26px' }}>▦</span>Choose a photo</button>
-            </div>}
-          <textarea data-share-text value={text} onChange={e => setText(e.target.value.slice(0, 500))} placeholder={kind === 'postcard' ? 'Add a caption (optional)' : 'Coffee at Pollen, then the gallery…'} rows={4} style={{ width: '100%', boxSizing: 'border-box', marginTop: 14, padding: 14, borderRadius: 20, border: 0, background: '#fff', fontSize: 16, color: INK, display: 'block' }} />
-          <Cap style={{ marginTop: 16 }}>Add to it</Cap>
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>{[['new', '✦ New for me'], ['outside', '☀ Outside']].map(([v, l]) => { const on = tags.includes(v); return <button key={v} data-share-tag={v} aria-pressed={on} onClick={() => setTags(on ? tags.filter(x => x !== v) : [...tags, v])} style={{ border: 0, borderRadius: 999, padding: '10px 14px', fontWeight: 700, fontSize: 13, background: on ? TONE.for : TONE.sand, color: on ? '#FBEFCB' : INK }}>{l}</button>; })}</div>
-          {upcoming.length > 0 && <><Cap style={{ marginTop: 16 }}>Attach a plan</Cap>
+            </div>)}
+          {type !== 'mood' && type !== 'plan' && <textarea data-share-text value={text} onChange={e => setText(e.target.value.slice(0, 500))} placeholder={type === 'good' ? 'Tea in the sun' : type === 'place' ? 'Why you loved it' : type === 'free' ? 'Free until 6, anyone around? (optional)' : 'Say something'} rows={type === 'free' ? 2 : 4} style={{ width: '100%', boxSizing: 'border-box', marginTop: 14, padding: 14, borderRadius: 20, border: 0, background: '#FFFBEE', fontSize: 16, color: INK, display: 'block' }} />}
+          {(type === 'good' || type === 'place') && <Cap style={{ marginTop: 16 }}>Add to it</Cap>}
+          {(type === 'good' || type === 'place') && <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>{[['new', '✦ New for me'], ['outside', '☀ Outside']].map(([v, l]) => { const on = tags.includes(v); return <button key={v} data-share-tag={v} aria-pressed={on} onClick={() => setTags(on ? tags.filter(x => x !== v) : [...tags, v])} style={{ border: 0, borderRadius: 999, padding: '10px 14px', fontWeight: 700, fontSize: 13, background: on ? TONE.for : TONE.sand, color: on ? '#FBEFCB' : INK }}>{l}</button>; })}</div>}
+          {type === 'plan' && upcoming.length === 0 && <div style={{ fontSize: 14, opacity: .75, marginTop: 14 }}>Nothing coming up to share yet. Plan something first.</div>}
+          {type === 'plan' && upcoming.length > 0 && <><Cap style={{ marginTop: 16 }}>Pick a plan to share</Cap>
             <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>{upcoming.map(u => <button key={u.id} data-share-attach={u.id} onClick={() => setAttach(attach && attach.id === u.id ? null : u)} style={{ border: 0, borderRadius: 999, padding: '10px 14px', fontWeight: 700, fontSize: 13, background: attach && attach.id === u.id ? TONE.for : TONE.sand, color: attach && attach.id === u.id ? '#FBEFCB' : INK }}>{u.title}</button>)}</div></>}
           <div style={{ fontSize: 12, opacity: .65, marginTop: 16 }}>Only your friends can see this.</div>
         </div>
         <div style={{ padding: '10px 16px calc(14px + env(safe-area-inset-bottom))', background: '#FBEFCB', borderTop: '1px solid rgba(103,60,51,.1)' }}>
-          <Pill data-share-post onClick={send} tone="clay" style={{ width: '100%', opacity: busy || (!text.trim() && !attach && !photo) ? .55 : 1 }}>{busy ? 'Posting…' : (kind === 'postcard' ? 'Send postcard' : 'Post')}</Pill>
+          <Pill data-share-post onClick={send} tone="clay" style={{ width: '100%', opacity: busy || !canSend ? .55 : 1 }}>{busy ? 'Posting…' : 'Post'}</Pill>
         </div>
       </div>, document.body)}
     </div>
