@@ -7,16 +7,16 @@ import { normJob } from './v9.jsx';
 
 const FP_CSS = `
 .np-skin [data-fp-slot] div[class*="p-4"][class*="bg-white"][class*="border"]{background:transparent!important;border:0!important;box-shadow:none!important;padding:2px 0 6px!important;border-radius:0!important}
-.np-skin [data-fp-slot] span[class*="uppercase"][class*="tracking-widest"]{background:none!important;color:#C8643C!important;padding:0!important;display:block!important;font-size:9.5px!important;letter-spacing:.22em!important;font-weight:700!important}
+.np-skin [data-fp-slot] span[class*="uppercase"][class*="tracking-widest"]{background:none!important;color:#D14C18!important;padding:0!important;display:block!important;font-size:9.5px!important;letter-spacing:.22em!important;font-weight:700!important}
 .np-skin [data-fp-slot] .np-kicker{display:none!important}
-.np-skin [data-fp-slot] h3{font-family:'Fraunces',Georgia,serif;font-style:italic;font-weight:600!important;font-size:15px!important;letter-spacing:0!important;color:#1B2A22}
+.np-skin [data-fp-slot] h3{font-family:'Fraunces',Georgia,serif;font-style:italic;font-weight:600!important;font-size:15px!important;letter-spacing:0!important;color:#673C33}
 .np-skin [data-fp-slot] .flex.items-center.gap-2>svg{display:none!important}
-.np-skin [data-fp-slot] div[class*="bg-[#FAF8F5]"]{background:transparent!important;border:0!important;border-top:1px solid #CFC7B4!important;border-radius:0!important;padding-left:0!important;padding-right:0!important}
-.np-skin [data-fp-slot] input,.np-skin [data-fp-slot] select{border-radius:0!important;background:transparent!important;border:1px solid #1B2A22!important;font-family:'Fraunces',Georgia,serif}
+.np-skin [data-fp-slot] div[class*="bg-[#FAF8F5]"]{background:transparent!important;border:0!important;border-top:1px solid #E3D3A8!important;border-radius:0!important;padding-left:0!important;padding-right:0!important}
+.np-skin [data-fp-slot] input,.np-skin [data-fp-slot] select{border-radius:0!important;background:transparent!important;border:1px solid #673C33!important;font-family:'Fraunces',Georgia,serif}
 .np-skin [data-fp-slot] button{border-radius:0!important}
-.np-skin [data-fp-slot] button[class*="bg-"]{background:#1B2A22!important;color:#F4EFE4!important;border:0!important}
-.np-skin [data-fp-slot] button[class*="border-stone-300"]{background:transparent!important;color:#1B2A22!important;border:1px solid #1B2A22!important}
-.np-skin [data-fp-slot] div[class*="border"][class*="border-stone-200"]{border-color:#CFC7B4!important;background:transparent!important;border-radius:0!important}
+.np-skin [data-fp-slot] button[class*="bg-"]{background:#673C33!important;color:#FBEFCB!important;border:0!important}
+.np-skin [data-fp-slot] button[class*="border-stone-300"]{background:transparent!important;color:#673C33!important;border:1px solid #673C33!important}
+.np-skin [data-fp-slot] div[class*="border"][class*="border-stone-200"]{border-color:#E3D3A8!important;background:transparent!important;border-radius:0!important}
 `;
 const SAND = '#EBE2CC';
 const FRS = { fontFamily: 'Fraunces, Georgia, serif' };

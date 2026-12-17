@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 
 // The planner: one question per screen. Go out (casual / formal / meeting), events (find one, already booked, host),
 // tasks, "try something" and surprise me. All the heavy lifting (venue search, free-time maths, saving) stays in App.
-const INK = '#1B2A22', PAPER = '#F4EFE4', PAPER2 = '#FAF4E0', FOR = '#1F3A2E', CLAY = '#C8643C', RULE = '#CFC7B4', MUT = '#5A675F', SOFT = '#7C857F';
+const INK = '#673C33', PAPER = '#FBEFCB', PAPER2 = '#FAF4E0', FOR = '#673C33', CLAY = '#D14C18', RULE = '#E3D3A8', MUT = '#8A6A60', SOFT = '#A08880';
 const fr = { fontFamily: 'Fraunces, serif' };
 const cap = { fontSize: 10, letterSpacing: '.14em', textTransform: 'uppercase', fontWeight: 700, color: MUT };
 
@@ -170,7 +170,7 @@ export default function PlannerWizard({ c }) {
             const dk = (document.documentElement.getAttribute('data-pact-theme') || '').endsWith('-dark');
             const pick = (id) => { const nx = coming.includes(id) ? coming.filter(x => x !== id) : [...coming, id]; setComing(nx); const w2 = nx.length === 0 ? 'alone' : nx.length === 1 ? 'friend' : 'group'; setWho(w2); applyOuting(kind, w2, meet); };
             const Person = ({ id, name, src, on, locked }) => <button key={id} data-coming={id} aria-pressed={on} onClick={locked ? undefined : () => pick(id)} style={{ background: 'none', border: 0, padding: 0, width: 66, textAlign: 'center', color: 'inherit', opacity: on ? 1 : .75 }}>
-              <span style={{ display: 'inline-block', borderRadius: 999, padding: 3, outline: on ? '3px solid #C8643C' : '3px solid transparent', outlineOffset: 1 }}><A src={src} name={name} size={54} /></span>
+              <span style={{ display: 'inline-block', borderRadius: 999, padding: 3, outline: on ? '3px solid #D14C18' : '3px solid transparent', outlineOffset: 1 }}><A src={src} name={name} size={54} /></span>
               <span style={{ display: 'block', fontSize: 12, fontWeight: on ? 700 : 500, marginTop: 4, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{name}</span></button>;
             return <><Lbl>Who's coming?</Lbl>
               <div data-whos-coming style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 10 }}>
@@ -254,8 +254,8 @@ export default function PlannerWizard({ c }) {
   } else if (step === 'when' && typeof document !== 'undefined' && document.documentElement.getAttribute('data-pact-look') === 'soft') {
     const e2 = c.fromMins(c.toMins(ec.startTime) + dur);
     const dark = (document.documentElement.getAttribute('data-pact-theme') || '').endsWith('-dark');
-    const tile = (primary) => ({ display: 'block', width: '100%', textAlign: 'left', marginTop: 12, padding: '18px 18px', border: 0, borderRadius: 24, color: primary ? '#F4EFE4' : (dark ? '#F4EFE4' : INK), background: primary ? 'linear-gradient(160deg,#315A45,#1A3227)' : (dark ? 'rgba(255,255,255,.08)' : 'linear-gradient(160deg,#F2E9D5,#DACDB0)'), boxShadow: '0 10px 24px rgba(20,38,30,.18), inset 0 1px 0 rgba(255,255,255,.25)' });
-    const sheet = { position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 100000, maxHeight: '82vh', overflowY: 'auto', padding: '20px 18px 28px', borderRadius: '28px 28px 0 0', background: dark ? '#14261E' : '#F4EFE4', color: dark ? '#F4EFE4' : INK, boxShadow: '0 -20px 50px rgba(0,0,0,.35)' };
+    const tile = (primary) => ({ display: 'block', width: '100%', textAlign: 'left', marginTop: 12, padding: '18px 18px', border: 0, borderRadius: 24, color: primary ? '#FBEFCB' : (dark ? '#FBEFCB' : INK), background: primary ? 'linear-gradient(160deg,#315A45,#1A3227)' : (dark ? 'rgba(255,255,255,.08)' : 'linear-gradient(160deg,#F2E9D5,#DACDB0)'), boxShadow: '0 10px 24px rgba(20,38,30,.18), inset 0 1px 0 rgba(255,255,255,.25)' });
+    const sheet = { position: 'fixed', left: 0, right: 0, bottom: 0, zIndex: 100000, maxHeight: '82vh', overflowY: 'auto', padding: '20px 18px 28px', borderRadius: '28px 28px 0 0', background: dark ? '#14261E' : '#FBEFCB', color: dark ? '#FBEFCB' : INK, boxShadow: '0 -20px 50px rgba(0,0,0,.35)' };
     body = <>
       <Q t="When?" sub={ec.startTime ? 'Plan alone or with friends. Pick a time either way.' : ''} />
       <button data-when-own-btn onClick={() => setWhenPop('own')} style={tile(false)}>

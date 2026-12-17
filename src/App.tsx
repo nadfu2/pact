@@ -7,7 +7,7 @@ import FrontPage, { JobFace } from './v10.jsx';
 import PushCheck from './push.jsx';
 import PlannerWizard from './planner.jsx';
 import { LOOK_KEY, readStoredLook, applyLook } from './look.js';
-import { SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera, Title } from './soft.jsx';
+import { Spark, SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera, Title } from './soft.jsx';
 import { InboxSheet, ShareSheet, ShareCard, TimeRequestPopup, ReplyBubble, SwipeRow, ArchiveSheet, packShare, packReply, parseShare, previewOf, shrinkPhoto } from './inbox.jsx';
 import { SITUATIONS, SIT_HINTS, presetPatch, hasSit, comfortOf, ZOOM, LifePanel, EnergyCard, CalmHome, JobHunt, TermPanel, RotaPanel, rotaEvents, CarePanel, BudgetCard, CirclePanel, priceNum, budgetLeft, budgetPass, dstr as gDstr } from './groups.jsx';
 import {
@@ -6401,7 +6401,7 @@ function AppInner({ onReset }) {
               <User size={16} />
             </button>
           </div>
-          <h1 data-masthead className="np-title select-none">{lookNow === 'soft' ? <>The <span style={{ position: 'relative', display: 'inline-block' }}>P<svg aria-hidden="true" viewBox="30 0 60 36" width="21" height="13" style={{ position: 'absolute', left: -3, top: -10, overflow: 'visible', pointerEvents: 'none' }}><g transform="rotate(-7 60 22)"><path d="M33 27 L39 9 Q60 3 81 9 L87 27 Q60 33 33 27Z" fill="#441910" /><path d="M34.5 22 Q60 28 85.5 22 L87 27 Q60 33 33 27Z" fill="#FFF7D6" /><ellipse cx="60" cy="8.5" rx="14" ry="2.6" fill="#5E2A1E" /><circle cx="60" cy="8" r="2.4" fill="#FFF7D6" /></g></svg></span>act<span style={{ color: '#D14C18' }}>.</span></> : 'The Pact'}</h1>
+          <h1 data-masthead className="np-title select-none">{lookNow === 'soft' ? <>The <span style={{ position: 'relative', display: 'inline-block' }}>P<svg aria-hidden="true" viewBox="30 0 60 36" width="21" height="13" style={{ position: 'absolute', left: -3, top: -10, overflow: 'visible', pointerEvents: 'none' }}><g transform="rotate(-7 60 22)"><path d="M33 27 L39 9 Q60 3 81 9 L87 27 Q60 33 33 27Z" fill="#441910" /><path d="M34.5 22 Q60 28 85.5 22 L87 27 Q60 33 33 27Z" fill="#FFF7D6" /><ellipse cx="60" cy="8.5" rx="14" ry="2.6" fill="#5E2A1E" /><circle cx="60" cy="8" r="2.4" fill="#FFF7D6" /></g></svg></span>act<span style={{ color: '#D14C18' }}>.</span><Spark x={118} y={-6} d={13} c='#B2AB2B' /><Spark x={134} y={10} d={8} c='#F4D68C' /></> : 'The Pact'}</h1>
           <div className="flex items-center gap-1.5 w-[84px] justify-end">
             <button data-bell onClick={() => { setBellOpen(o => !o); setNotifs(prev => prev.map(n => ({ ...n, read: true }))); }} className="relative w-9 h-9 border border-slate-900 text-slate-900 flex items-center justify-center" style={{ borderRadius: 0 }} title="Notifications" aria-label="Notifications">
               <Bell size={16} />

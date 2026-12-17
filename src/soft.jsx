@@ -11,8 +11,12 @@ export const TONE = {
 const SH = '0 12px 26px rgba(103,60,51,.22), inset 0 1px 0 rgba(255,255,255,.22)';
 const INK = '#673C33';
 
+export const Spark = ({ x, y, d = 14, c = '#B2AB2B', o = 1, style }) => (
+  <svg className="pact-twk" aria-hidden="true" width={d} height={d} viewBox="0 0 24 24" style={{ position: 'absolute', left: x, top: y, opacity: o, animationDelay: `${((x * 7 + y * 3) % 20) / 10}s`, pointerEvents: 'none', ...style }}><path d="M12 0 L14.6 9.4 L24 12 L14.6 14.6 L12 24 L9.4 14.6 L0 12 L9.4 9.4Z" fill={c} /></svg>
+);
+export const Drop = ({ style }) => <svg className="pact-wob" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" style={{ position: 'absolute', right: 14, top: 14, ...style }}><path d="M12 3C12 3 5 11 5 15a7 7 0 0 0 14 0C19 11 12 3 12 3z" /></svg>;
 export const Title = ({ children }) => (
-  <h2 className="soft-title" style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 58, lineHeight: .95, letterSpacing: '-.045em', margin: '4px 0 14px' }}>{children}<span style={{ color: '#D14C18' }}>.</span></h2>
+  <h2 className="soft-title" style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 58, lineHeight: .95, letterSpacing: '-.045em', margin: '4px 0 14px' }}><span style={{ position: 'relative', display: 'inline-block', paddingRight: 34 }}>{children}<span style={{ color: '#D14C18' }}>.</span><Spark x='calc(100% - 26px)' y={2} d={18} c='#B2AB2B' /><Spark x='calc(100% - 8px)' y={26} d={10} c='#F4D68C' /></span></h2>
 );
 export const Tile = ({ tone = 'sand', onClick, style, children, ...p }) => {
   const dark = tone !== 'sand';
@@ -176,13 +180,15 @@ export function SoftHome({ c }) {
         <span className="soft-sand" style={{ flex: 1, borderRadius: '20px 20px 20px 6px', padding: '11px 14px', fontSize: 14, lineHeight: 1.35, background: TONE.sand, boxShadow: SH }}>{say}</span>
       </button>
       <div style={{ display: 'grid', gridTemplateColumns: '1.25fr 1fr', gridTemplateRows: 'auto auto', gap: 10 }}>
-        <Tile tone="for" data-soft-hero onClick={nextT ? () => onOpenTask(nextT) : onPlan} style={{ gridRow: '1 / 3', minHeight: 230 }}>
+        <Tile tone="for" data-soft-hero onClick={nextT ? () => onOpenTask(nextT) : onPlan} style={{ gridRow: '1 / 3', minHeight: 230, position: 'relative', overflow: 'hidden' }}>
+          <Spark x={104} y={22} d={14} c='#FBEFCB' o={.9} /><Spark x={126} y={52} d={8} c='#F4D68C' /><Spark x={22} y={20} d={9} c='#FBEFCB' o={.7} />
           <Cap>{liveT ? <span><span className="pact-live-dot" style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 999, background: '#FBEFCB', marginRight: 6 }} />Now</span> : (nextT ? `Next up · ${nextT.startTime}` : 'Today')}</Cap>
           <Big size={(liveT || nextT) && String((liveT || nextT).title).length > 12 ? 28 : 34} style={{ marginTop: 8 }}>{liveT ? liveT.title : nextT ? nextT.title : (todays.length ? 'All done' : 'A clear day')}</Big>
           <div style={{ fontSize: 13, opacity: .85, marginTop: 8 }}>{liveT ? leftTxt : nextT ? `Get ready at ${readyAt}` : (todays.length ? `${doneN} done` : 'Tap to plan something')}</div>
           {liveT && <div style={{ height: 6, borderRadius: 3, background: 'rgba(251,239,203,.3)', marginTop: 12, overflow: 'hidden' }}><div style={{ height: '100%', width: `${Math.max(4, Math.min(100, Math.round(((nowM - tm(liveT.startTime)) / Math.max(1, endOf(liveT) - tm(liveT.startTime))) * 100)))}%`, borderRadius: 3, background: '#FBEFCB', transition: 'width .6s' }} /></div>}
         </Tile>
-        <Tile tone="clay" data-soft-water onClick={addWater} style={{ minHeight: 110 }}>
+        <Tile tone="clay" data-soft-water onClick={addWater} style={{ minHeight: 110, position: 'relative' }}>
+          <Drop />
           <Cap>Water</Cap><Big size={34} style={{ marginTop: 6 }}>{cnt}/8</Big><div style={{ fontSize: 12, opacity: .9, marginTop: 4 }}>tap to add a glass</div>
         </Tile>
         <Tile tone="sand" data-soft-mood onClick={onMood} style={{ minHeight: 110 }}>
