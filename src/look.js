@@ -135,6 +135,12 @@ ${S} [data-inbox-row]:first-of-type{background:linear-gradient(160deg,#315A45,#1
 ${S} [data-inbox-row]:first-of-type *{color:#F4EFE4!important}
 ${S} [data-chat] input,${S} [data-chat] textarea{border-radius:999px!important}
 ${S} .soft-sand .soft-light,${S} .soft-sand .soft-light *{color:#F4EFE4!important}
+${S} [data-fine-toggle]{padding:14px 20px!important;border:0!important;border-radius:22px!important;background:linear-gradient(160deg,#F2E9D5,#DACDB0)!important;box-shadow:0 6px 14px rgba(20,38,30,.12),inset 0 1px 0 rgba(255,255,255,.5)!important;color:#1B2A22!important}
+${S} [data-fine-toggle] *{color:#1B2A22!important}
+${S} .lg-bg,${S} .lg-rules,${S} .lg-blob,${S} [class*="lg-ringline"],${S} [class*="lg-compass"]{display:none!important}
+${LIGHT} .pact-root{background:radial-gradient(120% 55% at 100% 0%,rgba(221,126,84,.16),transparent 62%),radial-gradient(110% 50% at 0% 100%,rgba(49,90,69,.13),transparent 62%),#F4EFE4!important}
+html[data-pact-look="soft"][data-pact-theme$="-dark"] .pact-root{background:radial-gradient(120% 55% at 100% 0%,rgba(221,126,84,.14),transparent 60%),radial-gradient(110% 50% at 0% 100%,rgba(49,90,69,.28),transparent 62%),#12241B!important}
+${S}:has([data-soft-wrapped]) [data-roamie-fab],${S}:has([data-soft-profile]) [data-roamie-fab]{display:none!important}
 /* sections: soften the newspaper rules */
 ${S} .np-rule,${S} .pact-root hr{display:none!important}
 ${S} .pact-root [class*="border-t-4"],${S} .pact-root [class*="border-b-4"]{border-width:0!important}

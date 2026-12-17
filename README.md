@@ -388,6 +388,9 @@ Tests: `test/v9.mjs` (52 checks). `test/v8.mjs` now expects the Energy button on
 - Medicine ticks and meal ticks now reset automatically at midnight (water, pages, energy, care and mood were already per-day).
 - "Today at a glance" flag follows the updated green accent in dark mode.
 
+## v10.49: Week (Wrapped), Growth out of the Soft nav, softer background
+- Soft look: Development/Growth is removed from the nav (its data is untouched). Friends has a new Week tab: swipeable cards for plans done, new things tried, time outside, busiest day, and next-week suggestions with Plan it, plus Share my week to the feed. Computed from your plans. Nav labels: Today, Plan, Ideas, Friends. Ruled lines and blobs removed; soft gradient background. Fine-tune toggle padding fixed.
+
 ## v10.48: period circles on Home (Soft look)
 - Four circles at the top of Home (Today, Week, Month, Year) showing how many plans you have in each; tap one for the count and how many are done.
 

@@ -233,8 +233,8 @@ export function SoftGrowth({ rows, domain, onDomain, onOpen, invites, onAccept, 
 // ---------- Friends ----------
 export function SoftSubNav({ tabs, value, onPick }) {
   return (
-    <div data-social-subnav style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(27,42,34,.09)', gap: 2 }}>
-      {tabs.map(t => <button key={t.id} data-social-sub={t.id} aria-pressed={value === t.id} onClick={() => onPick(t.id)} style={{ flex: 1, border: 0, borderRadius: 999, padding: '11px 4px', fontWeight: 700, fontSize: 13, background: value === t.id ? TONE.for : 'transparent', color: value === t.id ? '#F4EFE4' : 'inherit', boxShadow: value === t.id ? '0 6px 14px rgba(20,38,30,.25), inset 0 1px 0 rgba(255,255,255,.2)' : 'none', whiteSpace: 'nowrap' }}>{t.label}{t.badge ? <span style={{ marginLeft: 6, padding: '1px 7px', borderRadius: 99, background: '#C8643C', color: '#fff', fontSize: 11 }}>{t.badge}</span> : null}</button>)}
+    <div data-social-subnav className="no-scrollbar" style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(27,42,34,.09)', gap: 2, overflowX: 'auto' }}>
+      {tabs.map(t => <button key={t.id} data-social-sub={t.id} aria-pressed={value === t.id} onClick={() => onPick(t.id)} style={{ flex: '1 0 auto', border: 0, borderRadius: 999, padding: '11px 14px', fontWeight: 700, fontSize: 13, background: value === t.id ? TONE.for : 'transparent', color: value === t.id ? '#F4EFE4' : 'inherit', boxShadow: value === t.id ? '0 6px 14px rgba(20,38,30,.25), inset 0 1px 0 rgba(255,255,255,.2)' : 'none', whiteSpace: 'nowrap' }}>{t.label}{t.badge ? <span style={{ marginLeft: 6, padding: '1px 7px', borderRadius: 99, background: '#C8643C', color: '#fff', fontSize: 11 }}>{t.badge}</span> : null}</button>)}
     </div>
   );
 }
@@ -341,6 +341,62 @@ export function SoftProfileCard({ cloud, Avatar, name, handle, bio, avatar, user
         {p.body && <div style={{ fontSize: 16, marginTop: 6, lineHeight: 1.3 }}>{p.body}</div>}
         {p.plan_title && <div style={{ marginTop: 8, borderRadius: 16, padding: '8px 12px', background: 'rgba(255,255,255,.2)' }}><Cap>Plan</Cap><Big size={18} style={{ marginTop: 3 }}>{p.plan_title}</Big>{p.plan_when && <div style={{ fontSize: 12, opacity: .85, marginTop: 2 }}>{p.plan_when}</div>}</div>}
       </div>)}
+    </div>
+  );
+}
+
+// ---------- Wrapped: your week, every week ----------
+const OUTSIDE = /walk|park|hike|hiking|run\b|running|cycle|cycling|ride|garden|outdoor|picnic|beach|trail|climb|bould|swim|market|stroll|lake|canal|forest|football|padel/i;
+const isoD = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const mins = (t) => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m ? Number(m[1]) * 60 + Number(m[2]) : 0; };
+const norm = (t) => String(t.title || '').toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\b(with|at|the|a|my)\b/g, '').replace(/\s+/g, ' ').trim();
+export function weekStats(tasks, offsetWeeks = 0) {
+  const now = new Date(); const dow = (now.getDay() + 6) % 7;
+  const ws = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow + offsetWeeks * 7); const we = new Date(ws); we.setDate(ws.getDate() + 6);
+  const a = isoD(ws), b = isoD(we);
+  const wk = tasks.filter(t => t.date >= a && t.date <= b);
+  const dur = (t) => Number(t.duration) || Math.max(0, mins(t.endTime) - mins(t.startTime)) || 60;
+  const done = wk.filter(t => t.status === 'done');
+  const before = new Set(tasks.filter(t => t.date < a).map(norm));
+  const seen = new Set(); const fresh = [];
+  wk.forEach(t => { const n = norm(t); if (n && !before.has(n) && !seen.has(n)) { seen.add(n); fresh.push(t); } });
+  const outside = wk.filter(t => OUTSIDE.test(`${t.title} ${t.location || ''}`));
+  const outMin = outside.reduce((x, t) => x + dur(t), 0);
+  const social = wk.filter(t => t.type === 'social' || /friend|coffee|dinner|lunch|drinks|party|catch/i.test(String(t.title)));
+  const byDay = {}; wk.forEach(t => { byDay[t.date] = (byDay[t.date] || 0) + dur(t); });
+  const busiest = Object.entries(byDay).sort((x, y) => y[1] - x[1])[0];
+  const totalMin = wk.reduce((x, t) => x + dur(t), 0);
+  return { a, b, wk, done, fresh, outside, outMin, social, busiest, totalMin };
+}
+const hrs = (m) => (m / 60).toFixed(m % 60 === 0 ? 0 : 1);
+const dayName = (iso) => new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'long' });
+
+export function SoftWrapped({ tasks, onPlan, onShare, shared }) {
+  const [off, setOff] = React.useState(0);
+  const st = React.useMemo(() => weekStats(tasks, off), [tasks, off]);
+  const nextTips = [];
+  if (st.outMin < 120) nextTips.push({ t: 'Get outside', d: `Only ${hrs(st.outMin)}h outdoors. Book a walk or a park coffee.`, q: 'Walk in the park' });
+  if (st.fresh.length < 2) nextTips.push({ t: 'Try something new', d: `${st.fresh.length} new ${st.fresh.length === 1 ? 'thing' : 'things'} this week. Pick one place you have never been.`, q: 'Somewhere new' });
+  if (st.social.length < 2) nextTips.push({ t: 'See a friend', d: `${st.social.length} social ${st.social.length === 1 ? 'plan' : 'plans'}. Invite someone for a coffee.`, q: 'Coffee with a friend' });
+  if (st.busiest && st.busiest[1] > 8 * 60) nextTips.push({ t: `Lighten ${dayName(st.busiest[0])}`, d: `${hrs(st.busiest[1])}h planned in one day. Move something earlier in the week.`, q: '' });
+  if (nextTips.length === 0) nextTips.push({ t: 'Keep it going', d: 'A balanced week. Repeat what worked and add one new thing.', q: 'Something new' });
+  const card = (tone, children, key) => <div key={key} className={tone === 'sand' ? 'soft-sand' : 'soft-dark'} style={{ flex: '0 0 84%', scrollSnapAlign: 'center', minHeight: 400, borderRadius: 36, padding: 24, background: TONE[tone], color: tone === 'sand' ? INK : '#F4EFE4', boxShadow: SH, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>{children}</div>;
+  const label = off === 0 ? 'This week' : 'Last week';
+  const range = `${new Date(st.a + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })} – ${new Date(st.b + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
+  return (
+    <div data-soft-wrapped style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 90 }}>
+      <div style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(27,42,34,.09)' }}>
+        {[[0, 'This week'], [-1, 'Last week']].map(([v, l]) => <button key={v} data-wrapped-week={v} aria-pressed={off === v} onClick={() => setOff(v)} style={{ flex: 1, border: 0, borderRadius: 999, padding: '10px 0', fontWeight: 700, fontSize: 14, background: off === v ? TONE.for : 'transparent', color: off === v ? '#F4EFE4' : 'inherit' }}>{l}</button>)}
+      </div>
+      <div data-wrapped-cards className="no-scrollbar" style={{ display: 'flex', gap: 14, overflowX: 'auto', scrollSnapType: 'x mandatory', padding: '4px 0 10px' }}>
+        {card('for', <><div><Cap style={{ color: '#E9C9A8' }}>{range}</Cap><Big size={56} style={{ marginTop: 10 }}>Your week.</Big></div><div style={{ fontSize: 15, opacity: .85 }}>{st.wk.length === 0 ? 'Nothing planned yet. Plan something and come back.' : `${st.wk.length} ${st.wk.length === 1 ? 'plan' : 'plans'}, ${hrs(st.totalMin)} hours. Swipe for your highlights →`}</div></>, 'a')}
+        {card('clay', <><Cap>Plans done</Cap><div><Big size={110}>{st.done.length}</Big><div style={{ fontSize: 15, opacity: .9, marginTop: 6 }}>of {st.wk.length} planned {off === 0 ? 'so far' : ''}</div></div><div style={{ fontSize: 13, opacity: .85 }}>{st.wk.length ? Math.round(st.done.length / st.wk.length * 100) + '% completed' : ''}</div></>, 'b')}
+        {card('sand', <><Cap>New things tried</Cap><div><Big size={110}>{st.fresh.length}</Big><div style={{ fontSize: 15, opacity: .85, marginTop: 8, lineHeight: 1.4 }}>{st.fresh.length ? st.fresh.slice(0, 4).map(t => t.title).join(' · ') : 'Nothing new yet'}</div></div><div style={{ fontSize: 13, opacity: .7 }}>Plans you had not made before this week</div></>, 'c')}
+        {card('moss', <><Cap>Time outside</Cap><div><Big size={110}>{hrs(st.outMin)}<span style={{ fontSize: 36 }}>h</span></Big><div style={{ fontSize: 15, opacity: .9, marginTop: 6 }}>{st.outside.length} outdoor {st.outside.length === 1 ? 'plan' : 'plans'}</div></div><div style={{ fontSize: 13, opacity: .85 }}>Walks, parks, runs, markets</div></>, 'd')}
+        {card('for', <><Cap style={{ color: '#E9C9A8' }}>Busiest day</Cap><div><Big size={st.busiest ? 52 : 40}>{st.busiest ? dayName(st.busiest[0]) : 'None yet'}</Big>{st.busiest && <div style={{ fontSize: 15, opacity: .85, marginTop: 8 }}>{hrs(st.busiest[1])} hours planned</div>}</div><div style={{ fontSize: 13, opacity: .85 }}>{st.social.length} {st.social.length === 1 ? 'plan' : 'plans'} with people</div></>, 'e')}
+        {card('sand', <><Cap>Next week</Cap><div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 10 }}>{nextTips.slice(0, 3).map((t, i) => <div key={i} data-wrapped-tip style={{ borderRadius: 22, padding: '12px 14px', background: 'rgba(27,42,34,.08)' }}><Big size={18}>{t.t}</Big><div style={{ fontSize: 13, opacity: .8, marginTop: 4 }}>{t.d}</div>{t.q && <button data-wrapped-plan className="soft-light" onClick={() => onPlan(t.q)} style={{ marginTop: 8, border: 0, borderRadius: 999, padding: '7px 14px', fontWeight: 700, fontSize: 12, background: TONE.for, color: '#F4EFE4' }}>Plan it</button>}</div>)}</div><div style={{ fontSize: 12, opacity: .6, marginTop: 10 }}>Based on this week’s plans</div></>, 'f')}
+      </div>
+      <Pill data-wrapped-share onClick={() => onShare({ body: `${label}: ${st.done.length}/${st.wk.length} plans done, ${st.fresh.length} new ${st.fresh.length === 1 ? 'thing' : 'things'}, ${hrs(st.outMin)}h outside.` })} tone="clay">{shared ? 'Shared ✓' : 'Share my week to the feed'}</Pill>
     </div>
   );
 }
