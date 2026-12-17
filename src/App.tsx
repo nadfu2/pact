@@ -7,7 +7,7 @@ import FrontPage, { JobFace } from './v10.jsx';
 import PushCheck from './push.jsx';
 import PlannerWizard from './planner.jsx';
 import { LOOK_KEY, readStoredLook, applyLook } from './look.js';
-import { IdeaFriends, SoftRecaps, Spark, SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera, Title } from './soft.jsx';
+import { SoftSettingsHub, SoftAppearance, IdeaFriends, SoftRecaps, Spark, SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera, Title } from './soft.jsx';
 import { InboxSheet, ShareSheet, ShareCard, TimeRequestPopup, ReplyBubble, SwipeRow, ArchiveSheet, packShare, packReply, parseShare, previewOf, shrinkPhoto } from './inbox.jsx';
 import { SITUATIONS, SIT_HINTS, presetPatch, hasSit, comfortOf, ZOOM, LifePanel, EnergyCard, CalmHome, JobHunt, TermPanel, RotaPanel, rotaEvents, CarePanel, BudgetCard, CirclePanel, priceNum, budgetLeft, budgetPass, dstr as gDstr } from './groups.jsx';
 import {
@@ -57,7 +57,7 @@ import {
   StickyNote,
   CalendarDays,
   ArrowUp,
-  MessageCircle, Heart, Landmark, Trees, Dumbbell, ShoppingBag, Coffee, Pizza, Beer, Mountain, Film, Music, Palette, BookOpen, Plane
+  MessageCircle, Heart, Landmark, Settings as GearIcon, Trees, Dumbbell, ShoppingBag, Coffee, Pizza, Beer, Mountain, Film, Music, Palette, BookOpen, Plane
 } from 'lucide-react';
 
 
@@ -6395,13 +6395,14 @@ function AppInner({ onReset }) {
           <div className="flex items-center gap-1.5 w-[84px]">
             <button
               onClick={() => { setActiveTab('profile'); setProfileScreen(null); }}
-              className={`w-9 h-9 border flex items-center justify-center transition-colors ${activeTab === 'profile' ? 'bg-slate-900 text-[#FBEFCB] border-slate-900' : 'bg-transparent border-slate-900 text-slate-900'}`}
+              className={`w-9 h-9 border flex items-center justify-center transition-colors ${activeTab === 'profile' && !(lookNow === 'soft' && profileScreen !== null) ? 'bg-slate-900 text-[#FBEFCB] border-slate-900' : 'bg-transparent border-slate-900 text-slate-900'}`}
               style={{ borderRadius: 0 }}
               title="Profile, Friends & Data"
               aria-label="Profile, friends and data"
             >
               <User size={16} />
             </button>
+            {lookNow === 'soft' && <button data-header-settings onClick={() => { setActiveTab('profile'); setProfileScreen('settings'); }} title="Settings" aria-label="Settings" aria-pressed={activeTab === 'profile' && profileScreen !== null} className={`w-9 h-9 border flex items-center justify-center transition-colors ${activeTab === 'profile' && profileScreen !== null ? 'bg-slate-900 text-[#FBEFCB] border-slate-900' : 'bg-transparent border-slate-900 text-slate-900'}`} style={{ borderRadius: 0 }}><GearIcon size={16} /></button>}
           </div>
           <h1 data-masthead className="np-title select-none">{lookNow === 'soft' ? <>The <span style={{ position: 'relative', display: 'inline-block' }}>P<svg aria-hidden="true" viewBox="30 0 60 36" width="21" height="13" style={{ position: 'absolute', left: -3, top: -10, overflow: 'visible', pointerEvents: 'none' }}><g transform="rotate(-7 60 22)"><path d="M33 27 L39 9 Q60 3 81 9 L87 27 Q60 33 33 27Z" fill="#441910" /><path d="M34.5 22 Q60 28 85.5 22 L87 27 Q60 33 33 27Z" fill="#FFF7D6" /><ellipse cx="60" cy="8.5" rx="14" ry="2.6" fill="#5E2A1E" /><circle cx="60" cy="8" r="2.4" fill="#FFF7D6" /></g></svg></span>act<span style={{ color: '#D14C18' }}>.</span><Spark x={118} y={-6} d={13} c='#B2AB2B' /><Spark x={134} y={10} d={8} c='#F4D68C' /></> : 'The Pact'}</h1>
           <div className="flex items-center gap-1.5 w-[84px] justify-end">
@@ -8987,11 +8988,11 @@ function AppInner({ onReset }) {
         {activeTab === 'profile' && (
           <div className="np-skin space-y-4 animate-in fade-in duration-300">
 
-            {profileScreen !== null && (
+            {profileScreen !== null && !(lookNow === 'soft' && profileScreen === 'settings') && (
               <div data-profile-screen={profileScreen}>
-                <button data-profile-back onClick={() => setProfileScreen(null)} className="flex items-center gap-1 text-[13px] font-semibold"><span className="text-xl leading-none -translate-y-px">&lsaquo;</span>Profile</button>
+                <button data-profile-back onClick={() => setProfileScreen(lookNow === 'soft' ? 'settings' : null)} className="flex items-center gap-1 text-[13px] font-semibold"><span className="text-xl leading-none -translate-y-px">&lsaquo;</span>{lookNow === 'soft' ? 'Settings' : 'Profile'}</button>
                 <div className="border-t-[3px] border-double border-slate-900 mt-2.5" />
-                <h2 className="font-editorial !font-semibold text-[30px] leading-[1.02] mt-3" style={{ letterSpacing: '-0.02em' }}>{({ home: 'Home and look', reminders: 'Reminders', calendar: 'Calendar and hours', place: 'Location and places', you: 'About you', friends: 'What friends can see', health: 'Health records', privacy: 'Privacy and data', advanced: 'Assistant and advanced' })[profileScreen]}</h2>
+                <h2 className="font-editorial !font-semibold text-[30px] leading-[1.02] mt-3" style={{ letterSpacing: '-0.02em' }}>{({ home: lookNow === 'soft' ? 'Appearance' : 'Home and look', reminders: 'Reminders', calendar: 'Calendar and hours', place: 'Location and places', you: 'About you', friends: 'What friends can see', health: 'Health records', privacy: 'Privacy and data', advanced: 'Assistant and advanced' })[profileScreen]}</h2>
               </div>
             )}
             {profileScreen === 'you' && <LifePanel profile={userProfile} patch={patchProfile} />}
@@ -9053,7 +9054,23 @@ function AppInner({ onReset }) {
                 )}
                 </>
                 )}
-                {profileScreen === null && (
+                {profileScreen === 'settings' && lookNow === 'soft' && (
+                  <SoftSettingsHub onOpen={setProfileScreen} onSignOut={handleSignOut} signOutLabel={authUser && authUser.guest ? 'Create a real account' : 'Sign out'} groups={[
+                    { title: 'Make it yours', rows: [
+                      ['home', 'Appearance', 'Light or dark, text size, widgets'],
+                      ['reminders', 'Reminders', reminderCfg.enabled ? reminderCfg.leadMins + ' min before plans' : 'Off']] },
+                    { title: 'Your day', rows: [
+                      ['calendar', 'Calendar and hours', 'Sync, work and study times'],
+                      ['place', 'Location', [getLoc(userProfile).city, userProfile.location && userProfile.location.postcode].filter(Boolean).join(' · ') + (userProfile.autoLocation ? ' · auto' : '')],
+                      ['you', 'About you', 'Account, situation, getting-ready times']] },
+                    { title: 'Friends and privacy', rows: [
+                      ['friends', 'What friends can see', shareCfg.acts === 'off' ? 'Private' : shareCfg.acts === 'busy' ? 'Busy only' : 'With titles'],
+                      ['health', 'Health records', userProfile.healthConsent ? 'You agreed' : 'Mood and nutrition, export'],
+                      ['privacy', 'Privacy and data', 'How it works, your rights'],
+                      ['advanced', 'Assistant and advanced', '']] }
+                  ]} />
+                )}
+                {profileScreen === null && lookNow !== 'soft' && (
                   <div data-profile-hub>
                     <div className="border-t-[3px] border-slate-900 pt-1.5 np-sc">The app</div>
                     {[
@@ -9086,7 +9103,7 @@ function AppInner({ onReset }) {
                   </div>
                 )}
                 {/* Install */}
-                {profileScreen === 'home' && (
+                {profileScreen === 'home' && lookNow !== 'soft' && (
                   <button data-profile-widgets onClick={() => { setActiveTab('home'); setProfileScreen(null); setWidgetPanelOpen(true); }} className="w-full flex items-center gap-2 py-3 border-b border-stone-300 text-left">
                     <span className="flex-1"><span className="block font-editorial !font-semibold text-[17px] leading-tight">Widgets</span><span className="block text-[11.5px] text-stone-500 mt-0.5">Add, remove and reorder what shows on Home</span></span>
                     <span className="text-stone-400 text-xl leading-none">&rsaquo;</span>
@@ -9131,7 +9148,10 @@ function AppInner({ onReset }) {
                 )}
 
                 {/* Appearance */}
-                {profileScreen === 'home' && (
+                {profileScreen === 'home' && lookNow === 'soft' && (
+                  <SoftAppearance mode={themeNow.mode} onMode={(id) => setTheme({ mode: id })} scale={textScale} onScale={setTextScale} look={lookNow} onLook={setLook} onWidgets={() => { setActiveTab('home'); setProfileScreen(null); setWidgetPanelOpen(true); }} />
+                )}
+                {profileScreen === 'home' && lookNow !== 'soft' && (
                 <>
                 <div data-theme-card className="p-4 bg-white border border-stone-200 space-y-3">
                   <span className="text-[10px] uppercase tracking-widest text-purple-800 font-medium">Appearance</span>
@@ -9189,7 +9209,7 @@ function AppInner({ onReset }) {
                 </>
                 )}
 
-                {profileScreen === 'home' && (
+                {profileScreen === 'home' && lookNow !== 'soft' && (
                 <>
                 <div data-voice-help className="p-4 bg-white border border-stone-200 space-y-2">
                   <span className="text-[10px] uppercase tracking-widest text-purple-800 font-medium">One-tap voice button on your home screen</span>
@@ -9326,7 +9346,7 @@ function AppInner({ onReset }) {
                 </>
                 )}
 
-                {profileScreen === 'home' && (
+                {profileScreen === 'home' && lookNow !== 'soft' && (
                 <>
                 <div data-text-size className="p-4 bg-white border border-stone-200 space-y-2">
                   <div><span className="text-[10px] uppercase tracking-widest text-purple-800 font-medium">Text size</span><p className="text-[11px] text-stone-600 mt-0.5">Make everything bigger and easier to read. Saved on this device.</p></div>
