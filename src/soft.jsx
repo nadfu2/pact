@@ -148,12 +148,19 @@ export function SoftHome({ c }) {
   const [pick, setPick] = React.useState(false);
   const [own, setOwn] = React.useState('');
   const pace = readPace();
-  const nowM = new Date().getHours() * 60 + new Date().getMinutes();
+  const [tick, setTick] = React.useState(0);
+  React.useEffect(() => { const id = setInterval(() => setTick(x => x + 1), 30000); return () => clearInterval(id); }, []);
+  const nowD = new Date(); void tick;
+  const nowM = nowD.getHours() * 60 + nowD.getMinutes();
   const tm = (t) => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '')); return m ? (+m[1]) * 60 + (+m[2]) : -1; };
+  const endOf = (t) => { const s = tm(t.startTime); let e = tm(t.endTime); if (!(e > s)) e = s + (Number(t.duration) || 60); return e; };
+  const liveT = todays.find(t => t.status !== 'done' && tm(t.startTime) >= 0 && tm(t.startTime) <= nowM && nowM < endOf(t));
+  const left = liveT ? endOf(liveT) - nowM : 0;
+  const leftTxt = left >= 60 ? `${Math.floor(left / 60)}h ${left % 60 ? (left % 60) + 'm' : ''} left`.replace('  ', ' ') : `${left} min left`;
   const addMarble = (text) => { const t = String(text || '').trim(); if (!t) return; const n = [...jar, { id: Date.now(), text: t, date: new Date().toISOString().slice(0, 10) }]; setJar(n); try { localStorage.setItem(JAR_KEY, JSON.stringify(n)); } catch (e) {} setPick(false); setOwn(''); };
   const todayD = new Date().toISOString().slice(0, 10);
   const doneToday = jar.some(m => m.date === todayD);
-  const say = nextT ? `${nextT.title} at ${nextT.startTime}. Get ready at ${readyAt}.` : (todays.length ? 'All done for today. Nice work.' : (hr < 12 ? 'Morning. Nothing planned yet, and that is fine.' : 'A clear day. Plan something small, or just rest.'));
+  const say = liveT ? `${liveT.title} is on. ${leftTxt}.` : nextT ? `${nextT.title} at ${nextT.startTime}. Get ready at ${readyAt}.` : (todays.length ? 'All done for today. Nice work.' : (hr < 12 ? 'Morning. Nothing planned yet, and that is fine.' : 'A clear day. Plan something small, or just rest.'));
   let nowShown = false;
   const rows = [];
   todays.forEach((t) => { if (!nowShown && tm(t.startTime) > nowM) { rows.push({ now: true }); nowShown = true; } rows.push({ t }); });
@@ -161,7 +168,7 @@ export function SoftHome({ c }) {
   return (
     <div data-soft-home style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 90 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <h2 className="soft-title" style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 900, fontSize: 40, lineHeight: 1, letterSpacing: '-.045em', margin: 0 }}>The Pact<span style={{ color: '#D14C18' }}>.</span></h2>
+        <Cap style={{ opacity: .7 }}>{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</Cap>
         {pace && <span className="soft-sand" style={{ borderRadius: 999, padding: '6px 14px', fontSize: 12, fontWeight: 700, background: TONE.sand }}>{pace}</span>}
       </div>
       <button data-soft-roamie-say onClick={onRoamie} style={{ border: 0, background: 'none', padding: 0, display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', color: 'inherit' }}>
@@ -170,9 +177,10 @@ export function SoftHome({ c }) {
       </button>
       <div style={{ display: 'grid', gridTemplateColumns: '1.25fr 1fr', gridTemplateRows: 'auto auto', gap: 10 }}>
         <Tile tone="for" data-soft-hero onClick={nextT ? () => onOpenTask(nextT) : onPlan} style={{ gridRow: '1 / 3', minHeight: 230 }}>
-          <Cap>{nextT ? `Next up · ${nextT.startTime}` : 'Today'}</Cap>
-          <Big size={nextT && String(nextT.title).length > 12 ? 28 : 34} style={{ marginTop: 8 }}>{nextT ? nextT.title : (todays.length ? 'All done' : 'A clear day')}</Big>
-          <div style={{ fontSize: 13, opacity: .85, marginTop: 8 }}>{nextT ? `Get ready at ${readyAt}` : (todays.length ? `${doneN} done` : 'Tap to plan something')}</div>
+          <Cap>{liveT ? <span><span className="pact-live-dot" style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 999, background: '#FBEFCB', marginRight: 6 }} />Now</span> : (nextT ? `Next up · ${nextT.startTime}` : 'Today')}</Cap>
+          <Big size={(liveT || nextT) && String((liveT || nextT).title).length > 12 ? 28 : 34} style={{ marginTop: 8 }}>{liveT ? liveT.title : nextT ? nextT.title : (todays.length ? 'All done' : 'A clear day')}</Big>
+          <div style={{ fontSize: 13, opacity: .85, marginTop: 8 }}>{liveT ? leftTxt : nextT ? `Get ready at ${readyAt}` : (todays.length ? `${doneN} done` : 'Tap to plan something')}</div>
+          {liveT && <div style={{ height: 6, borderRadius: 3, background: 'rgba(251,239,203,.3)', marginTop: 12, overflow: 'hidden' }}><div style={{ height: '100%', width: `${Math.max(4, Math.min(100, Math.round(((nowM - tm(liveT.startTime)) / Math.max(1, endOf(liveT) - tm(liveT.startTime))) * 100)))}%`, borderRadius: 3, background: '#FBEFCB', transition: 'width .6s' }} /></div>}
         </Tile>
         <Tile tone="clay" data-soft-water onClick={addWater} style={{ minHeight: 110 }}>
           <Cap>Water</Cap><Big size={34} style={{ marginTop: 6 }}>{cnt}/8</Big><div style={{ fontSize: 12, opacity: .9, marginTop: 4 }}>tap to add a glass</div>
@@ -200,14 +208,15 @@ export function SoftHome({ c }) {
           {rows.map((r, i) => r.now
             ? <div key={'now' + i} data-soft-now style={{ position: 'relative', margin: '4px 0 10px' }}><span style={{ position: 'absolute', left: -22, top: 1, width: 14, height: 14, borderRadius: 999, background: '#D14C18', boxShadow: '0 0 0 5px rgba(209,76,24,.22)' }} /><span style={{ fontSize: 10, letterSpacing: '.2em', fontWeight: 800, color: '#D14C18' }}>NOW</span></div>
             : <div key={r.t.id} style={{ position: 'relative', marginBottom: 10 }}>
-                <span style={{ position: 'absolute', left: -20, top: 22, width: 10, height: 10, borderRadius: 999, background: r.t.status === 'done' ? '#B2AB2B' : '#673C33' }} />
+                <span className={liveT && liveT.id === r.t.id ? 'pact-live-dot' : ''} style={{ position: 'absolute', left: liveT && liveT.id === r.t.id ? -22 : -20, top: liveT && liveT.id === r.t.id ? 20 : 22, width: liveT && liveT.id === r.t.id ? 14 : 10, height: liveT && liveT.id === r.t.id ? 14 : 10, borderRadius: 999, background: liveT && liveT.id === r.t.id ? '#D14C18' : r.t.status === 'done' ? '#B2AB2B' : '#673C33' }} />
                 <Tile tone={r.t.status === 'done' ? 'sand' : 'for'} data-soft-task={r.t.id} onClick={() => onOpenTask(r.t)} style={{ width: '100%', borderRadius: 22, padding: '13px 16px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', opacity: r.t.status === 'done' ? .65 : 1 }}>
-                  <span><Big size={18} style={{ textDecoration: r.t.status === 'done' ? 'line-through' : 'none' }}>{r.t.title}</Big><span style={{ display: 'block', fontSize: 12, opacity: .8, marginTop: 3 }}>{r.t.startTime}{r.t.location ? ' · ' + r.t.location : ''}</span></span>
+                  <span><Big size={18} style={{ textDecoration: r.t.status === 'done' ? 'line-through' : 'none' }}>{r.t.title}</Big><span style={{ display: 'block', fontSize: 12, opacity: .8, marginTop: 3 }}>{liveT && liveT.id === r.t.id ? `Now · ${leftTxt}` : r.t.startTime}{r.t.location ? ' · ' + r.t.location : ''}</span></span>
                   <span style={{ fontSize: 18 }}>{r.t.status === 'done' ? '✓' : '›'}</span>
                 </Tile>
               </div>)}
         </div>
       </div>
+      <style>{'@keyframes pactLive{0%{box-shadow:0 0 0 0 rgba(209,76,24,.45)}100%{box-shadow:0 0 0 10px rgba(209,76,24,0)}}.pact-live-dot{animation:pactLive 1.8s ease-out infinite}'}</style>
       <Pill data-soft-plan onClick={onPlan} tone="clay">+ Plan something</Pill>
     </div>
   );
@@ -217,6 +226,10 @@ export function SoftHome({ c }) {
 const PX = 56;
 export function SoftPlanBody({ cols, matching, canMatch, onToggleMatch, friends, pickList, pickerOpen, setPickerOpen, onPick, onUnpick, onAsk, onTapTask, onShare, onAdd, onSlot, nowMin, free, title, isToday }) {
   const scroller = React.useRef(null);
+  const holdRef = React.useRef(null);
+  const [ghost, setGhost] = React.useState(null);
+  const holdCancel = () => { const h = holdRef.current; if (h) { clearTimeout(h.t1); clearTimeout(h.t2); holdRef.current = null; } setGhost(null); };
+  React.useEffect(() => holdCancel, []);
   const top = (m) => (m / 60) * PX;
   React.useEffect(() => { const el = scroller.current; if (el) { const first = cols[0].blocks.filter(b => !b.past).sort((a, b) => a.s - b.s)[0]; el.scrollTop = Math.max(0, top(Math.max(0, (first ? first.s : (nowMin != null ? nowMin : 480)) - 60))); } }, []); // eslint-disable-line
   const grid = `34px repeat(${cols.length}, minmax(${matching ? 104 : 120}px, 1fr))`;
@@ -224,6 +237,8 @@ export function SoftPlanBody({ cols, matching, canMatch, onToggleMatch, friends,
   const initial = (n) => (String(n || '?').trim()[0] || '?').toUpperCase();
   return (
     <section data-listings data-soft-plan>
+      <style>{'@keyframes pactGhost{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}'}</style>
+      <div style={{ fontSize: 12, opacity: .65, margin: '10px 4px 0' }}>Press and hold an empty slot to plan something.</div>
       <div style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(103,60,51,.09)', marginTop: 10 }}>
         {[['Just me', false], ['Time match', true]].map(([l, v]) => <button key={l} data-soft-seg={v ? 'match' : 'me'} aria-pressed={matching === v} onClick={() => { if (matching !== v && (canMatch || !v)) onToggleMatch(); }} style={{ flex: 1, border: 0, borderRadius: 999, padding: '11px 0', fontWeight: 700, fontSize: 14, background: matching === v ? TONE.for : 'transparent', color: matching === v ? '#FBEFCB' : 'inherit', boxShadow: matching === v ? '0 6px 14px rgba(103,60,51,.25), inset 0 1px 0 rgba(255,255,255,.2)' : 'none' }}>{l}</button>)}
       </div>
@@ -255,7 +270,13 @@ export function SoftPlanBody({ cols, matching, canMatch, onToggleMatch, friends,
             <div style={{ position: 'relative', height: 24 * PX, display: 'grid', gridTemplateColumns: grid, backgroundImage: `repeating-linear-gradient(to bottom,transparent 0,transparent ${PX - 1}px,rgba(103,60,51,.08) ${PX - 1}px,rgba(103,60,51,.08) ${PX}px)` }}>
               <div style={{ position: 'relative' }}>{Array.from({ length: 24 }, (_, h) => <div key={h} style={{ position: 'absolute', left: 0, top: top(h * 60) + 3, width: 28, textAlign: 'right', fontSize: 10, opacity: .55 }}>{String(h).padStart(2, '0')}</div>)}</div>
               {cols.map((c, ci) => (
-                <div key={c.id} data-list-col={c.id} onClick={c.mine ? (e) => { if (e.target.closest('[data-list-block],[data-cal-block]')) return; const r = e.currentTarget.getBoundingClientRect(); const st = Math.max(0, Math.min(1380, Math.floor(((e.clientY - r.top) / PX) * 4) * 15)); onSlot && onSlot(st, Math.min(1440, st + 60)); } : undefined} style={{ position: 'relative', cursor: c.mine ? 'pointer' : undefined }}>
+                <div key={c.id} data-list-col={c.id}
+                  onPointerDown={c.mine ? (e) => { if (e.target.closest('[data-list-block],[data-cal-block]')) return; const r = e.currentTarget.getBoundingClientRect(); const st = Math.max(0, Math.min(1380, Math.floor(((e.clientY - r.top) / PX) * 4) * 15)); holdCancel(); holdRef.current = { x: e.clientX, y: e.clientY, st, ci, t1: setTimeout(() => setGhost({ ci, st }), 160), t2: setTimeout(() => { try { navigator.vibrate && navigator.vibrate(20); } catch (err) {} setGhost(null); holdRef.current = null; onSlot && onSlot(st, Math.min(1440, st + 60)); }, 480) }; } : undefined}
+                  onPointerMove={c.mine ? (e) => { const h = holdRef.current; if (h && (Math.abs(e.clientX - h.x) > 8 || Math.abs(e.clientY - h.y) > 8)) holdCancel(); } : undefined}
+                  onPointerUp={c.mine ? holdCancel : undefined} onPointerCancel={c.mine ? holdCancel : undefined} onPointerLeave={c.mine ? holdCancel : undefined}
+                  onContextMenu={c.mine ? (e) => e.preventDefault() : undefined}
+                  style={{ position: 'relative', cursor: c.mine ? 'pointer' : undefined, WebkitTouchCallout: 'none', userSelect: 'none' }}>
+                  {ghost && ghost.ci === ci && <div data-soft-ghost style={{ position: 'absolute', top: top(ghost.st), height: PX - 4, left: 2, right: 3, borderRadius: 18, border: '2px dashed #D14C18', background: 'rgba(209,76,24,.14)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, fontWeight: 800, color: '#D14C18', pointerEvents: 'none', animation: 'pactGhost .32s ease-out' }}>{`${String(Math.floor(ghost.st / 60)).padStart(2, '0')}:${String(ghost.st % 60).padStart(2, '0')} · keep holding`}</div>}
                   {c.blocks.map((b, i) => {
                     const h = Math.max(30, top(b.e) - top(b.s) - 3); const w = 100 / (b.lanes || 1);
                     const tone = b.kind === 'cal' ? 'sand' : (c.mine ? (b.past ? 'moss' : tones[(b.lane || 0) % 2 === 0 ? (i % 2 ? 'clay' === 'x' : 0) : 1]) : 'moss');

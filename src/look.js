@@ -18,8 +18,10 @@ ${S} .pact-root,${S} .pact-root input,${S} .pact-root textarea,${S} .pact-root s
 ${S} .font-sans,${S} .font-sans input,${S} .font-sans textarea,${S} .font-sans select,${S} .font-sans button{font-family:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif!important}
 ${S} .font-editorial,${S} .font-fr,${S} .np-title,${S} [data-home-greeting],${S} .pact-root h1,${S} .pact-root h2{font-family:Archivo,'Arial Black',sans-serif!important;font-weight:800!important;font-style:normal!important;letter-spacing:-.04em!important;text-transform:none!important}
 ${S} .font-editorial em,${S} .font-editorial i,${S} [data-home-greeting] em,${S} [data-home-greeting] i{font-style:normal!important}
-${S} .pact-root h1[data-masthead]{font-family:'DM Sans',sans-serif!important;font-weight:700!important;font-size:13px!important;letter-spacing:.4em!important;text-transform:uppercase!important}
+${S} .pact-root h1[data-masthead]{font-family:Archivo,'Arial Black',sans-serif!important;font-weight:900!important;font-size:27px!important;letter-spacing:-.045em!important;text-transform:none!important;color:#673C33!important;line-height:1!important;position:relative}
+html[data-pact-look="soft"][data-pact-theme$="-dark"] .pact-root h1[data-masthead]{color:#FBEFCB!important}
 ${LIGHT} body,${LIGHT} .pact-root{background:#FBEFCB!important}
+${LIGHT} .pact-root h1,${LIGHT} .pact-root h2,${LIGHT} .soft-title{color:#673C33}
 /* header */
 ${S} .pact-root>header .np-rule{display:none!important}
 ${S} .pact-root>header [data-dateline]{border:0!important;padding:6px 2px 0!important;opacity:.6}
