@@ -237,6 +237,7 @@ export function SoftHome({ c }) {
         <Cap style={{ opacity: .7 }}>{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</Cap>
         {pace && <span className="soft-sand" style={{ borderRadius: 999, padding: '6px 14px', fontSize: 12, fontWeight: 700, background: TONE.sand }}>{pace}</span>}
       </div>
+      <div data-soft-greeting style={{ margin: '2px 2px 0' }}><Big size={44} style={{ lineHeight: 1, color: '#673C33' }}>{hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'},{c.name ? <><br /><span style={{ color: '#D14C18' }}>{c.name}.</span></> : '.'}</Big></div>
       <button data-soft-roamie-say onClick={onRoamie} style={{ border: 0, background: 'none', padding: 0, display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', color: 'inherit' }}>
         <RoamieFace size={52} mood={hr >= 21 ? 'sleepy' : 'glad'} />
         <span className="soft-sand" style={{ flex: 1, borderRadius: '20px 20px 20px 6px', padding: '11px 14px', fontSize: 14, lineHeight: 1.35, background: TONE.sand, boxShadow: SH }}>{say}</span>
@@ -858,6 +859,20 @@ export function SoftWrapped({ tasks, onPlan, onShare, shared, cloud, signedIn })
 const recapChips = (st) => { const s = st || {}; const o = []; if (s.done) o.push(`${s.done} done`); if (s.fresh) o.push(`${s.fresh} new ${s.fresh === 1 ? 'thing' : 'things'}`); if (s.outMin) o.push(`${hrs(s.outMin)}h outside`); if (s.social) o.push(`${s.social} with people`); if (s.busiest) o.push(`busiest ${s.busiest}`); return o; };
 const weekLabel = (iso) => `Week of ${new Date(iso + 'T12:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}`;
 const PicStrip = ({ photos, h = 84 }) => { const ph = (Array.isArray(photos) ? photos : []).filter(Boolean).slice(0, 3); if (!ph.length) return null; return <div style={{ display: 'grid', gridTemplateColumns: `repeat(${ph.length}, minmax(0, 1fr))`, gap: 8 }}>{ph.map((u, i) => <img key={i} src={u} alt="" loading="lazy" style={{ width: '100%', height: h, objectFit: 'cover', borderRadius: 18, display: 'block' }} />)}</div>; };
+const RIc = ({ id, c = '#FBEFCB' }) => {
+  const p = { width: 26, height: 26, viewBox: '0 0 24 24', fill: 'none', stroke: c, strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
+  const d = {
+    done: <path d="M5 12.5l4.5 4.5L19 7" />,
+    fresh: <><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z" /><path d="M19 16v4M17 18h4" /></>,
+    out: <><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" /></>,
+    people: <><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.4 2.7-5.5 6-5.5s6 2.1 6 5.5" /><circle cx="17" cy="9" r="2.4" /><path d="M16.5 14.6c2.6.1 4.5 1.8 4.5 4.6" /></>,
+    busy: <><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></>,
+  };
+  return <svg {...p}>{d[id]}</svg>;
+};
+const recapBadges = (st) => { const s = st || {}; const o = []; if (s.done) o.push({ k: 'done', n: s.done, l: 'done', bg: 'linear-gradient(160deg,#D9D56A,#B2AB2B)', ink: '#673C33' }); if (s.fresh) o.push({ k: 'fresh', n: s.fresh, l: s.fresh === 1 ? 'new thing' : 'new things', bg: 'linear-gradient(160deg,#E8683C,#D14C18)', ink: '#FBEFCB' }); if (s.outMin) o.push({ k: 'out', n: hrs(s.outMin) + 'h', l: 'outside', bg: 'linear-gradient(160deg,#F8DFA0,#F4D68C)', ink: '#673C33' }); if (s.social) o.push({ k: 'people', n: s.social, l: 'with people', bg: 'linear-gradient(160deg,#F9D0CE,#F0B3B0)', ink: '#673C33' }); if (s.busiest) o.push({ k: 'busy', n: String(s.busiest).slice(0, 3), l: 'busiest day', bg: 'linear-gradient(160deg,#8A5548,#6E3F34)', ink: '#FBEFCB' }); return o; };
+const RecapBadges = ({ stats, small }) => { const b = recapBadges(stats); if (!b.length) return null; const D = small ? 58 : 74; return <div data-recap-badges style={{ display: 'flex', flexWrap: 'wrap', gap: small ? 10 : 14, justifyContent: 'center' }}>{b.map((x, i) => <div key={x.k} style={{ width: D + 14, textAlign: 'center', transform: `rotate(${[-4, 3, -2, 4, -3][i % 5]}deg)` }}><div style={{ width: D, height: D, margin: '0 auto', borderRadius: 999, background: x.bg, color: x.ink, display: 'grid', placeItems: 'center', alignContent: 'center', boxShadow: '0 8px 14px rgba(0,0,0,.22)', border: '3px solid rgba(255,251,238,.85)' }}><RIc id={x.k} c={x.ink} /><span style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 900, fontSize: small ? 15 : 19, lineHeight: 1, marginTop: 1 }}>{x.n}</span></div><div style={{ fontSize: 11.5, fontWeight: 700, marginTop: 6, lineHeight: 1.15 }}>{x.l}</div></div>)}</div>; };
+const RecapPhotos = ({ photos, size = 96 }) => { const ph = (Array.isArray(photos) ? photos : []).filter(Boolean).slice(0, 3); if (!ph.length) return null; return <div data-recap-photos style={{ display: 'flex', justifyContent: 'center', padding: '4px 0 2px' }}>{ph.map((u, i) => <img key={i} src={u} alt="" loading="lazy" style={{ width: size, height: size, objectFit: 'cover', borderRadius: i === 1 ? 28 : 999, border: '4px solid #FFFBEE', boxShadow: '0 10px 18px rgba(0,0,0,.28)', marginLeft: i ? -size * .2 : 0, transform: `rotate(${[-7, 4, -3][i]}deg)`, position: 'relative', zIndex: i === 1 ? 2 : 1 }} />)}</div>; };
 export function SoftRecaps({ cloud, Avatar, signedIn, tasks, onClose }) {
   const [list, setList] = React.useState(null);
   const [err, setErr] = React.useState('');
@@ -883,6 +898,7 @@ export function SoftRecaps({ cloud, Avatar, signedIn, tasks, onClose }) {
   const others = (list || []).filter(r => !r.mine);
   const mineOld = (list || []).filter(r => r.mine && r.week_start !== week);
   const chips = recapChips(stats);
+  const doneTitles = (ws.done || []).map(t => String(t.title || '').slice(0, 28)).filter(Boolean).slice(0, 6);
   return createPortal(
     <div data-soft-recaps role="dialog" aria-modal="true" className="soft-sheet" style={{ position: 'fixed', inset: 0, zIndex: 100000, background: '#FBEFCB', color: INK, overflowY: 'auto', WebkitOverflowScrolling: 'touch', padding: 'calc(14px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
@@ -893,9 +909,10 @@ export function SoftRecaps({ cloud, Avatar, signedIn, tasks, onClose }) {
       {err && err !== 'setup' && <div style={{ fontSize: 13, color: '#D14C18', marginBottom: 8 }}>{err}</div>}
       <Tile tone="for" as="div" data-recap-mine style={{ width: '100%', position: 'relative', overflow: 'hidden', gap: 12, justifyContent: 'flex-start' }}>
         <Spark x='calc(100% - 40px)' y={14} d={13} c='#F4D68C' /><Spark x='calc(100% - 22px)' y={36} d={7} c='#FBEFCB' o={.8} />
-        <div><Cap>Your week</Cap><Big size={24} style={{ marginTop: 4 }}>{weekLabel(week)}</Big></div>
-        {chips.length > 0 ? <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{chips.map(c => <span key={c} style={{ borderRadius: 999, padding: '5px 11px', fontSize: 12, fontWeight: 700, background: 'rgba(251,239,203,.22)' }}>{c}</span>)}</div> : <div style={{ fontSize: 13, opacity: .85 }}>A quiet week so far. It fills as you plan and tick things off.</div>}
-        <PicStrip photos={photos} />
+        <div style={{ textAlign: 'center' }}><Cap>Your week</Cap><Big size={30} style={{ marginTop: 4 }}>{weekLabel(week)}</Big></div>
+        <RecapPhotos photos={photos} />
+        {chips.length > 0 ? <RecapBadges stats={stats} /> : <div style={{ fontSize: 14, opacity: .85, textAlign: 'center' }}>A quiet week so far. Plans you finish show up here as little badges.</div>}
+        {doneTitles.length > 0 && <div data-recap-did style={{ background: 'rgba(251,239,203,.16)', borderRadius: 22, padding: '12px 14px' }}><div style={{ fontSize: 11, letterSpacing: '.14em', fontWeight: 700, opacity: .8, marginBottom: 6 }}>THIS WEEK YOU</div><div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{doneTitles.map((t, k) => <span key={k} style={{ borderRadius: 999, padding: '5px 12px', fontSize: 12.5, fontWeight: 700, background: 'rgba(251,239,203,.25)' }}>{t}</span>)}</div><div style={{ fontSize: 11, opacity: .7, marginTop: 6 }}>Only you see these names.</div></div>}
         <button data-recap-share aria-pressed={!!mine} onClick={toggle} disabled={!signedIn} style={{ border: 0, borderRadius: 999, padding: '10px 10px 10px 18px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'rgba(251,239,203,.18)', color: 'inherit', fontWeight: 700, fontSize: 15 }}>
           <span>{signedIn ? 'Share with friends' : 'Sign in to share'}</span>
           <span style={{ width: 52, height: 30, borderRadius: 999, background: mine ? '#B2AB2B' : 'rgba(251,239,203,.3)', position: 'relative', transition: 'background .2s' }}><span style={{ position: 'absolute', top: 3, left: mine ? 25 : 3, width: 24, height: 24, borderRadius: 999, background: '#FBEFCB', transition: 'left .2s' }} /></span>
@@ -911,8 +928,8 @@ export function SoftRecaps({ cloud, Avatar, signedIn, tasks, onClose }) {
             <span style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 15 }}>{r.display_name || r.username}</b><span style={{ display: 'block', fontSize: 11, opacity: .75 }}>{weekLabel(r.week_start)}</span></span>
             <span style={{ fontSize: 20 }}>›</span>
           </span>
-          <PicStrip photos={r.photos} h={92} />
-          <span style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{recapChips(r.stats).slice(0, 4).map(c => <span key={c} style={{ borderRadius: 999, padding: '4px 10px', fontSize: 11, fontWeight: 700, background: 'rgba(255,255,255,.22)' }}>{c}</span>)}</span>
+          <RecapPhotos photos={r.photos} size={78} />
+          <RecapBadges stats={r.stats} small />
         </button>)}
       </div>
       {mineOld.length > 0 && <><Cap style={{ margin: '22px 4px 10px' }}>Your earlier weeks</Cap><div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>{mineOld.map(r => <Tile key={r.id} tone="sand" as="div" style={{ width: '100%', borderRadius: 22, padding: '12px 16px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><b>{weekLabel(r.week_start)}</b><span style={{ fontSize: 12, opacity: .7 }}>Shared</span></Tile>)}</div></>}
@@ -923,8 +940,8 @@ export function SoftRecaps({ cloud, Avatar, signedIn, tasks, onClose }) {
             <span style={{ flex: 1 }}><Big size={22}>{view.display_name || view.username}</Big><span style={{ display: 'block', fontSize: 12, opacity: .7, marginTop: 2 }}>{weekLabel(view.week_start)}</span></span>
             <button aria-label="Close" onClick={() => setView(null)} style={{ width: 38, height: 38, borderRadius: 999, border: 0, background: 'rgba(103,60,51,.1)', color: INK, fontSize: 20 }}>×</button>
           </div>
-          {(Array.isArray(view.photos) ? view.photos : []).filter(Boolean).map((u, i) => <img key={i} src={u} alt="" style={{ width: '100%', maxHeight: 360, objectFit: 'cover', borderRadius: 24, display: 'block', marginBottom: 10 }} />)}
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 4 }}>{recapChips(view.stats).map(c => <span key={c} style={{ borderRadius: 999, padding: '7px 14px', fontSize: 13, fontWeight: 700, background: TONE.sand, boxShadow: SH }}>{c}</span>)}</div>
+          <RecapPhotos photos={view.photos} size={120} />
+          <div style={{ marginTop: 10 }}><RecapBadges stats={view.stats} /></div>
           {recapChips(view.stats).length === 0 && (!Array.isArray(view.photos) || view.photos.length === 0) && <div style={{ fontSize: 14, opacity: .7 }}>A quiet week.</div>}
         </div>
       </div>}
@@ -1566,4 +1583,8 @@ export function SoftPinSheet({ cloud, Avatar, idea, friends, isSaved, onToggleSa
     </Sheet>
     {newOpen && <NewBoardSheet cloud={cloud} Avatar={Avatar} friends={friends} firstTitle="" onClose={() => setNewOpen(false)} onCreated={async (b) => { setNewOpen(false); await pin(b); }} />}
   </>;
+}
+
+export function SoftRoamieFab({ onOpen, lift }) {
+  return <button data-soft-roamie-fab aria-label="Ask Roamie" onClick={onOpen} className="pact-bob rounded-full" style={{ position: 'fixed', right: 16, bottom: `calc(${lift ? 168 : 92}px + env(safe-area-inset-bottom))`, zIndex: 58, border: 0, padding: 0, borderRadius: 999, background: 'linear-gradient(160deg,#FFE9E6,#F9D0CE)', width: 64, height: 64, display: 'grid', placeItems: 'center', boxShadow: '0 10px 22px rgba(103,60,51,.35), 0 0 0 3px #FBEFCB, 0 0 0 5px #D14C18' }}><RoamieFace size={52} mood="glad" /></button>;
 }

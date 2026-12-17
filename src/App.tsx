@@ -7,7 +7,7 @@ import FrontPage, { JobFace } from './v10.jsx';
 import PushCheck from './push.jsx';
 import PlannerWizard from './planner.jsx';
 import { LOOK_KEY, readStoredLook, applyLook } from './look.js';
-import { SoftBoard, SoftPinSheet, guessKind, SoftJar, SoftTogether, SoftMe, SoftSettingsHub, SoftAppearance, IdeaFriends, SoftRecaps, Spark, SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera, Title } from './soft.jsx';
+import { SoftRoamieFab, SoftBoard, SoftPinSheet, guessKind, SoftJar, SoftTogether, SoftMe, SoftSettingsHub, SoftAppearance, IdeaFriends, SoftRecaps, Spark, SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera, Title } from './soft.jsx';
 import { InboxSheet, ShareSheet, ShareCard, TimeRequestPopup, ReplyBubble, SwipeRow, ArchiveSheet, packShare, packReply, parseShare, previewOf, shrinkPhoto } from './inbox.jsx';
 import { SITUATIONS, SIT_HINTS, presetPatch, hasSit, comfortOf, ZOOM, LifePanel, EnergyCard, CalmHome, JobHunt, TermPanel, RotaPanel, rotaEvents, CarePanel, BudgetCard, CirclePanel, priceNum, budgetLeft, budgetPass, dstr as gDstr } from './groups.jsx';
 import {
@@ -9561,6 +9561,7 @@ function AppInner({ onReset }) {
       {/* =========================================================
           ROAMIE AI ASSISTANT & BUG REPORT DRAWER
          ========================================================= */}
+      {lookNow === 'soft' && !plannerOpen && <SoftRoamieFab onOpen={() => setRoamieOpen(!roamieOpen)} lift={activeTab === 'ideas'} />}
       <button
         onClick={() => setRoamieOpen(!roamieOpen)}
         data-roamie-fab

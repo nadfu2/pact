@@ -1,13 +1,7 @@
 -- More things to pin on boards: plans, checklists, links and countdowns.
 -- Run once in the Supabase SQL editor, after UPGRADE_BOARDS.sql.
 
-do $$
-declare c text;
-begin
-  for c in select conname from pg_constraint where conrelid = 'public.board_items'::regclass and contype = 'c' and pg_get_constraintdef(oid) ilike '%type%in%' loop
-    execute format('alter table public.board_items drop constraint %I', c);
-  end loop;
-end $$;
+alter table public.board_items drop constraint if exists board_items_type_check;
 alter table public.board_items add constraint board_items_type_check check (type in ('photo','note','idea','sticker','text','plan','list','link','countdown'));
 
 create or replace function public.add_board_item(p_board uuid, p_type text, p_content jsonb, p_x real default 20, p_y real default 20, p_rot real default 0, p_paper text default '')
