@@ -77,7 +77,7 @@ export function PostcardCamera({ cloud, signedIn, showFab }) {
         <button data-postcard-caption className="soft-keep" onClick={() => setCapOpen(true)} style={{ border: 0, borderRadius: 999, padding: '9px 14px', background: '#F4EFE4', color: '#1F3A2E', fontWeight: 700 }}>Caption</button>
       </div>}
       {toast.state === 'sent' && capOpen && <div style={{ display: 'flex', gap: 8 }}>
-        <input data-postcard-caption-input autoFocus value={capText} onChange={e => setCapText(e.target.value.slice(0, 140))} placeholder="Add a caption" style={{ flex: 1, minWidth: 0, border: 0, borderRadius: 999, padding: '10px 14px', background: 'rgba(244,239,228,.95)', color: INK, fontSize: 15 }} />
+        <input data-postcard-caption-input className="soft-field" autoFocus value={capText} onChange={e => setCapText(e.target.value.slice(0, 140))} placeholder="Add a caption" style={{ flex: 1, minWidth: 0, border: 0, borderRadius: 999, padding: '10px 14px', background: 'rgba(244,239,228,.95)', color: INK, fontSize: 15 }} />
         <button data-postcard-caption-save onClick={saveCap} style={{ border: 0, borderRadius: 999, padding: '10px 16px', background: TONE.clay, color: '#fff', fontWeight: 700 }}>Save</button>
       </div>}
     </div>}

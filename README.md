@@ -388,6 +388,10 @@ Tests: `test/v9.mjs` (52 checks). `test/v8.mjs` now expects the Energy button on
 - Medicine ticks and meal ticks now reset automatically at midnight (water, pages, energy, care and mood were already per-day).
 - "Today at a glance" flag follows the updated green accent in dark mode.
 
+## v10.52
+
+Fix: text typed in the Share sheet (and the postcard caption) was invisible on some themes, so it looked like the post vanished while typing. The text is now always dark on white.
+
 ## v10.51
 
 Postcards and photo posts (Soft look).
