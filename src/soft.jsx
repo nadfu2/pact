@@ -304,3 +304,28 @@ export function SoftFeed({ cloud, Avatar, signedIn, upcoming }) {
     </div>
   );
 }
+
+// ---------- Profiles ----------
+export function SoftProfileCard({ cloud, Avatar, name, handle, bio, avatar, userId, mine, signedIn, children, actions }) {
+  const [posts, setPosts] = React.useState(null);
+  React.useEffect(() => { let on = true; if (!signedIn || !cloud.enabled) { setPosts([]); return undefined; } cloud.feed().then(r => { if (on) setPosts(r.filter(p => (mine ? p.mine : p.user_id === userId))); }).catch(() => on && setPosts([])); return () => { on = false; }; }, [userId, mine, signedIn]); // eslint-disable-line
+  return (
+    <div data-soft-profile style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="soft-dark" style={{ borderRadius: 34, padding: '26px 20px 22px', background: TONE.for, color: '#F4EFE4', boxShadow: SH, textAlign: 'center' }}>
+        <div style={{ display: 'inline-block', borderRadius: 999, overflow: 'hidden', width: 104, height: 104, border: '4px solid rgba(255,255,255,.4)' }}><Avatar src={avatar} name={name} size={96} /></div>
+        <Big size={36} style={{ marginTop: 14, overflowWrap: 'anywhere' }}>{name}</Big>
+        {handle && <div style={{ fontSize: 13, opacity: .75, marginTop: 6 }}>{handle}</div>}
+        {bio ? <div data-friend-profile-bio style={{ fontSize: 15, opacity: .9, marginTop: 12, lineHeight: 1.35 }}>{bio}</div> : <div style={{ fontSize: 13, opacity: .6, marginTop: 12 }}>No description yet.</div>}
+        {actions}
+      </div>
+      {children}
+      <Cap style={{ margin: '6px 4px 0' }}>{mine ? 'Your posts' : 'Posts'}</Cap>
+      {posts && posts.length === 0 && <Tile tone="sand" as="div" style={{ borderRadius: 24 }}><div style={{ fontSize: 14, opacity: .7 }}>{mine ? 'Nothing shared yet. Share what you are up to in Friends.' : 'Nothing shared yet.'}</div></Tile>}
+      {(posts || []).map((p, i) => <div key={p.id} className={i % 2 ? 'soft-sand' : 'soft-dark'} style={{ borderRadius: 26, padding: 16, background: TONE[i % 2 ? 'sand' : 'moss'], color: i % 2 ? INK : '#F4EFE4', boxShadow: SH }}>
+        <div style={{ fontSize: 11, opacity: .7 }}>{ago(p.created_at)}</div>
+        {p.body && <div style={{ fontSize: 16, marginTop: 6, lineHeight: 1.3 }}>{p.body}</div>}
+        {p.plan_title && <div style={{ marginTop: 8, borderRadius: 16, padding: '8px 12px', background: 'rgba(255,255,255,.2)' }}><Cap>Plan</Cap><Big size={18} style={{ marginTop: 3 }}>{p.plan_title}</Big>{p.plan_when && <div style={{ fontSize: 12, opacity: .85, marginTop: 2 }}>{p.plan_when}</div>}</div>}
+      </div>)}
+    </div>
+  );
+}

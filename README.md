@@ -388,6 +388,9 @@ Tests: `test/v9.mjs` (52 checks). `test/v8.mjs` now expects the Energy button on
 - Medicine ticks and meal ticks now reset automatically at midnight (water, pages, energy, care and mood were already per-day).
 - "Today at a glance" flag follows the updated green accent in dark mode.
 
+## v10.46: profiles (Soft look)
+- Friend profile is a new screen (picture, name, description, Message/Invite, mood, their day, their posts). The Profile tab starts with a "Me." card showing your picture, description and your posts. Posts need UPGRADE_FEED.sql.
+
 ## v10.45: Friends feed and Share what you're up to (Soft look)
 - New Feed tab in Friends: share a note and optionally attach one of your upcoming plans; friends see it, newest first. Needs `supabase/UPGRADE_FEED.sql` run once in Supabase (posts table, readable only by you and your accepted friends, written through post_status()). Without it the tab shows a setup note.
 
