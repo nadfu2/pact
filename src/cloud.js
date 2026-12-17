@@ -211,6 +211,56 @@ export const cloud = {
     if (error) throw new Error(error.message || 'jars unavailable');
     return data || [];
   },
+  async myBoards() {
+    const { data, error } = await sb.rpc('my_boards');
+    if (error) throw new Error(error.message || 'my_boards failed');
+    return data || [];
+  },
+  async createBoard(title, members) {
+    const { data, error } = await sb.rpc('create_board', { p_title: title || '', p_members: members || [] });
+    if (error) throw new Error(error.message || 'create_board failed');
+    return data;
+  },
+  async boardItems(id) {
+    const { data, error } = await sb.rpc('board_items_for', { p_board: id });
+    if (error) throw new Error(error.message || 'board_items_for failed');
+    return data || [];
+  },
+  async boardMembers(id) {
+    const { data, error } = await sb.rpc('board_members_for', { p_board: id });
+    if (error) throw new Error(error.message || 'board_members_for failed');
+    return data || [];
+  },
+  async addBoardItem(id, type, content, x, y, rot, paper) {
+    const { data, error } = await sb.rpc('add_board_item', { p_board: id, p_type: type, p_content: content || {}, p_x: x, p_y: y, p_rot: rot || 0, p_paper: paper || '' });
+    if (error) throw new Error(error.message || 'add_board_item failed');
+    return data;
+  },
+  async moveBoardItem(id, x, y) {
+    const { error } = await sb.rpc('move_board_item', { p_id: id, p_x: x, p_y: y });
+    if (error) throw new Error(error.message || 'move_board_item failed');
+    return true;
+  },
+  async updateBoardItem(id, content, paper) {
+    const { error } = await sb.rpc('update_board_item', { p_id: id, p_content: content, p_paper: paper || '' });
+    if (error) throw new Error(error.message || 'update_board_item failed');
+    return true;
+  },
+  async deleteBoardItem(id) {
+    const { error } = await sb.rpc('delete_board_item', { p_id: id });
+    if (error) throw new Error(error.message || 'delete_board_item failed');
+    return true;
+  },
+  async addBoardMember(id, friendId) {
+    const { data, error } = await sb.rpc('add_board_member', { p_board: id, p_friend: friendId });
+    if (error) throw new Error(error.message || 'add_board_member failed');
+    return !!data;
+  },
+  async leaveBoard(id) {
+    const { error } = await sb.rpc('leave_board', { p_board: id });
+    if (error) throw new Error(error.message || 'leave_board failed');
+    return true;
+  },
   async toggleLike(id) {
     const { data, error } = await sb.rpc('toggle_like', { p_post: id });
     if (error) throw new Error(error.message || 'could not like');

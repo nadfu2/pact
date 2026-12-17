@@ -1237,6 +1237,256 @@ export function SoftTogether({ cloud, Avatar, signedIn, friends }) {
       </RowTile>)}
       {hasFriends && <button data-together-new-jar onClick={() => open({})} className="soft-sand" style={{ borderRadius: 999, padding: '16px 20px', border: '2px dashed rgba(103,60,51,.6)', background: 'transparent', fontWeight: 700, fontSize: 15 }}>+ Start a jar with a friend</button>}
       <div style={{ fontSize: 12.5, opacity: .65, textAlign: 'center' }}>Only the two of you can see a shared jar.</div>
+      <BoardsSection cloud={cloud} Avatar={Avatar} signedIn={signedIn} friends={friends} />
     </div>
   );
+}
+
+// ---------- Pinboards ----------
+const PAPERS = ['#FFFBEE', '#E3E0A0', '#F8DFA0', '#F9D0CE', '#EAD9AC'];
+const STICKERS = ['sparkle', 'heart', 'sun', 'roamie', 'tape', 'arrow', 'smile', 'check'];
+const boardSetup = (e) => /boards|board_items|my_boards|create_board|add_board_item|function|schema/i.test(String(e && e.message));
+const BW = 390;
+
+function Sticker({ kind, size = 58 }) {
+  const p = { width: size, height: size, viewBox: '0 0 48 48', 'aria-hidden': true, style: { display: 'block', filter: 'drop-shadow(0 4px 5px rgba(103,60,51,.25))' } };
+  if (kind === 'roamie') return <RoamieFace size={size} mood="glad" />;
+  if (kind === 'sparkle') return <svg {...p}><path d="M24 3 C26 16 32 22 45 24 C32 26 26 32 24 45 C22 32 16 26 3 24 C16 22 22 16 24 3Z" fill="#F4D68C" stroke="#E0B54A" strokeWidth="1.5" /></svg>;
+  if (kind === 'heart') return <svg {...p}><path d="M24 41 C8 30 5 21 5 16 A9 9 0 0 1 24 13 A9 9 0 0 1 43 16 C43 21 40 30 24 41Z" fill="#F4A3A6" stroke="#E58E90" strokeWidth="1.5" /></svg>;
+  if (kind === 'sun') return <svg {...p}><circle cx="24" cy="24" r="9" fill="#F4D68C" stroke="#E0B54A" strokeWidth="1.5" /><g stroke="#E0B54A" strokeWidth="3" strokeLinecap="round"><path d="M24 5v6M24 37v6M5 24h6M37 24h6M10.5 10.5l4 4M33.5 33.5l4 4M10.5 37.5l4-4M33.5 14.5l4-4" /></g></svg>;
+  if (kind === 'tape') return <svg {...p} viewBox="0 0 60 30" width={size * 1.3} height={size * .65}><rect x="3" y="6" width="54" height="18" rx="3" fill="#F9D0CE" opacity=".92" stroke="#E8B0AE" /></svg>;
+  if (kind === 'arrow') return <svg {...p}><path d="M6 24h34M30 13l11 11-11 11" fill="none" stroke="#673C33" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+  if (kind === 'smile') return <svg {...p}><path d="M8 20 Q24 36 40 20" fill="none" stroke="#673C33" strokeWidth="4.5" strokeLinecap="round" /></svg>;
+  return <svg {...p}><circle cx="24" cy="24" r="19" fill="#B2AB2B" /><path d="M14 25l7 7 13-14" fill="none" stroke="#FBEFCB" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+}
+const itemW = (it) => it.type === 'photo' ? 150 : it.type === 'note' ? 148 : it.type === 'idea' ? 170 : it.type === 'text' ? 220 : 60;
+
+function BoardPiece({ it, selected, onDown, authorFirst }) {
+  const c = it.content || {};
+  const base = { position: 'absolute', left: it.x, top: it.y, width: itemW(it), transform: `rotate(${it.rot || 0}deg)`, touchAction: 'none', cursor: 'grab', userSelect: 'none', outline: selected ? '3px solid #D14C18' : 'none', outlineOffset: 3, borderRadius: 8, zIndex: selected ? 5 : 1 };
+  let body = null;
+  if (it.type === 'photo') body = <div style={{ background: '#FFFBEE', padding: '8px 8px 10px', borderRadius: 6, boxShadow: '0 10px 18px rgba(103,60,51,.25)' }}><span style={{ position: 'absolute', top: -9, left: '50%', marginLeft: -26, width: 52, height: 17, background: 'rgba(249,208,206,.9)', borderRadius: 3 }} />{c.image ? <img src={c.image} alt="" draggable={false} style={{ width: '100%', height: 130, objectFit: 'cover', borderRadius: 3, display: 'block', pointerEvents: 'none' }} /> : <div style={{ height: 130, background: '#F4D68C', borderRadius: 3 }} />}<div style={{ fontStyle: 'italic', fontWeight: 600, fontSize: 13, marginTop: 8, color: INK, minHeight: 16 }}>{c.caption || ''}</div></div>;
+  else if (it.type === 'note') body = <div style={{ background: it.paper || '#F8DFA0', padding: '14px 14px 12px', borderRadius: 6, boxShadow: '0 10px 18px rgba(103,60,51,.22)', color: INK, minHeight: 100 }}><span style={{ position: 'absolute', top: -5, left: '50%', marginLeft: -5, width: 10, height: 10, borderRadius: 99, background: '#4E2A23' }} /><div style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 19, lineHeight: 1.1, letterSpacing: '-.02em', overflowWrap: 'anywhere' }}>{c.text}</div>{authorFirst && <div style={{ fontSize: 11, opacity: .6, marginTop: 14 }}>{authorFirst}</div>}</div>;
+  else if (it.type === 'idea') body = <div style={{ background: it.paper || '#EAD9AC', padding: '12px 14px', borderRadius: 14, boxShadow: '0 10px 18px rgba(103,60,51,.2)', color: INK }}><div style={{ fontSize: 9.5, letterSpacing: '.16em', fontWeight: 700, opacity: .6 }}>FROM IDEAS</div><div style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 17, lineHeight: 1.1, marginTop: 4, overflowWrap: 'anywhere' }}>{c.title}</div>{c.sub && <div style={{ fontSize: 12, opacity: .75, marginTop: 4 }}>{c.sub}</div>}</div>;
+  else if (it.type === 'text') body = <div style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 900, fontSize: 30, lineHeight: 1, letterSpacing: '-.04em', color: INK, overflowWrap: 'anywhere' }}>{c.text}</div>;
+  else body = <Sticker kind={c.kind} />;
+  return <div data-board-item={it.type} onPointerDown={(e) => onDown(e, it)} onClick={(e) => e.stopPropagation()} style={base}>{body}</div>;
+}
+
+function Sheet({ children, onClose, tall }) {
+  return <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100002, background: 'rgba(78,42,35,.45)', display: 'flex', alignItems: 'flex-end' }}><div className="soft-sheet" onClick={e => e.stopPropagation()} style={{ width: '100%', maxHeight: tall ? '90vh' : '80vh', overflowY: 'auto', borderRadius: '34px 34px 0 0', background: '#FBEFCB', color: INK, padding: '22px 18px calc(22px + env(safe-area-inset-bottom))' }}>{children}</div></div>;
+}
+const Swatches = ({ value, onPick }) => <div style={{ display: 'flex', gap: 10 }}>{PAPERS.map(c => <button key={c} data-paper={c} aria-label="Paper colour" onClick={() => onPick(c)} style={{ width: 38, height: 38, borderRadius: 999, background: c, border: value === c ? '3px solid #673C33' : '2px solid rgba(103,60,51,.25)' }} />)}</div>;
+
+export function SoftBoard({ cloud, Avatar, signedIn, board, friends, ideaChoices, onClose }) {
+  const boardId = board.id;
+  const [items, setItems] = React.useState(null);
+  const [members, setMembers] = React.useState(board.members || []);
+  const [err, setErr] = React.useState('');
+  const [sel, setSel] = React.useState(null);
+  const [menu, setMenu] = React.useState(null); // { x, y }
+  const [sheet, setSheet] = React.useState(null); // note | idea | decorate | caption | members
+  const [text, setText] = React.useState('');
+  const [bigText, setBigText] = React.useState(false);
+  const [paper, setPaper] = React.useState('#F8DFA0');
+  const [scale, setScale] = React.useState(1);
+  const wrapRef = React.useRef(null);
+  const fileRef = React.useRef(null);
+  const drag = React.useRef(null);
+  const posRef = React.useRef({ x: 24, y: 24 });
+  React.useEffect(() => { const prev = document.body.style.overflow; document.body.style.overflow = 'hidden'; return () => { document.body.style.overflow = prev; }; }, []);
+  React.useEffect(() => { const f = () => { if (wrapRef.current) setScale(wrapRef.current.clientWidth / BW); }; f(); window.addEventListener('resize', f); return () => window.removeEventListener('resize', f); }, []);
+  const load = React.useCallback(async () => { if (drag.current) return; try { const r = await cloud.boardItems(boardId); setItems(r); setErr(''); } catch (e) { setItems(prev => prev || []); setErr(boardSetup(e) ? 'setup' : 'Could not load the board.'); } }, [boardId]); // eslint-disable-line
+  React.useEffect(() => { load(); const id = setInterval(load, 6000); return () => clearInterval(id); }, [load]);
+  React.useEffect(() => { cloud.boardMembers(boardId).then(setMembers).catch(() => {}); }, [boardId]); // eslint-disable-line
+  const nameOf = (uid) => { const m = members.find(x => x.user_id === uid); return m ? String(m.display_name || m.name || '').split(' ')[0] : ''; };
+  const avOf = (uid) => { const f = (friends || []).find(x => x.userId === uid); return f ? f.avatar : ''; };
+  const list = items || [];
+  const nextPos = () => { if (posRef.current.tap) { const p = posRef.current.tap; posRef.current.tap = null; return p; } const n = list.length; const maxY = list.reduce((a, i) => Math.max(a, i.y), 0); return { x: 24 + (n % 2) * 170, y: n < 2 ? 24 : Math.max(24, maxY - 20 + (n % 2 ? 0 : 150)) }; };
+  const addItem = async (type, content, pp) => {
+    setSheet(null); setMenu(null); const p = pp || nextPos(); const rot = Math.round((Math.random() * 10 - 5) * 10) / 10;
+    try { const id = await cloud.addBoardItem(boardId, type, content, Math.round(p.x), Math.round(p.y), rot, type === 'note' ? paper : ''); await load(); if (id && type === 'photo') { setSel(id); } } catch (e) { setErr(boardSetup(e) ? 'setup' : 'Could not add that.'); }
+  };
+  const onPhoto = async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; try { const url = await cloud.uploadPostImage(await shrinkImage(f)); await addItem('photo', { image: url, caption: '' }); } catch (er) { setErr('That photo could not be added.'); } };
+  const onDown = (e, it) => {
+    e.stopPropagation(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
+    drag.current = { id: it.id, sx: e.clientX, sy: e.clientY, ox: it.x, oy: it.y, moved: false };
+    const move = (ev) => { const d = drag.current; if (!d) return; const dx = (ev.clientX - d.sx) / scale, dy = (ev.clientY - d.sy) / scale; if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true; if (d.moved) setItems(prev => (prev || []).map(i => i.id === d.id ? { ...i, x: Math.max(-30, Math.min(BW - 40, d.ox + dx)), y: Math.max(0, d.oy + dy) } : i)); };
+    const up = async () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); const d = drag.current; drag.current = null; if (!d) return; if (!d.moved) { setSel(s => s === d.id ? null : d.id); setMenu(null); return; } setItems(prev => { const cur = (prev || []).find(i => i.id === d.id); if (cur) cloud.moveBoardItem(d.id, Math.round(cur.x), Math.round(cur.y)).catch(() => {}); return prev; }); };
+    window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+  };
+  const onCanvas = (e) => { if (!wrapRef.current) return; const r = wrapRef.current.getBoundingClientRect(); const x = Math.max(0, Math.min(BW - 150, (e.clientX - r.left) / scale - 70)); const y = Math.max(0, (e.clientY - r.top) / scale - 50); posRef.current.tap = { x, y }; setSel(null); setMenu({ x, y }); };
+  const selItem = list.find(i => i.id === sel);
+  const del = async () => { const id = sel; setSel(null); setItems(prev => (prev || []).filter(i => i.id !== id)); try { await cloud.deleteBoardItem(id); } catch (e) { /* ignore */ } load(); };
+  const saveCaption = async () => { if (!selItem) return; const c = { ...(selItem.content || {}) }; if (selItem.type === 'photo') c.caption = text.slice(0, 60); else c.text = text.slice(0, 200); setSheet(null); setItems(prev => (prev || []).map(i => i.id === selItem.id ? { ...i, content: c } : i)); try { await cloud.updateBoardItem(selItem.id, c, selItem.paper); } catch (e) { /* ignore */ } };
+  const setItemPaper = async (c) => { setPaper(c); if (selItem && (selItem.type === 'note' || selItem.type === 'idea')) { setItems(prev => (prev || []).map(i => i.id === selItem.id ? { ...i, paper: c } : i)); try { await cloud.updateBoardItem(selItem.id, selItem.content, c); } catch (e) { /* ignore */ } } };
+  const addMember = async (fr) => { try { await cloud.addBoardMember(boardId, fr.userId); setMembers(await cloud.boardMembers(boardId)); } catch (e) { /* ignore */ } setSheet(null); };
+  const H = Math.max(640, list.reduce((a, i) => Math.max(a, i.y + 220), 0) + 160);
+  const memberFirsts = members.map(m => String(m.display_name || m.name || '').split(' ')[0]).filter(Boolean);
+  const withTxt = memberFirsts.length > 1 ? 'with ' + memberFirsts.filter(n => n !== nameOf(members.find(x => x.user_id === board.created_by) && board.created_by)).join(' and ') : '';
+  const canEdit = selItem && (selItem.type === 'photo' || selItem.type === 'note' || selItem.type === 'text');
+  const notOnBoard = (friends || []).filter(f => f.userId && !members.some(m => m.user_id === f.userId));
+  return (
+    <div data-soft-board role="dialog" aria-modal="true" className="soft-sheet" style={{ position: 'fixed', inset: 0, zIndex: 100000, background: '#FBEFCB', color: INK, display: 'flex', flexDirection: 'column' }}>
+      <div style={{ padding: 'calc(12px + env(safe-area-inset-top)) 16px 8px', display: 'flex', alignItems: 'center', gap: 10 }}>
+        <button aria-label="Back" data-board-close onClick={onClose} style={{ width: 40, height: 40, borderRadius: 999, border: 0, background: 'rgba(103,60,51,.1)', color: INK, fontSize: 22, lineHeight: 1, flexShrink: 0 }}>‹</button>
+        <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 22, letterSpacing: '-.03em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{board.title}</div>{withTxt && <div style={{ fontSize: 12.5, opacity: .7 }}>{withTxt}</div>}</div>
+        <div style={{ display: 'flex', alignItems: 'center' }}>{members.slice(0, 3).map((m, i) => <span key={m.user_id} style={{ marginLeft: i ? -8 : 0, borderRadius: 999, border: '2px solid #FBEFCB', display: 'inline-block', lineHeight: 0 }}><Avatar src={avOf(m.user_id)} name={m.display_name || m.name} size={30} /></span>)}
+          <button data-board-add-member aria-label="Add a friend" onClick={() => setSheet('members')} style={{ marginLeft: 6, width: 32, height: 32, borderRadius: 999, border: 0, background: '#4E2A23', color: '#FBEFCB', fontSize: 20, lineHeight: 1 }}>+</button></div>
+      </div>
+      {err === 'setup' && <div data-board-setup style={{ margin: '0 16px 8px', borderRadius: 18, padding: 12, background: TONE.sand, fontSize: 13 }}>Boards need one setup step: run UPGRADE_BOARDS.sql in Supabase.</div>}
+      {err && err !== 'setup' && <div style={{ margin: '0 16px 8px', fontSize: 13 }}>{err}</div>}
+      <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', position: 'relative' }}>
+        <div ref={wrapRef} data-board-canvas onClick={onCanvas} style={{ position: 'relative', width: '100%', height: H * scale, backgroundImage: 'radial-gradient(rgba(103,60,51,.2) 1.3px, transparent 1.6px)', backgroundSize: '22px 22px' }}>
+          <div style={{ position: 'absolute', left: 0, top: 0, width: BW, height: H, transform: `scale(${scale})`, transformOrigin: '0 0' }}>
+            {list.map(it => <BoardPiece key={it.id} it={it} selected={sel === it.id} onDown={onDown} authorFirst={it.type === 'note' && !it.mine ? nameOf(it.user_id) : ''} />)}
+            {menu && <span style={{ position: 'absolute', left: menu.x + 56, top: menu.y + 38, width: 34, height: 34, borderRadius: 999, border: '3px solid #673C33', background: 'rgba(255,251,238,.8)', pointerEvents: 'none' }} />}
+            {list.length === 0 && items && <div style={{ position: 'absolute', left: 30, right: 30, top: 120, textAlign: 'center', fontSize: 15, opacity: .7 }}>An empty board. Tap anywhere to pin a photo, a note, an idea or a sticker.</div>}
+          </div>
+        </div>
+      </div>
+      {menu && <div data-board-menu style={{ position: 'fixed', left: 16, right: 16, bottom: 'calc(96px + env(safe-area-inset-bottom))', zIndex: 3, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, padding: 10, borderRadius: 28, background: '#FFFBEE', boxShadow: '0 16px 34px rgba(78,42,35,.3)' }}>
+        {[['photo', 'Photo'], ['note', 'Note'], ['idea', 'From Ideas'], ['sticker', 'Sticker']].map(([k, l], i) => <button key={k} data-board-add={k} onClick={() => start(k)} className={i % 3 === 1 ? 'soft-sand' : 'soft-sand'} style={{ border: 0, borderRadius: 22, padding: '16px 10px', fontWeight: 700, fontSize: 15, background: i % 3 === 1 ? TONE.sand : 'linear-gradient(160deg,#D9D56A,#B2AB2B)' }}>{l}</button>)}
+      </div>}
+      {selItem && <div data-board-selbar style={{ position: 'fixed', left: 16, right: 16, bottom: 'calc(92px + env(safe-area-inset-bottom))', zIndex: 4, display: 'flex', gap: 8, justifyContent: 'center' }}>
+        {canEdit && <button data-board-edit onClick={() => { setText(selItem.type === 'photo' ? (selItem.content.caption || '') : (selItem.content.text || '')); setSheet('caption'); }} className="soft-sand" style={{ border: 0, borderRadius: 999, padding: '12px 18px', fontWeight: 700, background: TONE.sand, boxShadow: SH }}>{selItem.type === 'photo' ? 'Caption' : 'Edit'}</button>}
+        {(selItem.type === 'note' || selItem.type === 'idea') && <button data-board-paper onClick={() => setSheet('decorate')} className="soft-sand" style={{ border: 0, borderRadius: 999, padding: '12px 18px', fontWeight: 700, background: TONE.sand, boxShadow: SH }}>Paper</button>}
+        <button data-board-delete onClick={del} className="soft-dark" style={{ border: 0, borderRadius: 999, padding: '12px 18px', fontWeight: 700, background: TONE.for, boxShadow: SH }}>Remove</button>
+      </div>}
+      <div style={{ padding: '10px 16px calc(14px + env(safe-area-inset-bottom))', display: 'flex', justifyContent: 'center' }}>
+        <div data-board-bar className="soft-dark" style={{ display: 'flex', gap: 4, padding: '8px 10px', borderRadius: 999, background: TONE.for, boxShadow: SH }}>
+          {[['photo', 'Photo'], ['note', 'Note'], ['idea', 'Idea'], ['sticker', 'Sticker']].map(([k, l]) => <button key={k} data-board-bar-add={k} onClick={() => start(k)} className="soft-dark" style={{ border: 0, background: 'transparent', padding: '8px 16px', fontWeight: 700, fontSize: 13 }}>{l}</button>)}
+        </div>
+      </div>
+      <input ref={fileRef} type="file" accept="image/*" onChange={onPhoto} style={{ display: 'none' }} />
+      {sheet === 'note' && <Sheet onClose={() => setSheet(null)}>
+        <Big size={30}>{bigText ? 'Big words' : 'A note'}</Big>
+        <div style={{ display: 'flex', gap: 8, margin: '12px 0' }}>{[[false, 'Sticky note'], [true, 'Big words']].map(([v, l]) => <button key={l} onClick={() => setBigText(v)} className={bigText === v ? 'soft-light' : 'soft-sand'} style={{ border: 0, borderRadius: 999, padding: '9px 16px', fontWeight: 700, fontSize: 13.5, background: bigText === v ? TONE.for : 'rgba(103,60,51,.12)' }}>{l}</button>)}</div>
+        <textarea data-board-note-text autoFocus className="soft-field" rows={3} maxLength={200} value={text} onChange={e => setText(e.target.value)} placeholder={bigText ? 'summer wishlist' : 'Pottery day? Sat 11'} style={{ width: '100%', boxSizing: 'border-box', border: 0, borderRadius: 20, padding: '12px 16px', fontSize: 17, background: '#FFFBEE', color: INK, resize: 'none' }} />
+        {!bigText && <div style={{ margin: '12px 0 4px' }}><Swatches value={paper} onPick={setPaper} /></div>}
+        <Pill data-board-note-pin onClick={() => { if (text.trim()) addItem(bigText ? 'text' : 'note', { text: text.trim() }); }} tone="clay" style={{ width: '100%', marginTop: 12, opacity: text.trim() ? 1 : .5 }}>Pin it</Pill>
+      </Sheet>}
+      {sheet === 'caption' && <Sheet onClose={() => setSheet(null)}>
+        <Big size={28}>{selItem && selItem.type === 'photo' ? 'Caption' : 'Edit'}</Big>
+        <input data-board-caption autoFocus className="soft-field" value={text} maxLength={selItem && selItem.type === 'photo' ? 60 : 200} onChange={e => setText(e.target.value)} placeholder="canal day" style={{ width: '100%', boxSizing: 'border-box', marginTop: 12, border: 0, borderRadius: 999, padding: '14px 18px', fontSize: 16, background: '#FFFBEE', color: INK }} />
+        <Pill onClick={saveCaption} tone="clay" style={{ width: '100%', marginTop: 12 }}>Done</Pill>
+      </Sheet>}
+      {sheet === 'idea' && <Sheet onClose={() => setSheet(null)} tall>
+        <Big size={30}>From Ideas</Big>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
+          {(ideaChoices || []).length === 0 && <div style={{ fontSize: 14, opacity: .75 }}>Save ideas with the heart in Ideas first, or pin one from its page.</div>}
+          {(ideaChoices || []).slice(0, 30).map((d, i) => <button key={i} data-board-idea-choice onClick={() => addItem('idea', { title: d.title, sub: [d.sub1, d.price, d.distance].filter(Boolean).join(' · ') })} className="soft-sand" style={{ border: 0, borderRadius: 22, padding: '13px 18px', textAlign: 'left', background: TONE.sand, fontWeight: 700 }}>{d.title}<div style={{ fontSize: 12, opacity: .7, fontWeight: 500 }}>{[d.sub1, d.distance].filter(Boolean).join(' · ')}</div></button>)}
+        </div>
+      </Sheet>}
+      {sheet === 'decorate' && <Sheet onClose={() => setSheet(null)} tall>
+        <Big size={30}>Decorate</Big>
+        {sel && selItem && (selItem.type === 'note' || selItem.type === 'idea') ? <><Cap style={{ margin: '14px 0 8px' }}>Paper</Cap><Swatches value={selItem.paper || paper} onPick={setItemPaper} /></> : <>
+          <Cap style={{ margin: '14px 0 8px' }}>Stickers</Cap>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 10 }}>{STICKERS.map((k, i) => <button key={k} data-board-sticker={k} onClick={() => addItem('sticker', { kind: k })} style={{ border: 0, borderRadius: 22, aspectRatio: '1 / 1', display: 'grid', placeItems: 'center', background: i % 3 === 1 ? TONE.sand : 'linear-gradient(160deg,#D9D56A,#B2AB2B)' }}><Sticker kind={k} size={46} /></button>)}</div></>}
+        <Pill onClick={() => setSheet(null)} tone="for" style={{ width: '100%', marginTop: 16 }}>Done</Pill>
+      </Sheet>}
+      {sheet === 'members' && <Sheet onClose={() => setSheet(null)}>
+        <Big size={28}>Add a friend</Big>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
+          {notOnBoard.length === 0 && <div style={{ fontSize: 14, opacity: .75 }}>Everyone you can add is already here.</div>}
+          {notOnBoard.map(f => <button key={f.userId} data-board-friend onClick={() => addMember(f)} className="soft-sand" style={{ display: 'flex', alignItems: 'center', gap: 10, border: 0, borderRadius: 999, padding: '8px 16px 8px 8px', background: TONE.sand, fontWeight: 700, textAlign: 'left' }}><Avatar src={f.avatar} name={f.name} size={34} />{f.name}</button>)}
+        </div>
+        <div style={{ fontSize: 12.5, opacity: .65, marginTop: 12 }}>Everyone on the board can add and move things.</div>
+      </Sheet>}
+    </div>
+  );
+  function start(k) {
+    setMenu(null);
+    if (k === 'photo') { if (fileRef.current) fileRef.current.click(); }
+    else if (k === 'note') { setText(''); setBigText(false); setSheet('note'); }
+    else if (k === 'idea') setSheet('idea');
+    else { setSel(null); setSheet('decorate'); }
+  }
+}
+
+
+// Boards list + new board (inside Friends > Together)
+const boardTone = (i) => ['sand', 'clay', 'moss'][i % 3];
+function MiniPreview({ items }) {
+  const it = (items || []).slice(0, 4);
+  return <div style={{ position: 'relative', height: 92, borderRadius: 18, background: '#FFFBEE', backgroundImage: 'radial-gradient(rgba(103,60,51,.18) 1px, transparent 1.4px)', backgroundSize: '10px 10px', overflow: 'hidden' }}>
+    {it.length === 0 && <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', fontSize: 11, opacity: .5 }}>Empty</div>}
+    {it.map((p, i) => { const c = p.content || {}; const st = { position: 'absolute', left: 8 + (i % 2) * 52 + (i > 1 ? 8 : 0), top: 8 + Math.floor(i / 2) * 36, width: 46, height: 36, borderRadius: 6, transform: `rotate(${(i % 2 ? 4 : -5)}deg)`, boxShadow: '0 3px 6px rgba(103,60,51,.2)', overflow: 'hidden' };
+      if (p.type === 'photo') return <div key={i} style={{ ...st, background: '#fff' }}>{c.image && <img src={c.image} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />}</div>;
+      if (p.type === 'note') return <div key={i} style={{ ...st, background: p.paper || '#F8DFA0' }} />;
+      if (p.type === 'idea') return <div key={i} style={{ ...st, background: '#EAD9AC' }} />;
+      return <div key={i} style={{ ...st, width: 26, height: 26, borderRadius: 999, background: '#F4D68C', boxShadow: 'none' }} />; })}
+  </div>;
+}
+export function NewBoardSheet({ cloud, Avatar, friends, onClose, onCreated, firstTitle, onBeforeCreate }) {
+  const [title, setTitle] = React.useState(firstTitle || '');
+  const [pickIds, setPickIds] = React.useState([]);
+  const [busy, setBusy] = React.useState(false);
+  const [err, setErr] = React.useState('');
+  const fr = (friends || []).filter(f => f.userId);
+  const create = async () => { if (busy) return; setBusy(true); setErr(''); try { const id = await cloud.createBoard(title.trim() || 'New board', pickIds); if (!id) throw new Error('Could not create the board.'); onCreated && onCreated({ id, title: title.trim() || 'New board', created_by: null, members: [] }); } catch (e) { setErr(boardSetup(e) ? 'Boards need one setup step: run UPGRADE_BOARDS.sql in Supabase.' : String(e.message || 'Could not create the board.')); } setBusy(false); };
+  return <Sheet onClose={onClose} tall>
+    <Big size={30}>New board</Big>
+    <input data-newboard-title autoFocus className="soft-field" value={title} maxLength={60} onChange={e => setTitle(e.target.value)} placeholder="Summer ideas" style={{ width: '100%', boxSizing: 'border-box', margin: '12px 0', border: 0, borderRadius: 999, padding: '14px 18px', fontSize: 16, background: '#FFFBEE', color: INK }} />
+    <Cap style={{ marginBottom: 8 }}>Who is on it</Cap>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      {fr.length === 0 && <div style={{ fontSize: 14, opacity: .75 }}>Add friends first, then you can share a board with them. You can still make a board just for you.</div>}
+      {fr.map(f => { const on = pickIds.includes(f.userId); return <button key={f.userId} data-newboard-friend aria-pressed={on} onClick={() => setPickIds(on ? pickIds.filter(x => x !== f.userId) : [...pickIds, f.userId])} className={on ? 'soft-dark' : 'soft-sand'} style={{ display: 'flex', alignItems: 'center', gap: 10, border: 0, borderRadius: 999, padding: '8px 16px 8px 8px', background: on ? TONE.for : TONE.sand, fontWeight: 700, textAlign: 'left' }}><Avatar src={f.avatar} name={f.name} size={34} /><span style={{ flex: 1 }}>{f.name}</span>{on && <span>✓</span>}</button>; })}
+    </div>
+    {err && <div style={{ fontSize: 13, marginTop: 10 }}>{err}</div>}
+    <Pill data-newboard-create onClick={create} tone="clay" style={{ width: '100%', marginTop: 14 }}>{busy ? 'Making it…' : 'Create board'}</Pill>
+    <div style={{ fontSize: 12.5, opacity: .65, marginTop: 10 }}>Photos, notes, ideas and stickers. Everyone on the board can add.</div>
+  </Sheet>;
+}
+function BoardsSection({ cloud, Avatar, signedIn, friends }) {
+  const [boards, setBoards] = React.useState(null);
+  const [setup, setSetup] = React.useState(false);
+  const [creating, setCreating] = React.useState(false);
+  const load = React.useCallback(() => { if (!signedIn || !cloud || !cloud.myBoards) { setBoards([]); return; } cloud.myBoards().then(setBoards).catch(e => { setBoards([]); if (boardSetup(e)) setSetup(true); }); }, [signedIn]); // eslint-disable-line
+  React.useEffect(() => { load(); const h = () => load(); window.addEventListener('pact-boards-changed', h); return () => window.removeEventListener('pact-boards-changed', h); }, [load]);
+  const open = (b) => window.dispatchEvent(new CustomEvent('pact-board', { detail: b }));
+  const avOf = (uid) => { const f = (friends || []).find(x => x.userId === uid); return f ? f.avatar : ''; };
+  return (
+    <>
+      <Heading>Boards</Heading>
+      {setup && <div data-board-setup className="soft-sand" style={{ borderRadius: 22, padding: 14, background: TONE.sand, fontSize: 13.5 }}>Boards need one setup step: run UPGRADE_BOARDS.sql in Supabase.</div>}
+      <div data-boards-grid style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        {(boards || []).map((b, i) => <div key={b.id} role="button" tabIndex={0} data-board-card onClick={() => open(b)} className={boardTone(i) === 'sand' ? 'soft-sand' : 'soft-dark'} style={{ borderRadius: 28, padding: 12, background: TONE[boardTone(i)], boxShadow: SH, cursor: 'pointer' }}>
+          <MiniPreview items={b.preview} />
+          <div style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 17, margin: '10px 4px 6px', overflowWrap: 'anywhere', lineHeight: 1.1 }}>{b.title}</div>
+          <div style={{ display: 'flex', margin: '0 4px' }}>{(b.members || []).slice(0, 4).map((m, k) => <span key={m.user_id} style={{ marginLeft: k ? -8 : 0, borderRadius: 999, border: '2px solid rgba(255,251,238,.9)', lineHeight: 0 }}><Avatar src={avOf(m.user_id)} name={m.name} size={24} /></span>)}</div>
+        </div>)}
+      </div>
+      {!signedIn && <div style={{ fontSize: 14, opacity: .7 }}>Sign in with an account to share boards and jars with friends.</div>}
+      {signedIn && boards && boards.length === 0 && !setup && <div style={{ fontSize: 14, opacity: .7 }}>No boards yet. Make one with a friend for trip plans, gift ideas or a summer wishlist.</div>}
+      {!setup && signedIn && <button data-new-board onClick={() => setCreating(true)} className="soft-sand" style={{ borderRadius: 999, padding: '16px 20px', border: '2px dashed rgba(103,60,51,.6)', background: 'transparent', fontWeight: 700, fontSize: 15 }}>+ New board with friends</button>}
+      <div style={{ fontSize: 12.5, opacity: .65 }}>Photos, notes, ideas and stickers. Everyone on the board can add.</div>
+      {creating && <NewBoardSheet cloud={cloud} Avatar={Avatar} friends={friends} onClose={() => setCreating(false)} onCreated={(b) => { setCreating(false); load(); open(b); }} />}
+    </>
+  );
+}
+
+// "Save it to…" from an idea
+export function SoftPinSheet({ cloud, Avatar, idea, friends, isSaved, onToggleSaved, onClose }) {
+  const [boards, setBoards] = React.useState(null);
+  const [newOpen, setNewOpen] = React.useState(false);
+  const [msg, setMsg] = React.useState('');
+  const content = { title: idea.title, sub: [idea.sub1, idea.price, idea.distance].filter(Boolean).join(' · ') };
+  React.useEffect(() => { cloud.myBoards().then(setBoards).catch(e => { setBoards([]); if (boardSetup(e)) setMsg('Boards need one setup step: run UPGRADE_BOARDS.sql in Supabase.'); }); }, []); // eslint-disable-line
+  const pin = async (b) => { try { await cloud.addBoardItem(b.id, 'idea', content, 30 + Math.round(Math.random() * 120), 40 + Math.round(Math.random() * 200), Math.round((Math.random() * 8 - 4) * 10) / 10, ''); window.dispatchEvent(new Event('pact-boards-changed')); setMsg('Pinned to ' + b.title + '.'); setTimeout(onClose, 700); } catch (e) { setMsg('Could not pin that.'); } };
+  const Row = ({ icon, t, d, on, onClick, tone }) => <button onClick={onClick} className={tone === 'sand' ? 'soft-sand' : 'soft-dark'} style={{ display: 'flex', alignItems: 'center', gap: 12, width: '100%', border: on ? '3px solid #673C33' : 0, borderRadius: 24, padding: '13px 16px', textAlign: 'left', background: TONE[tone], boxShadow: SH }}><span style={{ width: 38, height: 38, borderRadius: 999, background: '#4E2A23', display: 'grid', placeItems: 'center', flexShrink: 0, fontSize: 16, color: '#FBEFCB' }}>{icon}</span><span style={{ flex: 1, minWidth: 0 }}><span style={{ display: 'block', fontWeight: 800, fontSize: 16 }}>{t}</span><span style={{ display: 'block', fontSize: 12.5, opacity: .75 }}>{d}</span></span>{on && <span style={{ fontSize: 18 }}>✓</span>}</button>;
+  return <>
+    <Sheet onClose={onClose} tall>
+      <div style={{ fontSize: 12, opacity: .65, fontWeight: 700 }}>{idea.title}</div>
+      <Big size={30}>Save it to…</Big>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14 }}>
+        <Row icon="♥" t="Saved" d="Just for you" on={isSaved} onClick={onToggleSaved} tone="sand" />
+        {(boards || []).map((b, i) => <Row key={b.id} icon="◎" t={b.title} d={`Pin it to your shared board${(b.members || []).length > 1 ? ', with ' + (b.members || []).map(m => String(m.name || '').split(' ')[0]).slice(0, 3).join(' and ') : ''}`} onClick={() => pin(b)} tone={i % 2 ? 'sand' : 'moss'} />)}
+        <Row icon="+" t="Start a new board" d="Pick who is on it" onClick={() => setNewOpen(true)} tone="sand" />
+      </div>
+      {msg && <div data-pin-msg style={{ fontSize: 13.5, marginTop: 12 }}>{msg}</div>}
+      <Pill onClick={onClose} tone="for" style={{ width: '100%', marginTop: 16 }}>Done</Pill>
+    </Sheet>
+    {newOpen && <NewBoardSheet cloud={cloud} Avatar={Avatar} friends={friends} firstTitle="" onClose={() => setNewOpen(false)} onCreated={async (b) => { setNewOpen(false); await pin(b); }} />}
+  </>;
 }
