@@ -8359,7 +8359,7 @@ function AppInner({ onReset }) {
         {activeTab === 'feed' && lookNow === 'soft' && (
           <div className="np-skin space-y-4 animate-in fade-in duration-300">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}><Title>Your friends</Title></div>
-            <SoftFeed onRecaps={() => { setSocialSub('wrapped'); setActiveTab('social'); }} cloud={cloud} Avatar={Avatar} signedIn={!!(authUser && authUser.cloud)} upcoming={tasks.filter(t => t.date >= todayDateStr() && t.status !== 'done').sort((a, b) => (a.date + (a.startTime || '')).localeCompare(b.date + (b.startTime || ''))).slice(0, 6).map(t => ({ id: t.id, title: t.title, when: `${prettyDate(t.date)}${t.startTime ? ', ' + t.startTime : ''}` }))} />
+            <SoftFeed tasks={tasks} cloud={cloud} Avatar={Avatar} signedIn={!!(authUser && authUser.cloud)} upcoming={tasks.filter(t => t.date >= todayDateStr() && t.status !== 'done').sort((a, b) => (a.date + (a.startTime || '')).localeCompare(b.date + (b.startTime || ''))).slice(0, 6).map(t => ({ id: t.id, title: t.title, when: `${prettyDate(t.date)}${t.startTime ? ', ' + t.startTime : ''}` }))} />
           </div>
         )}
         {activeTab === 'social' && (
