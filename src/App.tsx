@@ -7,7 +7,7 @@ import FrontPage, { JobFace } from './v10.jsx';
 import PushCheck from './push.jsx';
 import PlannerWizard from './planner.jsx';
 import { LOOK_KEY, readStoredLook, applyLook } from './look.js';
-import { SoftHome, SoftPlanBody, SoftIdeas } from './soft.jsx';
+import { SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth } from './soft.jsx';
 import { InboxSheet, ShareSheet, ShareCard, ReplyBubble, SwipeRow, ArchiveSheet, packShare, packReply, parseShare, previewOf, shrinkPhoto } from './inbox.jsx';
 import { SITUATIONS, SIT_HINTS, presetPatch, hasSit, comfortOf, ZOOM, LifePanel, EnergyCard, CalmHome, JobHunt, TermPanel, RotaPanel, rotaEvents, CarePanel, BudgetCard, CirclePanel, priceNum, budgetLeft, budgetPass, dstr as gDstr } from './groups.jsx';
 import {
@@ -2547,6 +2547,7 @@ function SkillIndex({ branches, domain, onDomain, onOpen, invites, onAccept, onD
   const top = rows[0];
   const pick = rows.find(r => r.next);
   const title = !top ? 'Start your skills index.' : top.delta > 0 ? `${top.sk.name} up ${top.delta}% this week.` : 'Pick a skill and make a start.';
+  if (typeof document !== 'undefined' && document.documentElement.getAttribute('data-pact-look') === 'soft') return <SoftGrowth rows={rows} domain={domain} onDomain={onDomain} onOpen={onOpen} invites={invites} onAccept={onAccept} onDecline={onDecline} onNew={onNew} strip={strip} top={rows.find(r => r.next)} />;
   return (
     <div data-skill-index>
       <KickerRow label="Development" right={<span style={kickerRightStyle}><button data-domain-work onClick={() => onDomain('work')} style={{ background: 'none', border: 0, padding: 0, letterSpacing: 'inherit', textTransform: 'inherit', color: domain === 'work' ? '#1B2A22' : '#5A675F', fontWeight: domain === 'work' ? 700 : 400, textDecoration: domain === 'work' ? 'underline' : 'none' }}>Work</button> &middot; <button data-domain-personal onClick={() => onDomain('personal')} style={{ background: 'none', border: 0, padding: 0, letterSpacing: 'inherit', textTransform: 'inherit', color: domain === 'personal' ? '#1B2A22' : '#5A675F', fontWeight: domain === 'personal' ? 700 : 400, textDecoration: domain === 'personal' ? 'underline' : 'none' }}>Personal</button></span>} />

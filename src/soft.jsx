@@ -177,3 +177,40 @@ export function SoftIdeas({ items, cat, cats, onCat, savedCount, showFavs, onFav
     </div>
   );
 }
+
+// ---------- Growth (Development) ----------
+export function SoftGrowth({ rows, domain, onDomain, onOpen, invites, onAccept, onDecline, onNew, strip, top, title }) {
+  const avg = rows.length ? Math.round(rows.reduce((a, r) => a + r.pct, 0) / rows.length) : 0;
+  const climbing = rows.filter(r => r.delta > 0).length;
+  return (
+    <div data-skill-index data-soft-growth style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 90 }}>
+      <div style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(27,42,34,.09)' }}>
+        {[['work', 'Work'], ['personal', 'Personal']].map(([k, l]) => <button key={k} data-domain-work={k === 'work' ? '' : undefined} data-domain-personal={k === 'personal' ? '' : undefined} aria-pressed={domain === k} onClick={() => onDomain(k)} style={{ flex: 1, border: 0, borderRadius: 999, padding: '11px 0', fontWeight: 700, fontSize: 14, background: domain === k ? TONE.for : 'transparent', color: domain === k ? '#F4EFE4' : 'inherit', boxShadow: domain === k ? '0 6px 14px rgba(20,38,30,.25), inset 0 1px 0 rgba(255,255,255,.2)' : 'none' }}>{l}</button>)}
+      </div>
+      {invites.map(v => <Tile key={v.id} tone="clay" as="div" data-buddy-invite style={{ borderRadius: 26 }}>
+        <Cap>Invitation</Cap><div style={{ marginTop: 6, fontSize: 15 }}><b>{v.friend_name}</b> wants to learn <b>{v.skill}</b> with you.</div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 12 }}><Pill tone="sand" data-buddy-join onClick={() => onAccept(v)} style={{ padding: '9px 18px', fontSize: 13 }}>Join them</Pill><Pill tone="for" data-buddy-decline onClick={() => onDecline(v)} style={{ padding: '9px 18px', fontSize: 13 }}>Not now</Pill></div>
+      </Tile>)}
+      <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 1fr', gridTemplateRows: 'auto auto', gap: 12 }}>
+        <Tile tone="for" as="div" style={{ gridRow: '1 / 3', minHeight: 230 }}>
+          <Cap style={{ color: '#E9C9A8' }}>Overall</Cap><Big size={84} style={{ marginTop: 6 }}>{avg}<span style={{ fontSize: 34 }}>%</span></Big><div style={{ fontSize: 13, opacity: .85, marginTop: 8 }}>{rows.length} {rows.length === 1 ? 'skill' : 'skills'} on the go</div>
+        </Tile>
+        <Tile tone="clay" as="div" style={{ minHeight: 108 }}><Cap>This week</Cap><Big size={40} style={{ marginTop: 6 }}>{climbing}</Big><div style={{ fontSize: 12, opacity: .9, marginTop: 4 }}>{climbing === 1 ? 'skill moving' : 'skills moving'}</div></Tile>
+        <Tile tone="sand" as="div" style={{ minHeight: 108 }}><Cap>Next up</Cap><Big size={top && top.next ? 18 : 22} style={{ marginTop: 6 }}>{top && top.next ? top.next.title : 'All caught up'}</Big></Tile>
+      </div>
+      <div className="soft-sand" style={{ borderRadius: 26, padding: '12px 14px', background: TONE.sand, boxShadow: SH }}>{strip}</div>
+      <Cap style={{ margin: '4px 4px 0' }}>Skills</Cap>
+      {rows.length === 0 && <Tile tone="sand" as="div"><Big size={20}>No skills yet</Big><div style={{ fontSize: 13, opacity: .7, marginTop: 4 }}>Tap “List a new skill” below.</div></Tile>}
+      {rows.map(({ b, sk, pct, delta, next }, i) => (
+        <Tile key={sk.id} tone={['sand', 'for', 'sand', 'moss'][i % 4]} data-skill-row={sk.id} onClick={() => onOpen(b.id, sk.id)} style={{ borderRadius: 26, padding: '16px 18px', gap: 10 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', width: '100%' }}>
+            <Big size={22}>{sk.name}</Big><Big size={26}>{pct}%</Big>
+          </div>
+          <div style={{ height: 10, borderRadius: 99, background: 'rgba(0,0,0,.14)', width: '100%', overflow: 'hidden' }}><div style={{ width: pct + '%', height: '100%', borderRadius: 99, background: i % 4 === 1 || i % 4 === 3 ? '#E9C9A8' : '#C8643C' }} /></div>
+          <div style={{ fontSize: 12, opacity: .8, display: 'flex', justifyContent: 'space-between', width: '100%' }}><span>{next ? next.title : 'All chapters done'}</span><span>{delta > 0 ? '▲ ' + delta : ''}</span></div>
+        </Tile>
+      ))}
+      <Pill data-new-skill onClick={onNew} tone="clay">+ List a new skill</Pill>
+    </div>
+  );
+}

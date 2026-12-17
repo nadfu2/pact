@@ -388,6 +388,9 @@ Tests: `test/v9.mjs` (52 checks). `test/v8.mjs` now expects the Energy button on
 - Medicine ticks and meal ticks now reset automatically at midnight (water, pages, energy, care and mood were already per-day).
 - "Today at a glance" flag follows the updated green accent in dark mode.
 
+## v10.43: Growth rebuilt (Soft look)
+- Development is a new component (SoftGrowth): Work/Personal switch, overall tile, this-week and next-up tiles, skills as progress tiles.
+
 ## v10.42: Ideas rebuilt (Soft look)
 - Ideas is a new component (SoftIdeas): search pill, category pills, big pick-of-the-day card, Add to a plan, Surprise me and Adventurous tiles, filter button and panel, tile grid. Same data, filters and favourites.
 
