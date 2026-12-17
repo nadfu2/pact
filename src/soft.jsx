@@ -488,14 +488,14 @@ export function SoftFeed({ cloud, Avatar, signedIn, upcoming, onRecaps }) {
         const byUser = []; cards.slice().sort((a, b) => new Date(a.created_at) - new Date(b.created_at)).forEach(p => { let g = byUser.find(x => x.id === p.user_id); if (!g) { g = { id: p.user_id, items: [], first: p }; byUser.push(g); } g.items.push(p); });
         byUser.sort((a, b) => (a.first.mine ? -1 : b.first.mine ? 1 : new Date(b.items[b.items.length - 1].created_at) - new Date(a.items[a.items.length - 1].created_at)));
         const mineG = byUser.find(g => g.first.mine);
-        const row = mineG ? byUser : [{ id: 'me-add', add: true, items: [] }, ...byUser];
+        const row = [{ id: 'me-add', add: true, items: [] }, ...byUser];
         return <div data-postcard-row><Cap style={{ margin: '2px 4px 8px' }}>Postcards · last 24 hours</Cap>
           <div className="no-scrollbar" style={{ display: 'flex', gap: 12, overflowX: 'auto', padding: '2px 4px 6px' }}>
             {row.map(g => <button key={g.id} data-postcard-open={g.id} onClick={() => g.add ? window.dispatchEvent(new Event('pact-postcard')) : setViewer(g.items)} style={{ border: 0, background: 'none', padding: 0, flex: '0 0 auto', textAlign: 'center', color: 'inherit' }}>
-              <span style={{ display: 'block', position: 'relative', width: 66, height: 82, borderRadius: 24, boxShadow: g.add ? 'none' : '0 0 0 3px #D14C18', padding: 0 }}>
-                <span style={{ display: 'block', width: 66, height: 82, borderRadius: 24, overflow: 'hidden', border: '3px solid #FBEFCB', boxSizing: 'border-box' }}>{g.add ? <span style={{ display: 'flex', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', background: 'rgba(103,60,51,.1)' }}><CamIcon size={22} /></span> : <Avatar src={g.first.avatar} name={g.first.display_name || g.first.username} size={56} />}</span>
+              <span style={{ display: 'block', position: 'relative', width: 74, height: 74, borderRadius: 24, boxShadow: g.add ? 'none' : '0 0 0 3px #D14C18', padding: 0 }}>
+                <span style={{ display: 'block', width: 74, height: 74, borderRadius: 24, overflow: 'hidden', border: g.add ? '2px dashed #D14C18' : '3px solid #FBEFCB', boxSizing: 'border-box' }}>{g.add ? <span style={{ display: 'flex', width: '100%', height: '100%', alignItems: 'center', justifyContent: 'center', gap: 2, background: 'rgba(209,76,24,.1)', color: '#D14C18' }}><CamIcon size={24} /><b style={{ fontSize: 20, lineHeight: 1 }}>+</b></span> : (g.items[g.items.length - 1].image ? <img src={g.items[g.items.length - 1].image} alt='' style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} /> : <Avatar src={g.first.avatar} name={g.first.display_name || g.first.username} size={68} />)}</span>
               </span>
-              <span style={{ display: 'block', fontSize: 11, fontWeight: 600, marginTop: 6, opacity: .8 }}>{g.add ? 'Add' : g.first.mine ? 'You' : (g.first.display_name || g.first.username || '').split(' ')[0]}</span>
+              <span style={{ display: 'block', fontSize: 11, fontWeight: 600, marginTop: 6, opacity: .8 }}>{g.add ? 'Postcard' : g.first.mine ? 'You' : (g.first.display_name || g.first.username || '').split(' ')[0]}</span>
             </button>)}
           </div></div>;
       })()}
