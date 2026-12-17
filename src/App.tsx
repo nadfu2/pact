@@ -7,7 +7,7 @@ import FrontPage, { JobFace } from './v10.jsx';
 import PushCheck from './push.jsx';
 import PlannerWizard from './planner.jsx';
 import { LOOK_KEY, readStoredLook, applyLook } from './look.js';
-import { SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera } from './soft.jsx';
+import { SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera, Title } from './soft.jsx';
 import { InboxSheet, ShareSheet, ShareCard, TimeRequestPopup, ReplyBubble, SwipeRow, ArchiveSheet, packShare, packReply, parseShare, previewOf, shrinkPhoto } from './inbox.jsx';
 import { SITUATIONS, SIT_HINTS, presetPatch, hasSit, comfortOf, ZOOM, LifePanel, EnergyCard, CalmHome, JobHunt, TermPanel, RotaPanel, rotaEvents, CarePanel, BudgetCard, CirclePanel, priceNum, budgetLeft, budgetPass, dstr as gDstr } from './groups.jsx';
 import {
@@ -19,6 +19,7 @@ import {
   Lightbulb,
   GitBranch,
   Users,
+  Camera,
   User,
   Bell,
   Mic,
@@ -3465,7 +3466,8 @@ function AppInner({ onReset }) {
   const lookNow = userProfile.look || readStoredLook();
   useEffect(() => { applyLook(lookNow); try { localStorage.setItem(LOOK_KEY, lookNow); } catch (e) {} }, [lookNow]);
   const setLook = (look) => setUserProfile(prev => ({ ...prev, look }));
-  useEffect(() => { if (lookNow === 'soft') setSocialSub(sub => (sub === 'plans' ? 'feed' : sub)); }, [lookNow]); // eslint-disable-line
+  useEffect(() => { if (lookNow !== 'soft' && activeTab === 'feed') setActiveTab('social'); }, [lookNow, activeTab]); // eslint-disable-line
+  useEffect(() => { if (lookNow === 'soft') setSocialSub(sub => (sub === 'plans' || sub === 'feed' ? 'wrapped' : sub)); }, [lookNow]); // eslint-disable-line
   useEffect(() => { if (lookNow === 'soft' && activeTab === 'skills') setActiveTab('home'); }, [lookNow, activeTab]); // eslint-disable-line
   // Filter chips are remembered per category (saved with your account) until you clear them.
   const activeFilterLabels = (userProfile.ideaFilters && userProfile.ideaFilters[selectedIdeaCategory]) || [];
@@ -8354,10 +8356,16 @@ function AppInner({ onReset }) {
         {/* =========================================================
             TAB 6: SOCIAL (SHARED FRIEND SYNC & COMMUNITY EVENTS)
            ========================================================= */}
+        {activeTab === 'feed' && lookNow === 'soft' && (
+          <div className="np-skin space-y-4 animate-in fade-in duration-300">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}><Title>Feed</Title><span style={{ fontSize: 10, letterSpacing: '.2em', fontWeight: 700, textTransform: 'uppercase', opacity: .6, marginBottom: 18 }}>Friends only</span></div>
+            <SoftFeed cloud={cloud} Avatar={Avatar} signedIn={!!(authUser && authUser.cloud)} upcoming={tasks.filter(t => t.date >= todayDateStr() && t.status !== 'done').sort((a, b) => (a.date + (a.startTime || '')).localeCompare(b.date + (b.startTime || ''))).slice(0, 6).map(t => ({ id: t.id, title: t.title, when: `${prettyDate(t.date)}${t.startTime ? ', ' + t.startTime : ''}` }))} />
+          </div>
+        )}
         {activeTab === 'social' && (
           <div className="np-skin space-y-4 animate-in fade-in duration-300">
 
-            {lookNow === 'soft' ? <SoftSubNav value={socialSub} onPick={setSocialSub} tabs={[{ id: 'feed', label: 'Feed' }, { id: 'wrapped', label: 'Week' }, { id: 'plans', label: 'Plans', badge: pendingInvites.length || 0 }, { id: 'friends', label: 'Friend Book', badge: (friendReqs.filter(r => r.direction === 'incoming').length + unreadTotal) || 0 }, { id: 'people', label: 'Your People' }]} /> : (
+            {lookNow === 'soft' ? <SoftSubNav value={socialSub} onPick={setSocialSub} tabs={[{ id: 'wrapped', label: 'Week' }, { id: 'plans', label: 'Plans', badge: pendingInvites.length || 0 }, { id: 'friends', label: 'Friend Book', badge: (friendReqs.filter(r => r.direction === 'incoming').length + unreadTotal) || 0 }, { id: 'people', label: 'Your People' }]} /> : (
             <div data-social-subnav className="grid grid-cols-3 border-b border-slate-900">
               {[{ id: 'plans', label: 'Plans' }, { id: 'friends', label: 'Friend Book' }, { id: 'people', label: 'Your People' }].map(tab => (
                 <button key={tab.id} data-social-sub={tab.id} onClick={() => setSocialSub(tab.id)} className={`py-2.5 px-0.5 text-[10.5px] whitespace-nowrap uppercase tracking-[0.08em] font-medium ${socialSub === tab.id ? 'border-b-[3px] border-rose-700 text-slate-900 font-semibold -mb-px' : 'text-stone-500'}`}>
@@ -8369,7 +8377,6 @@ function AppInner({ onReset }) {
             )}
 
             {lookNow === 'soft' && socialSub === 'wrapped' && <SoftWrapped cloud={cloud} signedIn={!!(authUser && authUser.cloud)} tasks={tasks} shared={wrappedShared} onPlan={(q) => { setPlannerMode('event'); setPlannerResultsStep(false); setPlannerOpen(true); }} onShare={async (p) => { try { await cloud.postStatus(p.body, '', ''); setWrappedShared(true); } catch (e) { pushToast && pushToast('Run UPGRADE_FEED.sql first to share to the feed'); } }} />}
-            {lookNow === 'soft' && socialSub === 'feed' && <SoftFeed cloud={cloud} Avatar={Avatar} signedIn={!!(authUser && authUser.cloud)} upcoming={tasks.filter(t => t.date >= todayDateStr() && t.status !== 'done').sort((a, b) => (a.date + (a.startTime || '')).localeCompare(b.date + (b.startTime || ''))).slice(0, 6).map(t => ({ id: t.id, title: t.title, when: `${prettyDate(t.date)}${t.startTime ? ', ' + t.startTime : ''}` }))} />}
             {socialSub === 'plans' && (() => {
               const INK = '#1B2A22', MUT = '#5A675F', CLAY = '#C8643C', FOR = '#1F3A2E';
               const dayBlock = (ds) => { const dt = ds ? new Date(ds + 'T00:00:00') : null; const ok = dt && !isNaN(dt.getTime()); return (
@@ -9499,7 +9506,7 @@ function AppInner({ onReset }) {
         onClose: () => { setPlannerOpen(false); setPlannerResultsStep(false); setLinkedTargetId(null); setEventConfig(p => ({ ...p, slotPicked: false, planLabel: '' })); }
       }} />}
 
-      {lookNow === 'soft' && <PostcardCamera cloud={cloud} signedIn={!!(authUser && authUser.cloud)} showFab={['social', 'ideas'].includes(activeTab) && !plannerOpen} />}
+      {lookNow === 'soft' && <PostcardCamera cloud={cloud} signedIn={!!(authUser && authUser.cloud)} showFab={['feed', 'ideas'].includes(activeTab) && !plannerOpen} />}
 
       {/* =========================================================
           ROAMIE AI ASSISTANT & BUG REPORT DRAWER
@@ -9818,7 +9825,7 @@ function AppInner({ onReset }) {
             {[
               { id: 'home', label: 'Today', on: activeTab === 'home', go: () => setActiveTab('home') },
               { id: 'schedule', label: 'Plans', on: activeTab === 'schedule', go: () => setActiveTab('schedule') },
-              { id: 'social', label: 'People', on: activeTab === 'social', go: () => { setActiveTab('social'); setSocialSub(lookNow === 'soft' ? 'feed' : 'people'); } },
+              { id: 'social', label: 'People', on: activeTab === 'social', go: () => { setActiveTab('social'); setSocialSub(lookNow === 'soft' ? 'wrapped' : 'people'); } },
               { id: 'more', label: 'More', on: ['ideas', 'skills', 'profile'].includes(activeTab), go: () => setMoreOpen(true) }
             ].map(n => (
               <button key={n.id} data-simple-tab={n.id} aria-current={n.on ? 'page' : undefined} onClick={n.go} className="py-3.5 text-[15px]" style={{ borderRadius: 0, borderRight: n.id === 'more' ? 0 : '1px solid #1B2A22', background: n.on ? '#1B2A22' : 'transparent', color: n.on ? '#F4EFE4' : '#1B2A22', fontWeight: n.on ? 700 : 500 }}>{n.label}</button>
@@ -9847,8 +9854,9 @@ function AppInner({ onReset }) {
           { id: 'schedule', label: 'Schedule', icon: Calendar },
           { id: 'ideas', label: 'Ideas', icon: Lightbulb },
           { id: 'skills', label: 'Development', icon: GitBranch },
+          { id: 'feed', label: 'Feed', icon: Camera },
           { id: 'social', label: 'Social', icon: Users }
-        ].filter(item => !(lookNow === 'soft' && item.id === 'skills')).map(item0 => {
+        ].filter(item => !(lookNow === 'soft' && item.id === 'skills') && !(lookNow !== 'soft' && item.id === 'feed')).map(item0 => {
           const item = lookNow === 'soft' ? { ...item0, label: ({ home: 'Today', schedule: 'Plan', social: 'Friends' })[item0.id] || item0.label } : item0;
           const IconComponent = item.icon;
           const isActive = activeTab === item.id;

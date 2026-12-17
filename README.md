@@ -388,6 +388,10 @@ Tests: `test/v9.mjs` (52 checks). `test/v8.mjs` now expects the Energy button on
 - Medicine ticks and meal ticks now reset automatically at midnight (water, pages, energy, care and mood were already per-day).
 - "Today at a glance" flag follows the updated green accent in dark mode.
 
+## v10.54
+
+Feed is its own tab (Today, Plan, Ideas, Feed, Friends). Posting opens a full page: Feed post or Postcard, take or choose a photo, caption, "New for me" / "Outside" tags, attach a plan, with the Post button pinned at the bottom so it never scrolls out of reach. Friends now holds Week, Plans, Friend Book and Your People.
+
 ## v10.53
 
 Time sharing now asks properly.
