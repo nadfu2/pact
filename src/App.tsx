@@ -7,6 +7,7 @@ import FrontPage, { JobFace } from './v10.jsx';
 import PushCheck from './push.jsx';
 import PlannerWizard from './planner.jsx';
 import { LOOK_KEY, readStoredLook, applyLook } from './look.js';
+import { SoftHome } from './soft.jsx';
 import { InboxSheet, ShareSheet, ShareCard, ReplyBubble, SwipeRow, ArchiveSheet, packShare, packReply, parseShare, previewOf, shrinkPhoto } from './inbox.jsx';
 import { SITUATIONS, SIT_HINTS, presetPatch, hasSit, comfortOf, ZOOM, LifePanel, EnergyCard, CalmHome, JobHunt, TermPanel, RotaPanel, rotaEvents, CarePanel, BudgetCard, CirclePanel, priceNum, budgetLeft, budgetPass, dstr as gDstr } from './groups.jsx';
 import {
@@ -6478,7 +6479,21 @@ function AppInner({ onReset }) {
         {/* =========================================================
             TAB 1: HOME DASHBOARD
            ========================================================= */}
-        {activeTab === 'home' && simpleView && !calmFull && (() => {
+        {activeTab === 'home' && lookNow === 'soft' && (() => {
+          const todayS = todayDateStr(); const hr = new Date().getHours(); const nowM = hr * 60 + new Date().getMinutes();
+          const todays = tasks.filter(t => t.date === todayS).sort((a, b) => String(a.startTime).localeCompare(String(b.startTime)));
+          const nextT = todays.find(t => t.startTime && toMins(t.startTime) >= nowM && t.status !== 'done');
+          const cnt = water && water.date === todayS ? water.count : 0;
+          const tomorrow = tasks.filter(t => t.date === addDaysStr(todayS, 1)).sort((a, b) => String(a.startTime).localeCompare(String(b.startTime)))[0];
+          const tap = (k) => { const el = document.querySelector(`[data-log-btn="${k}"]`); if (el) el.click(); };
+          return (<>
+            <SoftHome c={{ hr, name: accountInfo.name.split(' ')[0], todays, nextT, readyAt: nextT ? fromMins(readyStartFor(nextT, toMins(nextT.startTime), userProfile)) : '', cnt, addWater: () => setWater({ date: todayS, count: Math.min(40, cnt + 1) }), tomorrow,
+              onPlan: () => { setPlannerMode('event'); setPlannerResultsStep(false); setPlannerOpen(true); }, onSchedule: () => setActiveTab('schedule'), onRoamie: () => setRoamieOpen(true),
+              onMood: () => setRoamieOpen(true), onEnergy: () => tap('energy'), onNote: () => tap('note'), onOpenTask: (t) => { setSelectedDateStr(t.date); setActiveTab('schedule'); setSheetTaskId(t.id); } }} />
+            <div aria-hidden="true" style={{ height: 0, overflow: 'hidden' }}><LogHome variant="log" profile={userProfile} patch={patchProfile} today={todayS} water={water} setWater={setWater} waterGoal={WATER_GOAL} reading={reading} setReading={setReading} notes={homeNotes} setNotes={setHomeNotes} targets={weeklyTargets} setTargets={setWeeklyTargets} onPlan={() => { setPlannerMode('event'); setPlannerResultsStep(false); setPlannerOpen(true); }} jobSlot={null} /></div>
+          </>);
+        })()}
+        {activeTab === 'home' && lookNow !== 'soft' && simpleView && !calmFull && (() => {
           const todayS = todayDateStr(); const nowM = new Date().getHours() * 60 + new Date().getMinutes();
           const tl = tasks.filter(t => t.date === todayS && t.status !== 'done').sort((a, b) => String(a.startTime).localeCompare(String(b.startTime)));
           const nextT = tl.find(t => t.startTime && toMins(t.startTime) >= nowM) || null;
@@ -6490,33 +6505,12 @@ function AppInner({ onReset }) {
             </div>
           );
         })()}
-        {activeTab === 'home' && !(simpleView && !calmFull) && (
+        {activeTab === 'home' && lookNow !== 'soft' && !(simpleView && !calmFull) && (
           <div data-home-grid className="np-skin flex flex-col gap-5 animate-in fade-in duration-300">
             {hasSit(userProfile, 'carer') && <CarePanel profile={userProfile} patch={patchProfile} today={todayDateStr()} tasks={tasks} pactFriends={pactFriends} onPlanForThem={planForThem} onPlanForMe={() => { setPlannerMode('event'); setPlannerResultsStep(false); setPlannerOpen(true); }} onPlanAppt={() => { setPlannerMode('event'); setPlannerResultsStep(false); setPlannerOpen(true); }} />}
             {(homeStyle === 'classic' ? (hasSit(userProfile, 'energy') || (userProfile.energyLog || {})[todayDateStr()]) : (userProfile.energyLog || {})[todayDateStr()] === 'low') && <EnergyCard profile={userProfile} patch={patchProfile} tasks={tasks} today={todayDateStr()} moveTask={moveTaskTomorrow} pushToast={pushToast} />}
             {simpleView && <button data-calm-back onClick={() => setCalmFull(false)} className="text-left text-[13px] underline" style={{ order: -20, color: '#5A675F', borderRadius: 0 }}>&larr; Back to the calm Today</button>}
 
-            {(() => {
-              const todayS = todayDateStr(); const hr = new Date().getHours(); const nowM = hr * 60 + new Date().getMinutes();
-              const todays = tasks.filter(t => t.date === todayS).sort((a, b) => String(a.startTime).localeCompare(String(b.startTime)));
-              const nextT = todays.find(t => t.startTime && toMins(t.startTime) >= nowM && t.status !== 'done');
-              const cnt = water && water.date === todayS ? water.count : 0;
-              const tom = tasks.filter(t => t.date === addDaysStr(todayS, 1)).sort((a, b) => String(a.startTime).localeCompare(String(b.startTime)))[0];
-              return (
-                <div data-look-home style={{ order: -10 }}>
-                  <h2 data-look-title className="look-title">{hr < 12 ? 'Morning' : hr < 18 ? 'Today' : 'Tonight'}<span>.</span></h2>
-                  <div data-look-home-grid>
-                    <button data-lh-hero onClick={() => setPlannerOpen(true)}>
-                      <small>{nextT ? 'NEXT · ' + nextT.startTime : 'TODAY'}</small>
-                      <b>{nextT ? nextT.title : (todays.length ? 'All done' : 'A clear day')}</b>
-                      <em>{nextT ? 'Start getting ready at ' + fromMins(readyStartFor(nextT, toMins(nextT.startTime), userProfile)) : (todays.length ? 'Nice work today' : 'Tap to plan something')}</em>
-                    </button>
-                    <button data-lh-water onClick={() => setWater({ date: todayS, count: Math.min(40, cnt + 1) })}><small>WATER</small><b>{cnt}/8</b><em>tap to add a glass</em></button>
-                    <button data-lh-next onClick={() => setActiveTab('schedule')}><small>{tom ? 'TOMORROW' : 'TOMORROW'}</small><b>{tom ? tom.title : 'Nothing yet'}</b><em>{tom && tom.startTime ? tom.startTime : ''}</em></button>
-                  </div>
-                </div>
-              );
-            })()}
             <div className="pt-1 flex items-start justify-between gap-3" style={{ order: -10 }}>
               {(() => {
                 const todayS = todayDateStr();

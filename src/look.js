@@ -132,6 +132,14 @@ ${S} [data-look-home]+div>.min-w-0{display:none!important}
 ${S} [data-look-home]+div{justify-content:flex-end!important;margin-top:-4px}
 ${S} [data-lh-next] *{color:#1B2A22!important}
 ${S} [data-look-home-grid] button:not([data-lh-next]) *{color:#F4EFE4!important}
+${S} .pact-root>header [data-dateline]{display:none!important}
+${S}:has([data-soft-home]) [data-roamie-fab]{display:none!important}
+${S} .pact-root,${S} body{background-image:none!important}
+${LIGHT} .soft-sand,${LIGHT} .soft-sand *{color:#1B2A22!important}
+html[data-pact-look="soft"][data-pact-theme$="-dark"] .soft-sand{background:rgba(255,255,255,.09)!important;box-shadow:0 10px 22px rgba(0,0,0,.3),inset 0 1px 0 rgba(255,255,255,.12)!important}
+html[data-pact-look="soft"][data-pact-theme$="-dark"] .soft-sand,html[data-pact-look="soft"][data-pact-theme$="-dark"] .soft-sand *{color:#F4EFE4!important}
+${S} .soft-dark,${S} .soft-dark *{color:#F4EFE4!important}
+${S} [data-soft-roamie],${S} [data-soft-roamie] *{color:#F4EFE4!important}
 /* sections: soften the newspaper rules */
 ${S} .np-rule,${S} .pact-root hr{display:none!important}
 ${S} .pact-root [class*="border-t-4"],${S} .pact-root [class*="border-b-4"]{border-width:0!important}

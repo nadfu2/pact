@@ -388,6 +388,9 @@ Tests: `test/v9.mjs` (52 checks). `test/v8.mjs` now expects the Energy button on
 - Medicine ticks and meal ticks now reset automatically at midnight (water, pages, energy, care and mood were already per-day).
 - "Today at a glance" flag follows the updated green accent in dark mode.
 
+## v10.40: Home rebuilt (Soft look)
+- With the Soft look on, Home is a new screen (src/soft.jsx), not the old one restyled: title, hero tile, water, tomorrow, How are you, today list, Plan something, Ask Roamie. The old Home is unchanged with the Newspaper look.
+
 ## v10.39: new Home (Soft look only)
 - Big Today./Morning./Tonight. title, a hero tile for your next plan, a water tile you tap to add a glass, and a Tomorrow tile.
 
