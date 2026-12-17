@@ -857,3 +857,57 @@ export function IdeaFriends({ cloud, Avatar, idea, signedIn }) {
     </div>
   );
 }
+
+// ---------- Settings (simplified) ----------
+const Chev = () => <span aria-hidden style={{ fontSize: 24, lineHeight: 1, opacity: .45, marginLeft: 6 }}>&rsaquo;</span>;
+export function SoftSettingsHub({ groups, onOpen, onSignOut, signOutLabel }) {
+  return (
+    <div data-profile-hub data-soft-settings style={{ display: 'flex', flexDirection: 'column', gap: 18, paddingBottom: 30 }}>
+      <Title>Settings</Title>
+      {groups.map(g => (
+        <div key={g.title}>
+          <Cap style={{ margin: '0 6px 8px' }}>{g.title}</Cap>
+          <div className="soft-sand" style={{ borderRadius: 28, background: TONE.sand, boxShadow: SH, overflow: 'hidden' }}>
+            {g.rows.map(([id, t, d], i) => (
+              <button key={id} data-profile-row={id} onClick={() => onOpen(id)} className="soft-sand" style={{ width: '100%', display: 'flex', alignItems: 'center', textAlign: 'left', border: 0, background: 'transparent', padding: '16px 20px', borderTop: i ? '1.5px solid rgba(103,60,51,.14)' : 0 }}>
+                <span style={{ flex: 1, minWidth: 0 }}><span style={{ display: 'block', fontWeight: 800, fontSize: 17, fontFamily: 'Archivo, sans-serif' }}>{t}</span>{d && <span style={{ display: 'block', fontSize: 13, opacity: .72, marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{d}</span>}</span>
+                <Chev />
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+      <div style={{ display: 'flex', justifyContent: 'center', gap: 12, marginTop: 4 }}>
+        <button data-profile-signout onClick={onSignOut} className="soft-sand" style={{ border: 0, borderRadius: 999, padding: '12px 22px', fontWeight: 700, fontSize: 14, background: 'rgba(103,60,51,.12)' }}>{signOutLabel}</button>
+      </div>
+    </div>
+  );
+}
+
+const Seg = ({ value, onPick, opts, attr }) => (
+  <div style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(103,60,51,.12)', gap: 2 }}>
+    {opts.map(([id, label]) => { const on = String(value) === String(id); return <button key={id} {...{ [attr]: id }} aria-pressed={on} onClick={() => onPick(id)} className={on ? 'soft-light' : 'soft-sand'} style={{ flex: 1, border: 0, borderRadius: 999, padding: '11px 6px', fontWeight: 700, fontSize: 13.5, background: on ? TONE.for : 'transparent' }}>{label}</button>; })}
+  </div>
+);
+export function SoftAppearance({ mode, onMode, scale, onScale, look, onLook, onWidgets }) {
+  return (
+    <div data-soft-appearance style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <div className="soft-sand" style={{ borderRadius: 28, padding: 18, background: TONE.sand, boxShadow: SH }}>
+        <Cap>Light or dark</Cap>
+        <div style={{ marginTop: 10 }}><Seg attr="data-theme-mode" value={mode} onPick={onMode} opts={[['light', 'Light'], ['dark', 'Dark'], ['auto', 'Auto']]} /></div>
+        <div style={{ fontSize: 12.5, opacity: .7, marginTop: 8 }}>Auto follows your phone.</div>
+      </div>
+      <div className="soft-sand" style={{ borderRadius: 28, padding: 18, background: TONE.sand, boxShadow: SH }}>
+        <Cap>Text size</Cap>
+        <div style={{ marginTop: 10 }}><Seg attr="data-text-size-opt" value={scale} onPick={(v) => onScale(Number(v))} opts={[[1, 'Normal'], [1.15, 'Large'], [1.3, 'Largest']]} /></div>
+      </div>
+      <button data-profile-widgets onClick={onWidgets} className="soft-dark" style={{ border: 0, borderRadius: 28, padding: '18px 20px', textAlign: 'left', display: 'flex', alignItems: 'center', background: TONE.for, boxShadow: SH }}>
+        <span style={{ flex: 1 }}><span style={{ display: 'block', fontWeight: 800, fontSize: 17, fontFamily: 'Archivo, sans-serif' }}>Today's widgets</span><span style={{ display: 'block', fontSize: 13, opacity: .8, marginTop: 2 }}>Choose what shows on Today</span></span><Chev />
+      </button>
+      <div className="soft-sand" style={{ borderRadius: 28, padding: 18, background: 'rgba(103,60,51,.08)' }}>
+        <Cap>Look of the app</Cap>
+        <div style={{ marginTop: 10 }}><Seg attr="data-look" value={look} onPick={onLook} opts={[['soft', 'New look'], ['classic', 'Old newspaper']]} /></div>
+      </div>
+    </div>
+  );
+}
