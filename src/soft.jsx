@@ -16,7 +16,7 @@ export const Spark = ({ x, y, d = 14, c = '#B2AB2B', o = 1, style }) => (
 );
 export const Drop = ({ style }) => <svg className="pact-wob" aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" style={{ position: 'absolute', right: 14, top: 14, ...style }}><path d="M12 3C12 3 5 11 5 15a7 7 0 0 0 14 0C19 11 12 3 12 3z" /></svg>;
 export const Title = ({ children }) => (
-  <h2 className="soft-title" style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 58, lineHeight: .95, letterSpacing: '-.045em', margin: '4px 0 14px' }}><span style={{ position: 'relative', display: 'inline-block', paddingRight: 34 }}>{children}<span style={{ color: '#D14C18' }}>.</span><Spark x='calc(100% - 26px)' y={2} d={18} c='#B2AB2B' /><Spark x='calc(100% - 8px)' y={26} d={10} c='#F4D68C' /></span></h2>
+  <h2 className="soft-title" style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 58, lineHeight: .95, letterSpacing: '-.045em', margin: '4px 0 14px' }}><span style={{ position: 'relative', display: 'inline-block', paddingRight: 34 }}>{children}<span style={{ color: '#D14C18' }}>.</span><Spark x='calc(100% - 26px)' y={2} d={18} c='#B2AB2B' /><Spark x='calc(100% - 8px)' y={26} d={10} c='#F4D68C' /><Spark x='calc(100% - 30px)' y={40} d={7} c='#D14C18' o={.8} /></span></h2>
 );
 export const Tile = ({ tone = 'sand', onClick, style, children, ...p }) => {
   const dark = tone !== 'sand';
@@ -171,7 +171,8 @@ export function SoftHome({ c }) {
   if (!nowShown && todays.length) rows.push({ now: true });
   return (
     <div data-soft-home style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 90 }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative' }}>
+        <Spark x='55%' y={-2} d={11} c='#B2AB2B' /><Spark x='62%' y={12} d={7} c='#F4D68C' /><Spark x='70%' y={-4} d={8} c='#D14C18' o={.8} />
         <Cap style={{ opacity: .7 }}>{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</Cap>
         {pace && <span className="soft-sand" style={{ borderRadius: 999, padding: '6px 14px', fontSize: 12, fontWeight: 700, background: TONE.sand }}>{pace}</span>}
       </div>
@@ -181,7 +182,7 @@ export function SoftHome({ c }) {
       </button>
       <div style={{ display: 'grid', gridTemplateColumns: '1.25fr 1fr', gridTemplateRows: 'auto auto', gap: 10 }}>
         <Tile tone="for" data-soft-hero onClick={nextT ? () => onOpenTask(nextT) : onPlan} style={{ gridRow: '1 / 3', minHeight: 230, position: 'relative', overflow: 'hidden' }}>
-          <Spark x={104} y={22} d={14} c='#FBEFCB' o={.9} /><Spark x={126} y={52} d={8} c='#F4D68C' /><Spark x={22} y={20} d={9} c='#FBEFCB' o={.7} />
+          <Spark x={104} y={20} d={16} c='#FBEFCB' o={.95} /><Spark x={128} y={50} d={9} c='#F4D68C' /><Spark x={22} y={18} d={10} c='#FBEFCB' o={.75} /><Spark x={58} y={46} d={7} c='#B2AB2B' /><Spark x={150} y={16} d={8} c='#F9D0CE' /><Spark x={84} y={74} d={6} c='#FBEFCB' o={.7} /><Spark x={18} y={64} d={7} c='#F4D68C' o={.9} />
           <Cap>{liveT ? <span><span className="pact-live-dot" style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 999, background: '#FBEFCB', marginRight: 6 }} />Now</span> : (nextT ? `Next up · ${nextT.startTime}` : 'Today')}</Cap>
           <Big size={(liveT || nextT) && String((liveT || nextT).title).length > 12 ? 28 : 34} style={{ marginTop: 8 }}>{liveT ? liveT.title : nextT ? nextT.title : (todays.length ? 'All done' : 'A clear day')}</Big>
           <div style={{ fontSize: 13, opacity: .85, marginTop: 8 }}>{liveT ? leftTxt : nextT ? `Get ready at ${readyAt}` : (todays.length ? `${doneN} done` : 'Tap to plan something')}</div>
@@ -191,7 +192,8 @@ export function SoftHome({ c }) {
           <Drop />
           <Cap>Water</Cap><Big size={34} style={{ marginTop: 6 }}>{cnt}/8</Big><div style={{ fontSize: 12, opacity: .9, marginTop: 4 }}>tap to add a glass</div>
         </Tile>
-        <Tile tone="sand" data-soft-mood onClick={onMood} style={{ minHeight: 110 }}>
+        <Tile tone="sand" data-soft-mood onClick={onMood} style={{ minHeight: 110, position: 'relative' }}>
+          <Spark x='calc(100% - 34px)' y={14} d={12} c='#B2AB2B' /><Spark x='calc(100% - 18px)' y={32} d={7} c='#D14C18' o={.8} />
           <Cap>Mood</Cap><Big size={20} style={{ marginTop: 6 }}>Tap to log</Big>
         </Tile>
       </div>
@@ -200,28 +202,29 @@ export function SoftHome({ c }) {
         <span style={{ fontSize: 12, opacity: .85 }}>{jar.length ? `${jar.length} in your jar` : 'Your jar is empty'}</span>
       </Tile>
       {pick && <div data-soft-good-list className="soft-sand" style={{ borderRadius: 26, padding: 14, background: TONE.sand, boxShadow: SH, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {GOOD.map(g => <button key={g} onClick={() => addMarble(g)} className="soft-sand" style={{ border: 0, borderRadius: 18, padding: '12px 14px', textAlign: 'left', fontWeight: 600, background: '#FBEFCB' }}>{g}</button>)}
-        <div style={{ display: 'flex', gap: 8 }}>
-          <input className="soft-field" value={own} onChange={e => setOwn(e.target.value)} placeholder="Something else" style={{ flex: 1, border: 0, borderRadius: 999, padding: '11px 14px', background: '#FBEFCB' }} />
-          <button onClick={() => addMarble(own)} style={{ border: 0, borderRadius: 999, padding: '0 18px', fontWeight: 700, background: '#673C33', color: '#FBEFCB' }}>Add</button>
-        </div>
+        <form onSubmit={(e) => { e.preventDefault(); addMarble(own); }} style={{ display: 'flex', gap: 8 }}>
+          <input className="soft-field" value={own} onChange={e => setOwn(e.target.value)} onFocus={(e) => { const el = e.currentTarget; setTimeout(() => { try { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (err) {} }, 320); }} placeholder="Something else" enterKeyHint="done" style={{ flex: 1, minWidth: 0, border: 0, borderRadius: 999, padding: '13px 16px', fontSize: 16 }} />
+          <button type="submit" className="soft-light" style={{ border: 0, borderRadius: 999, padding: '0 20px', fontWeight: 700, background: '#673C33', color: '#FBEFCB' }}>Add</button>
+        </form>
+        {GOOD.slice(0, 4).map(g => <button key={g} onClick={() => addMarble(g)} className="soft-sand" style={{ border: 0, borderRadius: 18, padding: '12px 14px', textAlign: 'left', fontWeight: 600, background: '#FBEFCB' }}>{g}</button>)}
       </div>}
       <div>
         <Cap style={{ margin: '6px 4px 8px' }}>{todays.length ? `Today · ${doneN}/${todays.length} done` : 'Today'}</Cap>
-        {todays.length === 0 && <Tile tone="sand" onClick={onPlan} style={{ padding: 18, width: '100%' }}><Big size={20}>Nothing planned</Big><div style={{ fontSize: 13, opacity: .7, marginTop: 4 }}>Plan something, alone or with friends</div></Tile>}
+        {todays.length === 0 && <Tile tone="clay" onClick={onPlan} style={{ padding: 18, width: '100%' }}><Big size={20}>Nothing planned</Big><div style={{ fontSize: 13, opacity: .7, marginTop: 4 }}>Plan something, alone or with friends</div></Tile>}
         <div data-soft-timeline style={{ position: 'relative', paddingLeft: 22 }}>
           {todays.length > 0 && <div style={{ position: 'absolute', left: 6, top: 8, bottom: 8, width: 2, borderRadius: 2, background: 'rgba(103,60,51,.22)' }} />}
           {rows.map((r, i) => r.now
             ? <div key={'now' + i} data-soft-now style={{ position: 'relative', margin: '4px 0 10px' }}><span style={{ position: 'absolute', left: -22, top: 1, width: 14, height: 14, borderRadius: 999, background: '#D14C18', boxShadow: '0 0 0 5px rgba(209,76,24,.22)' }} /><span style={{ fontSize: 10, letterSpacing: '.2em', fontWeight: 800, color: '#D14C18' }}>NOW</span></div>
             : <div key={r.t.id} style={{ position: 'relative', marginBottom: 10 }}>
                 <span className={liveT && liveT.id === r.t.id ? 'pact-live-dot' : ''} style={{ position: 'absolute', left: liveT && liveT.id === r.t.id ? -22 : -20, top: liveT && liveT.id === r.t.id ? 20 : 22, width: liveT && liveT.id === r.t.id ? 14 : 10, height: liveT && liveT.id === r.t.id ? 14 : 10, borderRadius: 999, background: liveT && liveT.id === r.t.id ? '#D14C18' : r.t.status === 'done' ? '#B2AB2B' : '#673C33' }} />
-                <Tile tone={r.t.status === 'done' ? 'sand' : 'for'} data-soft-task={r.t.id} onClick={() => onOpenTask(r.t)} style={{ width: '100%', borderRadius: 22, padding: '13px 16px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', opacity: r.t.status === 'done' ? .65 : 1 }}>
+                <Tile tone={r.t.status === 'done' ? 'sand' : 'clay'} data-soft-task={r.t.id} onClick={() => onOpenTask(r.t)} style={{ width: '100%', borderRadius: 22, padding: '13px 16px', flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', opacity: r.t.status === 'done' ? .65 : 1 }}>
                   <span><Big size={18} style={{ textDecoration: r.t.status === 'done' ? 'line-through' : 'none' }}>{r.t.title}</Big><span style={{ display: 'block', fontSize: 12, opacity: .8, marginTop: 3 }}>{liveT && liveT.id === r.t.id ? `Now · ${leftTxt}` : r.t.startTime}{r.t.location ? ' · ' + r.t.location : ''}</span></span>
                   <span style={{ fontSize: 18 }}>{r.t.status === 'done' ? '✓' : '›'}</span>
                 </Tile>
               </div>)}
         </div>
       </div>
+      <div aria-hidden="true" style={{ position: 'relative', height: 46 }}><Spark x='14%' y={6} d={14} c='#B2AB2B' /><Spark x='30%' y={26} d={8} c='#F4D68C' /><Spark x='52%' y={4} d={10} c='#D14C18' o={.8} /><Spark x='72%' y={24} d={14} c='#B2AB2B' /><Spark x='88%' y={6} d={8} c='#F9D0CE' /></div>
       <style>{'@keyframes pactLive{0%{box-shadow:0 0 0 0 rgba(209,76,24,.45)}100%{box-shadow:0 0 0 10px rgba(209,76,24,0)}}.pact-live-dot{animation:pactLive 1.8s ease-out infinite}'}</style>
       <Pill data-soft-plan onClick={onPlan} tone="clay">+ Plan something</Pill>
     </div>
