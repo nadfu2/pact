@@ -7,7 +7,7 @@ import FrontPage, { JobFace } from './v10.jsx';
 import PushCheck from './push.jsx';
 import PlannerWizard from './planner.jsx';
 import { LOOK_KEY, readStoredLook, applyLook } from './look.js';
-import { SoftHome, SoftPlanBody } from './soft.jsx';
+import { SoftHome, SoftPlanBody, SoftIdeas } from './soft.jsx';
 import { InboxSheet, ShareSheet, ShareCard, ReplyBubble, SwipeRow, ArchiveSheet, packShare, packReply, parseShare, previewOf, shrinkPhoto } from './inbox.jsx';
 import { SITUATIONS, SIT_HINTS, presetPatch, hasSit, comfortOf, ZOOM, LifePanel, EnergyCard, CalmHome, JobHunt, TermPanel, RotaPanel, rotaEvents, CarePanel, BudgetCard, CirclePanel, priceNum, budgetLeft, budgetPass, dstr as gDstr } from './groups.jsx';
 import {
@@ -2765,6 +2765,7 @@ function IdeasFront({ items, cat, cats, onCat, savedCount, showFavs, onFavs, onS
   const [broken, setBroken] = useState(false);
   const clip = (d) => { const t = String(d || '').split(/[.!?]\s/)[0].replace(/\.$/, ''); return t.length > 62 ? t.slice(0, 60).replace(/\s+\S*$/, '') : t; };
   const label = showFavs ? 'Saved' : cat;
+  if (typeof document !== 'undefined' && document.documentElement.getAttribute('data-pact-look') === 'soft') return <SoftIdeas {...{ items, cat, cats, onCat, savedCount, showFavs, onFavs, onSearch, onOpen, onAdd, onFav, isFav, onSurprise, adventure, onBack, more, filters, photo, broken, setBroken, clip }} />;
   return (
     <div data-ideas-front>
       <div data-ideas-cats className="flex items-stretch" style={{ marginTop: 12, background: '#1B2A22', color: '#F4EFE4' }}>

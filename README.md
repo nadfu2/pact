@@ -388,6 +388,9 @@ Tests: `test/v9.mjs` (52 checks). `test/v8.mjs` now expects the Energy button on
 - Medicine ticks and meal ticks now reset automatically at midnight (water, pages, energy, care and mood were already per-day).
 - "Today at a glance" flag follows the updated green accent in dark mode.
 
+## v10.42: Ideas rebuilt (Soft look)
+- Ideas is a new component (SoftIdeas): search pill, category pills, big pick-of-the-day card, Add to a plan, Surprise me and Adventurous tiles, filter button and panel, tile grid. Same data, filters and favourites.
+
 ## v10.41: Plan rebuilt (Soft look)
 - The Schedule timeline is a new component (SoftPlanBody in src/soft.jsx): Just me / Time match switch, friend chips, tonal tile blocks, ALL FREE bands, round + button. Same data and tap-to-open/tap-to-add as before.
 

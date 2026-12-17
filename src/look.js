@@ -64,9 +64,6 @@ ${S} [data-look-title]{display:block;font-family:'Archivo',sans-serif;font-weigh
 ${S} [data-look-title] span{color:#C8643C}
 ${S} [data-kicker-row]>span[style*="border-top"]{display:none}
 ${S} [data-kicker-label]{background:transparent!important;color:inherit!important;padding:0!important;font-size:11px!important;letter-spacing:.2em!important;opacity:.62}
-${S} [data-ideas-cats]{background:transparent!important;color:inherit!important;border-radius:999px;overflow:hidden}
-${LIGHT} [data-ideas-cats]{background:linear-gradient(160deg,#F2E9D5,#DACDB0)!important;box-shadow:0 6px 16px rgba(20,38,30,.12),inset 0 1px 0 rgba(255,255,255,.5)}
-${LIGHT} [data-ideas-cats] button:not([class*="bg-"]):not([style*="C8643C"]){color:#1B2A22!important}
 ${S} .pact-root [style*="border-top: 2px solid"],${S} .pact-root [style*="border-top: 3px solid"]{border-top-width:1px!important;opacity:.9}
 [data-look-seg]{display:none}
 ${S} [data-look-seg]{display:flex;margin-top:12px;padding:4px;border-radius:999px;background:rgba(27,42,34,.08)}
@@ -142,6 +139,8 @@ ${S} .soft-dark,${S} .soft-dark *{color:#F4EFE4!important}
 ${S} [data-soft-roamie],${S} [data-soft-roamie] *{color:#F4EFE4!important}
 ${S} .pact-root button[class*="bg-purple-9"] *{color:#F4EFE4!important}
 ${S}:has([data-soft-plan]) [data-roamie-fab]{display:none!important}
+${S} .soft-dark .soft-keep{color:#1B2A22!important}
+${S} .soft-dark .soft-keep[aria-pressed="true"]{color:#C8643C!important}
 /* sections: soften the newspaper rules */
 ${S} .np-rule,${S} .pact-root hr{display:none!important}
 ${S} .pact-root [class*="border-t-4"],${S} .pact-root [class*="border-b-4"]{border-width:0!important}

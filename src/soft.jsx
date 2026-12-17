@@ -134,3 +134,46 @@ export function SoftPlanBody({ cols, matching, canMatch, onToggleMatch, friends,
     </section>
   );
 }
+
+// ---------- Ideas ----------
+export function SoftIdeas({ items, cat, cats, onCat, savedCount, showFavs, onFavs, onSearch, onOpen, onAdd, onFav, isFav, onSurprise, adventure, onBack, more, filters, photo, broken, setBroken, clip }) {
+  const hero = items[0], rest = items.slice(1);
+  const label = showFavs ? 'Saved' : cat;
+  const chip = (on) => ({ border: 0, borderRadius: 999, padding: '10px 16px', fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap', flexShrink: 0, background: on ? TONE.for : TONE.sand, color: on ? '#F4EFE4' : INK, boxShadow: on ? SH : '0 4px 10px rgba(20,38,30,.1), inset 0 1px 0 rgba(255,255,255,.5)' });
+  return (
+    <div data-ideas-front data-soft-ideas style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 90 }}>
+      <button data-ideas-search-toggle onClick={onSearch} className="soft-sand" style={{ border: 0, borderRadius: 999, padding: '14px 20px', textAlign: 'left', background: TONE.sand, boxShadow: SH, opacity: .95 }}>🔍 <span style={{ opacity: .6, marginLeft: 6 }}>Search places and ideas</span></button>
+      <div data-ideas-cats style={{ display: 'flex', gap: 8, overflowX: 'auto', paddingBottom: 4 }} className="no-scrollbar">
+        <button data-fav-chip onClick={onFavs} className={showFavs ? 'soft-dark' : 'soft-sand'} style={chip(showFavs)}>♥ Saved {savedCount ? `(${savedCount})` : ''}</button>
+        {cats.map(c => <button key={c} data-idea-cat={c} onClick={() => onCat(c)} className={!showFavs && cat === c ? 'soft-dark' : 'soft-sand'} style={chip(!showFavs && cat === c)}>{c}</button>)}
+      </div>
+      {hero && <div data-idea-hero onClick={() => onOpen(hero)} className="soft-dark" style={{ position: 'relative', height: 300, borderRadius: 34, overflow: 'hidden', cursor: 'pointer', background: TONE.for, boxShadow: SH }}>
+        {photo && !broken && <img src={photo} alt="" onError={() => setBroken(true)} style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
+        <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top,rgba(14,28,21,.92),rgba(14,28,21,.15) 70%)' }} />
+        <div style={{ position: 'absolute', left: 20, right: 20, bottom: 18 }}>
+          <Cap style={{ color: '#E9C9A8' }}>Pick of the day · {label}</Cap>
+          <Big size={40} style={{ marginTop: 8, overflowWrap: 'anywhere' }}>{hero.title}</Big>
+          <div style={{ fontSize: 14, opacity: .85, marginTop: 8 }}>{clip(hero.desc)}{hero.distance ? ` · ${hero.distance}` : ''}</div>
+        </div>
+        <button data-fav-heart className="soft-keep" aria-pressed={isFav(hero)} aria-label="Save" onClick={(e) => { e.stopPropagation(); onFav(hero); }} style={{ position: 'absolute', right: 16, top: 16, width: 44, height: 44, borderRadius: 999, border: 0, background: 'rgba(255,255,255,.9)', color: isFav(hero) ? '#C8643C' : INK, fontSize: 20 }}>{isFav(hero) ? '♥' : '♡'}</button>
+      </div>}
+      {hero && <Pill data-idea-add onClick={() => onAdd(hero)} tone="clay">Add to a plan</Pill>}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        <Tile tone="clay" data-ideas-surprise onClick={onSurprise} style={{ minHeight: 110 }}><Big size={24}>{adventure ? 'Again' : 'Surprise me'}</Big><div style={{ fontSize: 12, opacity: .85, marginTop: 4 }}>A wildcard for {cat}</div></Tile>
+        <Tile tone="sand" as="div" onClick={adventure ? onBack : onSurprise} style={{ minHeight: 110 }}><Cap>Adventurous</Cap><Big size={22} style={{ marginTop: 6 }}>{adventure ? 'On' : 'Less obvious'}</Big>{adventure && <button data-ideas-adv-back onClick={(e) => { e.stopPropagation(); onBack(); }} style={{ marginTop: 6, background: 'none', border: 0, padding: 0, textDecoration: 'underline', fontSize: 12, color: 'inherit', textAlign: 'left' }}>Back to top picks</button>}</Tile>
+      </div>
+      {!showFavs && <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '4px 4px 0' }}>
+        <Cap>Also in {label.toLowerCase()}</Cap>
+        <button data-ideas-filter-toggle onClick={filters.toggle} className="soft-sand" style={{ border: 0, borderRadius: 999, padding: '8px 16px', fontWeight: 700, fontSize: 13, background: TONE.sand, boxShadow: SH }}>{filters.label}</button>
+      </div>}
+      {filters.panel}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+        {rest.map((it, i) => { const tn = ['clay', 'sand', 'for', 'moss'][i % 4]; return <Tile key={it.id} tone={tn} data-idea-item onClick={() => onOpen(it)} style={{ minHeight: 130, borderRadius: 26, padding: 16 }}>
+          <Cap>{it.sub1 ? String(it.sub1) : ''}</Cap><Big size={21} style={{ marginTop: 6, overflowWrap: 'anywhere' }}>{it.title}</Big><div style={{ fontSize: 11.5, opacity: .8, marginTop: 6 }}>{[it.distance, it.price].filter(Boolean).join(' · ')}</div>
+        </Tile>; })}
+        {rest.length === 0 && <div style={{ gridColumn: '1 / -1', fontSize: 13, opacity: .7 }}>Nothing else here yet.</div>}
+      </div>
+      {more}
+    </div>
+  );
+}
