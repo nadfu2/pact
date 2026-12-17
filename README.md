@@ -388,6 +388,9 @@ Tests: `test/v9.mjs` (52 checks). `test/v8.mjs` now expects the Energy button on
 - Medicine ticks and meal ticks now reset automatically at midnight (water, pages, energy, care and mood were already per-day).
 - "Today at a glance" flag follows the updated green accent in dark mode.
 
+## v10.47: Messages and chat (Soft look)
+- Messages list rows are tonal tiles; chat bubbles are rounded (sent forest, received sand); invites are clay cards. Restyle of the existing screens, same behaviour.
+
 ## v10.46: profiles (Soft look)
 - Friend profile is a new screen (picture, name, description, Message/Invite, mood, their day, their posts). The Profile tab starts with a "Me." card showing your picture, description and your posts. Posts need UPGRADE_FEED.sql.
 
