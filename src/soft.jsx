@@ -22,11 +22,26 @@ export const Big = ({ children, size = 30, style }) => <div style={{ fontFamily:
 export const Pill = ({ children, tone = 'for', ...p }) => <button {...p} style={{ border: 0, borderRadius: 999, padding: '14px 22px', fontWeight: 700, fontSize: 15, color: tone === 'sand' ? INK : '#F4EFE4', background: TONE[tone], boxShadow: SH, ...(p.style || {}) }}>{children}</button>;
 
 export function SoftHome({ c }) {
-  const { hr, name, todays, nextT, readyAt, cnt, addWater, tomorrow, onPlan, onSchedule, onRoamie, onMood, onEnergy, onNote, onOpenTask } = c;
+  const { allTasks = [], hr, name, todays, nextT, readyAt, cnt, addWater, tomorrow, onPlan, onSchedule, onRoamie, onMood, onEnergy, onNote, onOpenTask } = c;
   const word = hr < 12 ? 'Morning' : hr < 18 ? 'Today' : 'Tonight';
   const doneN = todays.filter(t => t.status === 'done').length;
+  const [per, setPer] = React.useState('today');
+  const now = new Date(); const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const todayS = iso(now); const dow = (now.getDay() + 6) % 7; const ws = new Date(now); ws.setDate(now.getDate() - dow); const we = new Date(ws); we.setDate(ws.getDate() + 6);
+  const inRange = (a, b) => allTasks.filter(t => t.date >= a && t.date <= b);
+  const sets = { today: inRange(todayS, todayS), week: inRange(iso(ws), iso(we)), month: inRange(todayS.slice(0, 7) + '-01', todayS.slice(0, 7) + '-31'), year: inRange(todayS.slice(0, 4) + '-01-01', todayS.slice(0, 4) + '-12-31') };
+  const rings = [['today', 'TODAY'], ['week', 'WEEK'], ['month', 'MONTH'], ['year', 'YEAR']];
+  const cur = sets[per]; const curDone = cur.filter(t => t.status === 'done').length;
   return (
     <div data-soft-home style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 90 }}>
+      <div data-soft-rings style={{ display: 'flex', justifyContent: 'space-between', padding: '2px 2px 0' }}>
+        {rings.map(([k, l]) => { const on = per === k; return <button key={k} data-soft-ring={k} aria-pressed={on} onClick={() => setPer(k)} style={{ border: 0, background: 'none', padding: 0, textAlign: 'center', color: 'inherit', width: 74 }}>
+          <span style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 66, height: 66, borderRadius: 999, margin: '0 auto', padding: 4, background: on ? 'linear-gradient(160deg,#DD7E54,#B4502C)' : 'linear-gradient(160deg,#F2E9D5,#DACDB0)', boxShadow: SH }}>
+            <span className={on ? 'soft-dark' : 'soft-sand'} style={{ width: '100%', height: '100%', borderRadius: 999, display: 'flex', alignItems: 'center', justifyContent: 'center', background: on ? TONE.for : '#F4EFE4', color: on ? '#F4EFE4' : INK, fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 22, letterSpacing: '-.04em' }}>{sets[k].length}</span>
+          </span>
+          <span style={{ display: 'block', fontSize: 10, letterSpacing: '.2em', fontWeight: 700, marginTop: 6, opacity: on ? 1 : .6 }}>{l}</span></button>; })}
+      </div>
+      <div data-soft-ring-note style={{ fontSize: 13, opacity: .75, textAlign: 'center', marginTop: -4 }}>{cur.length === 0 ? 'Nothing planned' : `${cur.length} ${cur.length === 1 ? 'plan' : 'plans'} · ${curDone} done`} {per === 'today' ? 'today' : per === 'week' ? 'this week' : per === 'month' ? 'this month' : 'this year'}</div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>
         <Title>{word}</Title>
         <Cap style={{ marginBottom: 18 }}>{new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</Cap>
@@ -47,7 +62,7 @@ export function SoftHome({ c }) {
       <Tile tone="sand" as="div" data-soft-how style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '16px 18px', cursor: 'default' }} onClick={undefined}>
         <Big size={24}>How are you?</Big>
         <span style={{ display: 'flex', gap: 10 }}>
-          {[['mood', '☺', onMood], ['energy', '⚡', onEnergy], ['note', '✎', onNote]].map(([k, g, fn]) => <span key={k} role="button" tabIndex={0} aria-label={k} data-soft-log={k} onClick={fn} style={{ width: 44, height: 44, borderRadius: 999, background: INK, color: '#F4EFE4', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>{g}</span>)}
+          {[['mood', '☺', onMood], ['energy', '⚡', onEnergy], ['note', '✎', onNote]].map(([k, g, fn]) => <span key={k} className="soft-light" role="button" tabIndex={0} aria-label={k} data-soft-log={k} onClick={fn} style={{ width: 44, height: 44, borderRadius: 999, background: INK, color: '#F4EFE4', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>{g}</span>)}
         </span>
       </Tile>
       <div>

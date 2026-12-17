@@ -6493,7 +6493,7 @@ function AppInner({ onReset }) {
           const tomorrow = tasks.filter(t => t.date === addDaysStr(todayS, 1)).sort((a, b) => String(a.startTime).localeCompare(String(b.startTime)))[0];
           const tap = (k) => { const el = document.querySelector(`[data-log-btn="${k}"]`); if (el) el.click(); };
           return (<>
-            <SoftHome c={{ hr, name: accountInfo.name.split(' ')[0], todays, nextT, readyAt: nextT ? fromMins(readyStartFor(nextT, toMins(nextT.startTime), userProfile)) : '', cnt, addWater: () => setWater({ date: todayS, count: Math.min(40, cnt + 1) }), tomorrow,
+            <SoftHome c={{ allTasks: tasks, hr, name: accountInfo.name.split(' ')[0], todays, nextT, readyAt: nextT ? fromMins(readyStartFor(nextT, toMins(nextT.startTime), userProfile)) : '', cnt, addWater: () => setWater({ date: todayS, count: Math.min(40, cnt + 1) }), tomorrow,
               onPlan: () => { setPlannerMode('event'); setPlannerResultsStep(false); setPlannerOpen(true); }, onSchedule: () => setActiveTab('schedule'), onRoamie: () => setRoamieOpen(true),
               onMood: () => setRoamieOpen(true), onEnergy: () => tap('energy'), onNote: () => tap('note'), onOpenTask: (t) => { setSelectedDateStr(t.date); setActiveTab('schedule'); setSheetTaskId(t.id); } }} />
             <div aria-hidden="true" style={{ height: 0, overflow: 'hidden' }}><LogHome variant="log" profile={userProfile} patch={patchProfile} today={todayS} water={water} setWater={setWater} waterGoal={WATER_GOAL} reading={reading} setReading={setReading} notes={homeNotes} setNotes={setHomeNotes} targets={weeklyTargets} setTargets={setWeeklyTargets} onPlan={() => { setPlannerMode('event'); setPlannerResultsStep(false); setPlannerOpen(true); }} jobSlot={null} /></div>

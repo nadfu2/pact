@@ -134,6 +134,7 @@ ${S} [data-inbox-row]{margin-left:16px!important;margin-right:16px!important;wid
 ${S} [data-inbox-row]:first-of-type{background:linear-gradient(160deg,#315A45,#1A3227)!important;color:#F4EFE4}
 ${S} [data-inbox-row]:first-of-type *{color:#F4EFE4!important}
 ${S} [data-chat] input,${S} [data-chat] textarea{border-radius:999px!important}
+${S} .soft-sand .soft-light,${S} .soft-sand .soft-light *{color:#F4EFE4!important}
 /* sections: soften the newspaper rules */
 ${S} .np-rule,${S} .pact-root hr{display:none!important}
 ${S} .pact-root [class*="border-t-4"],${S} .pact-root [class*="border-b-4"]{border-width:0!important}

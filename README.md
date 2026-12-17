@@ -388,6 +388,9 @@ Tests: `test/v9.mjs` (52 checks). `test/v8.mjs` now expects the Energy button on
 - Medicine ticks and meal ticks now reset automatically at midnight (water, pages, energy, care and mood were already per-day).
 - "Today at a glance" flag follows the updated green accent in dark mode.
 
+## v10.48: period circles on Home (Soft look)
+- Four circles at the top of Home (Today, Week, Month, Year) showing how many plans you have in each; tap one for the count and how many are done.
+
 ## v10.47: Messages and chat (Soft look)
 - Messages list rows are tonal tiles; chat bubbles are rounded (sent forest, received sand); invites are clay cards. Restyle of the existing screens, same behaviour.
 
