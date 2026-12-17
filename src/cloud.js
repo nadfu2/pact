@@ -155,6 +155,34 @@ export const cloud = {
     const { error } = await sb.rpc('edit_post', { p_id: id, p_body: body || '' });
     if (error) throw new Error(error.message || 'could not save');
   },
+  // Likes, comments and selfie replies. Needs supabase/UPGRADE_REACTIONS.sql.
+  async postActivity(ids) {
+    if (!ids || !ids.length) return {};
+    const { data, error } = await sb.rpc('post_activity', { p_posts: ids });
+    if (error) throw new Error(error.message || 'activity unavailable');
+    const out = {}; (data || []).forEach(r => { out[r.post_id] = { likes: r.likes, liked: r.liked, comments: r.comments }; });
+    return out;
+  },
+  async toggleLike(id) {
+    const { data, error } = await sb.rpc('toggle_like', { p_post: id });
+    if (error) throw new Error(error.message || 'could not like');
+    return !!data;
+  },
+  async postComments(id) {
+    const { data, error } = await sb.rpc('post_comments_for', { p_post: id });
+    if (error) throw new Error(error.message || 'comments unavailable');
+    return data || [];
+  },
+  async addComment(id, body, image) {
+    const { data, error } = await sb.rpc('add_comment', { p_post: id, p_body: body || '', p_image: image || '' });
+    if (error) throw new Error(error.message || 'could not send');
+    if (!data) throw new Error('could not send');
+    return data;
+  },
+  async deleteComment(id) {
+    const { error } = await sb.rpc('delete_comment', { p_id: id });
+    if (error) throw new Error(error.message || 'could not delete');
+  },
   // Week recaps shared with friends. Needs supabase/UPGRADE_RECAPS.sql.
   async recaps() {
     const { data, error } = await sb.rpc('my_recaps', { p_limit: 40 });

@@ -89,10 +89,63 @@ export function PostcardCamera({ cloud, signedIn, showFab }) {
 }
 
 // Full-screen postcard viewer: tap the right side for the next one, the left for the previous, auto-advances.
-export function PostcardViewer({ items, Avatar, onClose, onDelete }) {
+
+const reactSetup = (e) => /toggle_like|post_activity|add_comment|post_comments|can_see_post|function|schema/i.test(String(e && e.message)) ? 'rsetup' : String((e && e.message) || 'something went wrong');
+export function CommentsSheet({ cloud, Avatar, post, onClose, onChanged, initialPhoto, title }) {
+  const [rows, setRows] = React.useState(null);
+  const [text, setText] = React.useState('');
+  const [photo, setPhoto] = React.useState(initialPhoto || null);
+  const [preview, setPreview] = React.useState('');
+  const [busy, setBusy] = React.useState(false);
+  const [err, setErr] = React.useState('');
+  const camRef = React.useRef(null);
+  const kb = useKeyboard();
+  const load = React.useCallback(async () => { try { setRows(await cloud.postComments(post.id)); } catch (e) { setRows([]); setErr(reactSetup(e)); } }, [post.id]); // eslint-disable-line
+  React.useEffect(() => { load(); }, [load]);
+  React.useEffect(() => { if (!photo) { setPreview(''); return undefined; } const u = URL.createObjectURL(photo); setPreview(u); return () => URL.revokeObjectURL(u); }, [photo]);
+  const pick = (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) setPhoto(f); };
+  const send = async () => {
+    if (busy || (!text.trim() && !photo)) return; setBusy(true); setErr('');
+    try { const url = photo ? await cloud.uploadPostImage(await shrinkImage(photo)) : ''; await cloud.addComment(post.id, text.trim(), url); setText(''); setPhoto(null); await load(); onChanged && onChanged(); } catch (e) { setErr(reactSetup(e)); }
+    setBusy(false);
+  };
+  const del = async (id) => { try { await cloud.deleteComment(id); await load(); onChanged && onChanged(); } catch (e) { setErr(reactSetup(e)); } };
+  return createPortal(<div data-comments-sheet role="dialog" aria-modal="true" onClick={onClose} className="soft-sheet" style={{ position: 'fixed', left: 0, right: 0, top: kb.top, height: kb.height, zIndex: 100004, background: 'rgba(68,25,16,.5)', display: 'flex', alignItems: 'flex-end' }}>
+    <div onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxHeight: '88%', display: 'flex', flexDirection: 'column', background: '#FBEFCB', color: INK, borderRadius: '30px 30px 0 0' }}>
+      <div style={{ display: 'flex', alignItems: 'center', padding: '16px 16px 6px' }}><Big size={24} style={{ flex: 1 }}>{title || 'Comments'}</Big><button aria-label="Close" onClick={onClose} style={{ width: 38, height: 38, borderRadius: 999, border: 0, background: 'rgba(103,60,51,.1)', color: INK, fontSize: 20 }}>×</button></div>
+      <div style={{ flex: 1, minHeight: 80, overflowY: 'auto', padding: '4px 16px' }}>
+        {err === 'rsetup' && <Tile tone="clay" as="div" style={{ borderRadius: 22, width: '100%', marginBottom: 10 }}><Big size={17}>Comments need one setup step</Big><div style={{ fontSize: 13, marginTop: 6, opacity: .9 }}>Run supabase/UPGRADE_REACTIONS.sql once in the Supabase SQL editor, then try again.</div></Tile>}
+        {err && err !== 'rsetup' && <div style={{ fontSize: 13, color: '#D14C18', marginBottom: 8 }}>{err}</div>}
+        {rows && rows.length === 0 && !err && <div style={{ fontSize: 14, opacity: .7, padding: '10px 2px' }}>Nothing yet. Say something kind, or reply with a selfie.</div>}
+        {(rows || []).map(r => <div key={r.id} data-comment={r.id} style={{ display: 'flex', gap: 10, padding: '8px 0', alignItems: 'flex-start' }}>
+          <span style={{ borderRadius: 999, overflow: 'hidden', width: 36, height: 36, display: 'block', flex: 'none' }}><Avatar src={r.avatar} name={r.display_name || r.username} size={36} /></span>
+          <span style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 14 }}>{r.mine ? 'You' : (r.display_name || r.username)}</b> <span style={{ fontSize: 11, opacity: .6 }}>{ago(r.created_at)}</span>
+            {r.image && <img src={r.image} alt="Selfie reply" loading="lazy" style={{ display: 'block', width: 120, height: 120, objectFit: 'cover', borderRadius: '50%', marginTop: 6, border: '3px solid #D14C18' }} />}
+            {r.body && <span style={{ display: 'block', fontSize: 15, lineHeight: 1.3, marginTop: 2 }}>{r.body}</span>}</span>
+          {r.mine && <button aria-label="Delete comment" onClick={() => del(r.id)} style={{ border: 0, background: 'none', fontSize: 18, opacity: .5, color: INK }}>×</button>}
+        </div>)}
+      </div>
+      {preview && <div style={{ padding: '6px 16px 0', display: 'flex', alignItems: 'center', gap: 10 }}><img data-comment-preview src={preview} alt="" style={{ width: 56, height: 56, borderRadius: '50%', objectFit: 'cover', border: '3px solid #D14C18' }} /><span style={{ fontSize: 13, opacity: .75, flex: 1 }}>Selfie ready</span><button onClick={() => setPhoto(null)} style={{ border: 0, background: 'none', textDecoration: 'underline', color: INK, fontSize: 13 }}>Remove</button></div>}
+      <form onSubmit={(e) => { e.preventDefault(); send(); }} style={{ display: 'flex', gap: 8, padding: '10px 16px calc(14px + env(safe-area-inset-bottom))', alignItems: 'center' }}>
+        <input ref={camRef} data-comment-selfie-input type="file" accept="image/*" capture="user" onChange={pick} style={{ display: 'none' }} />
+        <button type="button" data-comment-selfie aria-label="Reply with a selfie" onClick={() => camRef.current && camRef.current.click()} style={{ width: 46, height: 46, borderRadius: 999, border: 0, background: TONE.clay, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><CamIcon size={22} /></button>
+        <input className="soft-field" data-comment-text value={text} onChange={e => setText(e.target.value.slice(0, 300))} placeholder="Write a reply" enterKeyHint="send" style={{ flex: 1, minWidth: 0, border: 0, borderRadius: 999, padding: '13px 16px', fontSize: 16 }} />
+        <button type="submit" data-comment-send className="soft-light" style={{ border: 0, borderRadius: 999, padding: '0 18px', height: 46, fontWeight: 700, background: '#673C33', color: '#FBEFCB', opacity: busy || (!text.trim() && !photo) ? .55 : 1 }}>{busy ? '…' : 'Send'}</button>
+      </form>
+    </div>
+  </div>, document.body);
+}
+
+export function PostcardViewer({ items, Avatar, onClose, onDelete, cloud, signedIn }) {
   const [i, setI] = React.useState(0);
+  const [sheet, setSheet] = React.useState(null);
+  const [liked, setLiked] = React.useState({});
+  const [note, setNote] = React.useState('');
+  const selfieRef = React.useRef(null);
   const cur = items[i];
-  React.useEffect(() => { const t = setTimeout(() => { if (i < items.length - 1) setI(i + 1); else onClose(); }, 5500); return () => clearTimeout(t); }, [i, items.length]); // eslint-disable-line
+  React.useEffect(() => { if (sheet) return undefined; const t = setTimeout(() => { if (i < items.length - 1) setI(i + 1); else onClose(); }, 5500); return () => clearTimeout(t); }, [i, items.length, sheet]); // eslint-disable-line
+  const like = async () => { if (!cur || !cloud) return; try { const on = await cloud.toggleLike(cur.id); setLiked(l => ({ ...l, [cur.id]: on })); setNote(''); } catch (e) { setNote(reactSetup(e) === 'rsetup' ? 'Run UPGRADE_REACTIONS.sql to turn on likes and replies' : reactSetup(e)); } };
+  const selfie = (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) setSheet({ photo: f }); };
   if (!cur) return null;
   const go = (d) => { const n = i + d; if (n < 0) return; if (n >= items.length) onClose(); else setI(n); };
   return createPortal(<div data-postcard-viewer role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, zIndex: 100002, background: '#4E2A23', color: '#FBEFCB' }}>
@@ -101,7 +154,7 @@ export function PostcardViewer({ items, Avatar, onClose, onDelete }) {
     <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '35%' }} onClick={() => go(-1)} />
     <div style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: '65%' }} onClick={() => go(1)} />
     <div style={{ position: 'absolute', left: 14, right: 14, top: 'calc(14px + env(safe-area-inset-top))', display: 'flex', gap: 5 }}>
-      {items.map((_, j) => <div key={j} style={{ flex: 1, height: 4, borderRadius: 2, background: j < i ? '#FBEFCB' : 'rgba(244,239,228,.35)', overflow: 'hidden' }}>{j === i && <div key={i} style={{ height: '100%', background: '#FBEFCB', animation: 'pactStory 5.5s linear forwards' }} />}</div>)}
+      {items.map((_, j) => <div key={j} style={{ flex: 1, height: 4, borderRadius: 2, background: j < i ? '#FBEFCB' : 'rgba(244,239,228,.35)', overflow: 'hidden' }}>{j === i && <div key={i} style={{ height: '100%', background: '#FBEFCB', animation: 'pactStory 5.5s linear forwards', animationPlayState: sheet ? 'paused' : 'running' }} />}</div>)}
     </div>
     <style>{'@keyframes pactStory{from{width:0}to{width:100%}}'}</style>
     <div style={{ position: 'absolute', left: 14, right: 14, top: 'calc(32px + env(safe-area-inset-top))', display: 'flex', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>
@@ -109,9 +162,17 @@ export function PostcardViewer({ items, Avatar, onClose, onDelete }) {
       <div style={{ flex: 1 }}><b>{cur.mine ? 'You' : (cur.display_name || cur.username)}</b><div style={{ fontSize: 11, opacity: .8 }}>{ago(cur.created_at)}</div></div>
     </div>
     <button aria-label="Close" data-postcard-close onClick={onClose} style={{ position: 'absolute', right: 14, top: 'calc(32px + env(safe-area-inset-top))', width: 40, height: 40, borderRadius: 999, border: 0, background: 'rgba(0,0,0,.35)', color: '#fff', fontSize: 22 }}>×</button>
-    {cur.tags && <div style={{ position: 'absolute', left: 18, bottom: 'calc(96px + env(safe-area-inset-bottom))', display: 'flex', gap: 6, pointerEvents: 'none' }}>{String(cur.tags).split(',').filter(Boolean).map(tg => <span key={tg} style={{ borderRadius: 999, padding: '5px 11px', fontSize: 12, fontWeight: 800, background: 'rgba(244,239,228,.92)', color: '#673C33' }}>{tg === 'new' ? (cur.mine ? '✦ New for me' : '✦ New for them') : tg === 'outside' ? '☀ Outside' : tg}</span>)}</div>}
-    {cur.body && <div style={{ position: 'absolute', left: 18, right: 18, bottom: 'calc(40px + env(safe-area-inset-bottom))', fontSize: 18, fontWeight: 600, lineHeight: 1.3, textShadow: '0 1px 8px rgba(0,0,0,.5)', pointerEvents: 'none' }}>{cur.body}</div>}
-    {cur.mine && <button data-postcard-delete onClick={() => { onDelete(cur); }} style={{ position: 'absolute', right: 14, bottom: 'calc(34px + env(safe-area-inset-bottom))', border: 0, borderRadius: 999, padding: '9px 14px', background: 'rgba(0,0,0,.4)', color: '#fff', fontWeight: 700 }}>Delete</button>}
+    {cur.tags && <div style={{ position: 'absolute', left: 18, bottom: 'calc(160px + env(safe-area-inset-bottom))', display: 'flex', gap: 6, pointerEvents: 'none' }}>{String(cur.tags).split(',').filter(Boolean).map(tg => <span key={tg} style={{ borderRadius: 999, padding: '5px 11px', fontSize: 12, fontWeight: 800, background: 'rgba(244,239,228,.92)', color: '#673C33' }}>{tg === 'new' ? (cur.mine ? '✦ New for me' : '✦ New for them') : tg === 'outside' ? '☀ Outside' : tg}</span>)}</div>}
+    {cur.body && <div style={{ position: 'absolute', left: 18, right: 18, bottom: 'calc(96px + env(safe-area-inset-bottom))', fontSize: 18, fontWeight: 600, lineHeight: 1.3, textShadow: '0 1px 8px rgba(0,0,0,.5)', pointerEvents: 'none' }}>{cur.body}</div>}
+    {cur.mine && <button data-postcard-delete onClick={() => { onDelete(cur); }} style={{ position: 'absolute', right: 14, bottom: 'calc(160px + env(safe-area-inset-bottom))', border: 0, borderRadius: 999, padding: '9px 14px', background: 'rgba(0,0,0,.4)', color: '#fff', fontWeight: 700 }}>Delete</button>}
+    {cloud && signedIn && <div data-postcard-reply style={{ position: 'absolute', left: 14, right: 14, bottom: 'calc(18px + env(safe-area-inset-bottom))', display: 'flex', gap: 10, alignItems: 'center', zIndex: 3 }}>
+      <input ref={selfieRef} data-postcard-selfie-input type="file" accept="image/*" capture="user" onChange={selfie} style={{ display: 'none' }} />
+      <button aria-label="Like" data-postcard-like aria-pressed={!!liked[cur.id]} onClick={like} style={{ width: 50, height: 50, borderRadius: 999, border: 0, background: liked[cur.id] ? '#D14C18' : 'rgba(0,0,0,.4)', color: '#fff', fontSize: 22, flex: 'none' }}>{liked[cur.id] ? '♥' : '♡'}</button>
+      <button data-postcard-replybtn onClick={() => setSheet({})} style={{ flex: 1, height: 50, borderRadius: 999, border: 0, background: 'rgba(0,0,0,.4)', color: '#FBEFCB', textAlign: 'left', padding: '0 18px', fontSize: 15 }}>{cur.mine ? 'See replies' : 'Reply…'}</button>
+      <button aria-label="Reply with a selfie" data-postcard-selfie onClick={() => selfieRef.current && selfieRef.current.click()} style={{ width: 50, height: 50, borderRadius: 999, border: 0, background: TONE.clay, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><CamIcon size={24} /></button>
+    </div>}
+    {note && <div style={{ position: 'absolute', left: 14, right: 14, bottom: 'calc(80px + env(safe-area-inset-bottom))', zIndex: 3, fontSize: 12, background: 'rgba(0,0,0,.6)', borderRadius: 14, padding: '8px 12px' }}>{note}</div>}
+    {sheet && <CommentsSheet cloud={cloud} Avatar={Avatar} post={cur} initialPhoto={sheet.photo} title={cur.mine ? 'Replies' : 'Reply'} onClose={() => setSheet(null)} />}
   </div>, document.body);
 }
 
@@ -403,14 +464,14 @@ export function SoftFriendWall({ list, Avatar, unreadBy, onOpen, onMessage, onIn
     <div data-friend-wall style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
       {list.map((fr, i) => {
         const tn = tones[i % 4]; const unread = fr.userId && unreadBy[fr.userId];
-        return <div key={fr.id} data-friend-row className={tn === 'sand' ? 'soft-sand' : 'soft-dark'} style={{ borderRadius: 28, padding: 16, background: TONE[tn], color: tn === 'sand' ? INK : '#FBEFCB', boxShadow: SH, display: 'flex', flexDirection: 'column', gap: 6, minHeight: 190 }}>
+        return <div key={fr.id} data-friend-row className={tn === 'sand' ? 'soft-sand' : 'soft-dark'} style={{ borderRadius: 28, padding: 16, background: TONE[tn], color: tn === 'sand' ? INK : '#FBEFCB', boxShadow: SH, display: 'flex', flexDirection: 'column', gap: 4, aspectRatio: '1 / 1', overflow: 'hidden', boxSizing: 'border-box' }}>
           <div data-friend-open onClick={() => fr.userId && onOpen(fr)} style={{ cursor: fr.userId ? 'pointer' : 'default' }}>
-            <div style={{ position: 'relative', width: 64, height: 64 }}>
-              <div style={{ borderRadius: 999, overflow: 'hidden', width: 64, height: 64, border: '3px solid rgba(255,255,255,.4)' }}><Avatar src={fr.avatar} name={fr.name} size={58} /></div>
+            <div style={{ position: 'relative', width: 50, height: 50 }}>
+              <div style={{ borderRadius: 999, overflow: 'hidden', width: 50, height: 50, border: '3px solid rgba(255,255,255,.4)' }}><Avatar src={fr.avatar} name={fr.name} size={44} /></div>
               {unread ? <span style={{ position: 'absolute', right: -2, top: -2, width: 14, height: 14, borderRadius: 99, background: '#D14C18', border: '2px solid #fff' }} /> : null}
             </div>
-            <Big size={22} style={{ marginTop: 10 }}>{fr.name}</Big>
-            <div style={{ fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', fontWeight: 700, opacity: .7, marginTop: 4 }}>{fr.bio ? <span data-friend-bio style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{fr.bio}</span> : (fr.lastSeen || fr.type || '')}</div>
+            <Big size={20} style={{ marginTop: 8, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{fr.name}</Big>
+            <div style={{ fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', fontWeight: 700, opacity: .7, marginTop: 4 }}>{fr.bio ? <span data-friend-bio style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500, display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{fr.bio}</span> : (fr.lastSeen || fr.type || '')}</div>
           </div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 'auto' }}>
             {fr.userId && <button data-friend-message className="soft-keep" onClick={() => onMessage(fr)} style={{ border: 0, borderRadius: 999, padding: '7px 14px', fontWeight: 700, fontSize: 12, background: 'rgba(255,255,255,.88)', color: INK }}>Message{unread ? ` · ${unread}` : ''}</button>}
@@ -441,6 +502,8 @@ export function SoftFeed({ cloud, Avatar, signedIn, upcoming, tasks }) {
   const [tags, setTags] = React.useState([]);
   const [picker, setPicker] = React.useState(false);
   const [recapsOpen, setRecapsOpen] = React.useState(false);
+  const [act, setAct] = React.useState({});
+  const [thread, setThread] = React.useState(null);
   const [type, setType] = React.useState('good');
   const [mood, setMood] = React.useState('');
   const kb = useKeyboard();
@@ -452,7 +515,7 @@ export function SoftFeed({ cloud, Avatar, signedIn, upcoming, tasks }) {
   const canSend = type === 'mood' ? !!mood : type === 'plan' ? !!attach : type === 'free' ? true : (!!text.trim() || !!photo);
   const load = React.useCallback(async () => {
     if (!signedIn) { setPosts([]); return; }
-    try { setPosts(await cloud.feed()); setErr(''); } catch (e) { setPosts([]); setErr(/my_feed|function|schema/i.test(String(e.message)) ? 'setup' : String(e.message)); }
+    try { const rows = await cloud.feed(); setPosts(rows); setErr(''); try { setAct(await cloud.postActivity(rows.filter(r => r.kind !== 'postcard').map(r => r.id))); } catch (e2) { /* reactions are optional until the SQL is run */ } } catch (e) { setPosts([]); setErr(/my_feed|function|schema/i.test(String(e.message)) ? 'setup' : String(e.message)); }
   }, [signedIn]); // eslint-disable-line
   React.useEffect(() => { load(); }, [load]);
   React.useEffect(() => { const h = () => load(); window.addEventListener('pact-feed-changed', h); return () => window.removeEventListener('pact-feed-changed', h); }, [load]);
@@ -474,10 +537,15 @@ export function SoftFeed({ cloud, Avatar, signedIn, upcoming, tasks }) {
     } catch (e) { setErr(setupMsg(e)); }
     setBusy(false);
   };
+  const likePost = async (p) => {
+    const a = act[p.id] || { likes: 0, liked: false, comments: 0 };
+    setAct(m => ({ ...m, [p.id]: { ...a, liked: !a.liked, likes: Math.max(0, a.likes + (a.liked ? -1 : 1)) } }));
+    try { const on = await cloud.toggleLike(p.id); setAct(m => ({ ...m, [p.id]: { ...a, liked: on, likes: Math.max(0, a.likes + (on ? 1 : 0) - (a.liked ? 1 : 0)) } })); } catch (e) { setAct(m => ({ ...m, [p.id]: a })); setErr(reactSetup(e) === 'rsetup' ? 'rsetup' : reactSetup(e)); }
+  };
   const del = async (id) => { try { await cloud.deletePost(id); await load(); } catch (e) { setErr(String(e.message)); } };
   return (
     <div data-soft-feed style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 90 }}>
-      <Tile tone="for" as="div" data-feed-recaps onClick={() => setRecapsOpen(true)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', cursor: 'pointer', position: 'relative', overflow: 'hidden' }}>
+      <Tile tone="for" as="div" data-feed-recaps onClick={() => window.dispatchEvent(new Event('pact-recaps'))} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '14px 18px', cursor: 'pointer', position: 'relative', overflow: 'hidden' }}>
         <Spark x={170} y={10} d={11} c='#F4D68C' /><Spark x={196} y={34} d={7} c='#FBEFCB' o={.8} />
         <span><Cap>This week</Cap><Big size={22} style={{ marginTop: 4 }}>Week recaps</Big></span>
         <span style={{ fontSize: 22 }}>›</span>
@@ -500,9 +568,10 @@ export function SoftFeed({ cloud, Avatar, signedIn, upcoming, tasks }) {
             </button>)}
           </div></div>;
       })()}
-      {viewer && <PostcardViewer items={viewer} Avatar={Avatar} onClose={() => setViewer(null)} onDelete={async (p) => { setViewer(null); try { await cloud.deletePost(p.id); await load(); } catch (e) { setErr(String(e.message)); } }} />}
+      {viewer && <PostcardViewer cloud={cloud} signedIn={signedIn} items={viewer} Avatar={Avatar} onClose={() => setViewer(null)} onDelete={async (p) => { setViewer(null); try { await cloud.deletePost(p.id); await load(); } catch (e) { setErr(String(e.message)); } }} />}
       {err === 'setup' && <Tile tone="clay" as="div" style={{ borderRadius: 24 }}><Big size={18}>Feed needs one setup step</Big><div style={{ fontSize: 13, marginTop: 6, opacity: .9 }}>Run supabase/UPGRADE_FEED.sql once in the Supabase SQL editor, then reopen this tab.</div></Tile>}
-      {err && err !== 'setup' && <div style={{ fontSize: 13, color: '#D14C18' }}>{err}</div>}
+      {err === 'rsetup' && <Tile tone="clay" as="div" style={{ borderRadius: 24 }}><Big size={18}>Likes and comments need one setup step</Big><div style={{ fontSize: 13, marginTop: 6, opacity: .9 }}>Run supabase/UPGRADE_REACTIONS.sql once in the Supabase SQL editor, then reopen this tab.</div></Tile>}
+      {err && err !== 'setup' && err !== 'rsetup' && <div style={{ fontSize: 13, color: '#D14C18' }}>{err}</div>}
       {posts && posts.filter(p => p.kind !== 'postcard').length === 0 && !err && <Tile tone="sand" as="div" style={{ borderRadius: 24 }}><Big size={20}>{signedIn ? 'Nothing shared yet' : 'Sign in to share'}</Big><div style={{ fontSize: 13, opacity: .7, marginTop: 4 }}>Share what you are up to. Only your friends can see it.</div></Tile>}
       {(posts || []).filter(p => p.kind !== 'postcard').map((p, i) => {
         const ty = typeOf(p); const moodKey = ty.indexOf('mood:') === 0 ? ty.slice(5) : '';
@@ -520,10 +589,14 @@ export function SoftFeed({ cloud, Avatar, signedIn, upcoming, tasks }) {
           {p.body && <div style={{ fontSize: 16, marginTop: 10, lineHeight: 1.3 }}>{p.body}</div>}
           {p.tags && <div style={{ display: 'flex', gap: 6, marginTop: 8, flexWrap: 'wrap' }}>{String(p.tags).split(',').filter(x => x && x.indexOf('t:') !== 0).map(tg => <span key={tg} style={{ borderRadius: 999, padding: '4px 10px', fontSize: 11, fontWeight: 800, background: 'rgba(255,255,255,.25)' }}>{tg === 'new' ? '✦ New for them' : tg === 'outside' ? '☀ Outside' : tg}</span>)}</div>}
           {p.plan_title && <div style={{ marginTop: 10, borderRadius: 18, padding: '10px 14px', background: 'rgba(255,255,255,.2)' }}><Cap>Plan</Cap><Big size={20} style={{ marginTop: 4 }}>{p.plan_title}</Big>{p.plan_when && <div style={{ fontSize: 12, opacity: .85, marginTop: 3 }}>{p.plan_when}</div>}</div>}
+          {signedIn && <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+            <button data-feed-like={p.id} aria-pressed={!!(act[p.id] && act[p.id].liked)} onClick={() => likePost(p)} style={{ border: 0, borderRadius: 999, padding: '8px 14px', fontWeight: 700, fontSize: 13, background: act[p.id] && act[p.id].liked ? '#D14C18' : 'rgba(255,255,255,.28)', color: act[p.id] && act[p.id].liked ? '#fff' : 'inherit' }}>{act[p.id] && act[p.id].liked ? '♥' : '♡'} {act[p.id] && act[p.id].likes ? act[p.id].likes : 'Like'}</button>
+            <button data-feed-comment={p.id} onClick={() => setThread(p)} style={{ border: 0, borderRadius: 999, padding: '8px 14px', fontWeight: 700, fontSize: 13, background: 'rgba(255,255,255,.28)', color: 'inherit' }}>💬 {act[p.id] && act[p.id].comments ? act[p.id].comments : 'Comment'}</button>
+          </div>}
         </div>;
       })}
       <button data-feed-add aria-label="Share something" onClick={() => setPicker(true)} style={{ position: 'fixed', right: 22, bottom: 96, width: 58, height: 58, borderRadius: 999, border: 0, background: TONE.clay, color: '#fff', fontSize: 30, boxShadow: SH, zIndex: 20 }}>+</button>
-      {recapsOpen && <SoftRecaps cloud={cloud} Avatar={Avatar} signedIn={signedIn} tasks={tasks} onClose={() => setRecapsOpen(false)} />}
+      {thread && <CommentsSheet cloud={cloud} Avatar={Avatar} post={thread} onClose={() => setThread(null)} onChanged={load} />}
       {picker && createPortal(<div data-share-picker role="dialog" aria-modal="true" onClick={() => setPicker(false)} style={{ position: 'fixed', inset: 0, zIndex: 100000, background: 'rgba(68,25,16,.45)', display: 'flex', alignItems: 'flex-end' }}>
         <div className="soft-sheet" onClick={(e) => e.stopPropagation()} style={{ width: '100%', maxHeight: '86%', overflowY: 'auto', background: '#FBEFCB', color: INK, borderRadius: '30px 30px 0 0', padding: '18px 16px calc(18px + env(safe-area-inset-bottom))' }}>
           <Big size={28} style={{ margin: '4px 4px 12px' }}>Share something</Big>
@@ -644,7 +717,7 @@ export function SoftWrapped({ tasks, onPlan, onShare, shared, cloud, signedIn })
           <div style={{ fontSize: 13, opacity: .85 }}>Only you can see these here.</div></>, 'postcards')}
         {card('sand', <><Cap>Next week</Cap><div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 10 }}>{nextTips.slice(0, 3).map((t, i) => <div key={i} data-wrapped-tip style={{ borderRadius: 22, padding: '12px 14px', background: 'rgba(103,60,51,.08)' }}><Big size={18}>{t.t}</Big><div style={{ fontSize: 13, opacity: .8, marginTop: 4 }}>{t.d}</div>{t.q && <button data-wrapped-plan className="soft-light" onClick={() => onPlan(t.q)} style={{ marginTop: 8, border: 0, borderRadius: 999, padding: '7px 14px', fontWeight: 700, fontSize: 12, background: TONE.for, color: '#FBEFCB' }}>Plan it</button>}</div>)}</div><div style={{ fontSize: 12, opacity: .6, marginTop: 10 }}>Based on this week’s plans</div></>, 'f')}
       </div>
-      <Pill data-wrapped-share onClick={() => onShare({ body: `${label}: ${st.done.length}/${st.wk.length} plans done, ${st.fresh.length} new ${st.fresh.length === 1 ? 'thing' : 'things'}, ${hrs(st.outMin)}h outside.` })} tone="clay">{shared ? 'Shared ✓' : 'Share my week to the feed'}</Pill>
+      <Pill data-wrapped-share onClick={() => window.dispatchEvent(new Event('pact-recaps'))} tone="clay">See and share in Week recaps</Pill>
     </div>
   );
 }
