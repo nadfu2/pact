@@ -111,15 +111,31 @@ export function PostcardViewer({ items, Avatar, onClose, onDelete }) {
   </div>, document.body);
 }
 
-export const RoamieFace = ({ size = 44 }) => (
-  <svg width={size} height={size} viewBox="0 0 44 44" aria-hidden="true" style={{ flex: 'none' }}>
-    <circle cx="22" cy="25" r="16" fill="#F9D0CE" />
-    <path d="M8 17q14-17 28 0z" fill="#673C33" />
-    <rect x="6" y="16" width="32" height="3.5" rx="1.75" fill="#4E2A23" />
-    <circle cx="16.5" cy="27" r="2" fill="#673C33" /><circle cx="27.5" cy="27" r="2" fill="#673C33" />
-    <path d="M18 32q4 3.5 8 0" stroke="#673C33" strokeWidth="1.8" fill="none" strokeLinecap="round" />
-  </svg>
-);
+export const RoamieFace = ({ size = 44, mood = 'glad' }) => {
+  const uid = 'rg' + React.useId().replace(/[^a-zA-Z0-9]/g, '');
+  const P1 = '#FCDEDB', P2 = '#F4BAB8', CH = '#F08F97', BR = '#441910', CR = '#FFF7D6';
+  const ell = (cx, cy) => <g><ellipse cx={cx} cy={cy} rx="6" ry="8" fill={BR} /><circle cx={cx + 2} cy={cy - 3} r="2" fill={CR} /></g>;
+  const arc = (cx) => <path d={`M${cx - 7} 64 Q${cx} 54 ${cx + 7} 64`} stroke={BR} strokeWidth="3.5" fill="none" strokeLinecap="round" />;
+  const line = (cx) => <path d={`M${cx - 7} 62 Q${cx} 68 ${cx + 7} 62`} stroke={BR} strokeWidth="3.5" fill="none" strokeLinecap="round" />;
+  const grin = <path d="M50 78 Q60 94 70 78Z" fill={BR} />;
+  let face; let extra = null;
+  if (mood === 'calm') face = <g>{ell(44, 62)}{ell(76, 62)}<path d="M52 82 Q60 88 68 82" stroke={BR} strokeWidth="3" fill="none" strokeLinecap="round" /></g>;
+  else if (mood === 'sleepy') { face = <g>{line(44)}{line(76)}<ellipse cx="60" cy="84" rx="4" ry="3" fill={BR} /></g>; extra = <g><text x="96" y="30" fontFamily="Archivo,Arial Black,sans-serif" fontWeight="800" fontSize="16" fill={BR} opacity=".6">z</text><text x="106" y="16" fontFamily="Archivo,Arial Black,sans-serif" fontWeight="800" fontSize="11" fill={BR} opacity=".45">z</text></g>; }
+  else if (mood === 'caring') face = <g>{ell(44, 64)}{ell(76, 64)}<path d="M36 53 Q44 45 52 48" stroke={BR} strokeWidth="2.6" fill="none" strokeLinecap="round" /><path d="M84 53 Q76 45 68 48" stroke={BR} strokeWidth="2.6" fill="none" strokeLinecap="round" /><path d="M52 83 Q60 88 68 83" stroke={BR} strokeWidth="3" fill="none" strokeLinecap="round" /></g>;
+  else if (mood === 'think') { face = <g>{ell(48, 60)}{ell(80, 60)}<path d="M54 84 H68" stroke={BR} strokeWidth="3" fill="none" strokeLinecap="round" /></g>; extra = <g><circle cx="98" cy="28" r="3" fill={BR} opacity=".5" /><circle cx="108" cy="18" r="4" fill={BR} opacity=".5" /></g>; }
+  else face = <g>{arc(44)}{arc(76)}{grin}</g>;
+  return (
+    <svg style={{ overflow: 'visible', flex: 'none' }} width={size} height={size} viewBox="0 0 120 120" aria-hidden="true">
+      <defs><linearGradient id={uid} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={P1} /><stop offset="1" stopColor={P2} /></linearGradient></defs>
+      <ellipse cx="46" cy="113" rx="11" ry="5" fill={P2} /><ellipse cx="74" cy="113" rx="11" ry="5" fill={P2} />
+      <ellipse cx="12" cy="78" rx="7" ry="11" fill={P2} transform="rotate(20 12 78)" /><ellipse cx="108" cy="78" rx="7" ry="11" fill={P2} transform="rotate(-20 108 78)" />
+      <path d="M60 14 C92 14 108 40 108 70 C108 98 88 113 60 113 C32 113 12 98 12 70 C12 40 28 14 60 14Z" fill={`url(#${uid})`} />
+      <circle cx="32" cy="76" r="7" fill={CH} opacity=".5" /><circle cx="88" cy="76" r="7" fill={CH} opacity=".5" />
+      {face}{extra}
+      <g transform="rotate(-7 60 22)"><path d="M33 27 L39 9 Q60 3 81 9 L87 27 Q60 33 33 27Z" fill={BR} /><path d="M34.5 22 Q60 28 85.5 22 L87 27 Q60 33 33 27Z" fill={CR} /><ellipse cx="60" cy="8.5" rx="14" ry="2.6" fill="#5E2A1E" /><circle cx="60" cy="8" r="2.4" fill={CR} /></g>
+    </svg>
+  );
+};
 const JAR_KEY = 'pact_jar_v1';
 const readJar = () => { try { return JSON.parse(localStorage.getItem(JAR_KEY) || '[]'); } catch (e) { return []; } };
 const GOOD = ['Tea in the sun', 'Play a song you love', 'Text someone kind', 'Fresh sheets, warm shower', 'A walk, any length'];
@@ -149,7 +165,7 @@ export function SoftHome({ c }) {
         {pace && <span className="soft-sand" style={{ borderRadius: 999, padding: '6px 14px', fontSize: 12, fontWeight: 700, background: TONE.sand }}>{pace}</span>}
       </div>
       <button data-soft-roamie-say onClick={onRoamie} style={{ border: 0, background: 'none', padding: 0, display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', color: 'inherit' }}>
-        <RoamieFace size={46} />
+        <RoamieFace size={52} mood={hr >= 21 ? 'sleepy' : 'glad'} />
         <span className="soft-sand" style={{ flex: 1, borderRadius: '20px 20px 20px 6px', padding: '11px 14px', fontSize: 14, lineHeight: 1.35, background: TONE.sand, boxShadow: SH }}>{say}</span>
       </button>
       <div style={{ display: 'grid', gridTemplateColumns: '1.25fr 1fr', gridTemplateRows: 'auto auto', gap: 10 }}>
