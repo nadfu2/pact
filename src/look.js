@@ -152,7 +152,7 @@ html[data-pact-look="soft"][data-pact-theme$="-dark"] .pact-root>header button{b
 html[data-pact-look="soft"][data-pact-theme$="-dark"] .pact-root>header button[data-header-messages]{background:#D14C18!important}
 html[data-pact-look="soft"][data-pact-theme$="-dark"] .pact-root>nav{background:rgba(0,0,0,.3)!important;backdrop-filter:blur(14px)}
 ${S}:has([data-soft-wrapped]) [data-roamie-fab],${S}:has([data-soft-profile]) [data-roamie-fab]{display:none!important}
-html[data-pact-look="soft"] .soft-sheet textarea,html[data-pact-look="soft"] .soft-sheet input,html[data-pact-look="soft"] .soft-field{color:#673C33!important;-webkit-text-fill-color:#673C33!important;caret-color:#D14C18!important;background-color:#fff!important}
+html[data-pact-look="soft"] .soft-sheet textarea,html[data-pact-look="soft"] .soft-sheet input,html[data-pact-look="soft"] .soft-field{color:#673C33!important;-webkit-text-fill-color:#673C33!important;caret-color:#D14C18!important;background-color:#FFFBEE!important}
 html[data-pact-look="soft"] .soft-sheet textarea::placeholder,html[data-pact-look="soft"] .soft-sheet input::placeholder,html[data-pact-look="soft"] .soft-field::placeholder{color:#673C33!important;-webkit-text-fill-color:rgba(103,60,51,.5)!important;opacity:1!important}
 /* sections: soften the newspaper rules */
 ${S} .np-rule,${S} .pact-root hr{display:none!important}
