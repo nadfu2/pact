@@ -2310,7 +2310,7 @@ function Headline({ title, sub }) {
     </div>
   );
 }
-function ScheduleListings({ date, mine, friends, matching, canMatch, onToggleMatch, onTapTask, onShare, onAdd, onSlot, nowMin, isToday, pickList, onPick, onUnpick, onAsk, onMoveTask }) {
+function ScheduleListings({ date, mine, friends, matching, canMatch, onToggleMatch, onTapTask, onShare, onAdd, onSlot, nowMin, isToday, pickList, onPick, onUnpick, onAsk, onMoveTask, reqs, onAnswerReq, onShareWith, dayPhotos }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [edit, setEdit] = useState(null);   // { id, s, e }: a plan lifted by press-and-hold, ready to move or stretch
   const holdRef = useRef(null); const dragRef = useRef(null); const editRef = useRef(null); const holdY = useRef(0); const suppress = useRef(false);
@@ -2353,7 +2353,7 @@ function ScheduleListings({ date, mine, friends, matching, canMatch, onToggleMat
   const grid = `34px repeat(${cols.length}, minmax(${matching ? 104 : 120}px, 1fr))`;
   const hoursLabels = []; for (let h = H0; h < H1; h += 1) hoursLabels.push(h);
   if (typeof document !== 'undefined' && document.documentElement.getAttribute('data-pact-look') === 'soft') {
-    return <SoftPlanBody cols={cols} matching={matching} canMatch={canMatch} onToggleMatch={onToggleMatch} friends={friends} pickList={pickList} pickerOpen={pickerOpen} setPickerOpen={setPickerOpen} onPick={onPick} onUnpick={onUnpick} onAsk={onAsk} onTapTask={onTapTask} onShare={onShare} onAdd={onAdd} onSlot={onSlot} nowMin={nowMin} free={free} title={title} isToday={isToday} />;
+    return <SoftPlanBody cols={cols} matching={matching} canMatch={canMatch} onToggleMatch={onToggleMatch} friends={friends} pickList={pickList} pickerOpen={pickerOpen} setPickerOpen={setPickerOpen} onPick={onPick} onUnpick={onUnpick} onAsk={onAsk} onTapTask={onTapTask} onShare={onShare} onAdd={onAdd} onSlot={onSlot} nowMin={nowMin} free={free} title={title} isToday={isToday} reqs={reqs} onAnswerReq={onAnswerReq} onShareWith={onShareWith} dayPhotos={dayPhotos} />;
   }
   return (
     <section data-listings>
@@ -5386,6 +5386,18 @@ function AppInner({ onReset }) {
     const k = timeKey(r.user_id, r.last_at);
     return !((userProfile as any).timeAnswered || {})[k] && !schedGrants.some((g: any) => g.friend_id === r.user_id) && timePopupSkip !== k;
   });
+  const [dayPhotoMap, setDayPhotoMap] = useState<Record<string, any[]>>({});
+  useEffect(() => {
+    if (!authUser || !authUser.cloud || !(cloud as any).myPostcards) return;
+    let on = true;
+    (cloud as any).myPostcards(30).then((rows: any[]) => {
+      if (!on) return; const m: Record<string, any[]> = {};
+      (rows || []).forEach(r => { if (!r.image) return; const d = new Date(r.created_at); const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); (m[k] = m[k] || []).push(r); });
+      setDayPhotoMap(m);
+    }).catch(() => {});
+    return () => { on = false; };
+  }, [authUser && authUser.cloud, activeTab]);
+  const timeReqs = inboxRows.filter(r => { const s = parseShare(r.last_body); if (!s || s.t !== 'timereq') return false; return !((userProfile as any).timeAnswered || {})[timeKey(r.user_id, r.last_at)] && !schedGrants.some((g: any) => g.friend_id === r.user_id); }).map(r => { const s = parseShare(r.last_body); const f = pactFriends.find(x => x.userId === r.user_id); return { id: r.user_id, at: r.last_at, name: String((f && f.name) || (s && s.name) || r.display_name || 'A friend').split(' ')[0] }; });
   useEffect(() => { if (hydrated && authUser && authUser.cloud && !schedLoaded && inboxRows.some(r => { const s = parseShare(r.last_body); return s && s.t === 'timereq'; })) loadSched(); }, [inboxRows, hydrated, schedLoaded]);
   const pendingInvites = sharedEvents.filter(e => !e.is_owner && e.my_status === 'invited');
   const loadChat = async (fr) => {
@@ -7650,8 +7662,8 @@ function AppInner({ onReset }) {
               });
               const nowM = selectedDateStr === todayDateStr() ? new Date().getHours() * 60 + new Date().getMinutes() : null;
               return (<>
-                <ScheduleListings date={selectedDateStr} mine={mineBlocks} friends={friendCols} matching={matching} canMatch={!!(authUser && authUser.cloud) && pactFriends.length > 0}
-                  pickList={pactFriends.map(f => { const sh = schedShared.find(x => x.owner_id === f.userId); return { id: f.userId, name: f.name, shared: !!sh && selectedDateStr <= sh.until, asked: !!((userProfile.matchAsked || {})[f.userId]) }; })} onPick={(id) => setMatchIds(a => a.includes(id) ? a : [...a, id])} onUnpick={(id) => setMatchIds(a => a.filter(x => x !== id))} onAsk={askToShare} onMoveTask={(id, s0, e0) => setTasks(prev => prev.map(t => t.id === id ? { ...t, startTime: fromMins(s0), endTime: e0 >= 1440 ? '23:59' : fromMins(e0), duration: Math.max(15, e0 - s0) } : t))} onToggleMatch={() => { setMatching(m => !m); loadSched(); }} onShare={() => setSharePanel(true)} nowMin={nowM} isToday={selectedDateStr === todayDateStr()}
+                <ScheduleListings dayPhotos={dayPhotoMap[selectedDateStr] || []} date={selectedDateStr} mine={mineBlocks} friends={friendCols} matching={matching} canMatch={!!(authUser && authUser.cloud) && pactFriends.length > 0}
+                  pickList={pactFriends.map(f => { const sh = schedShared.find(x => x.owner_id === f.userId); return { id: f.userId, name: f.name, shared: !!sh && selectedDateStr <= sh.until, asked: !!((userProfile.matchAsked || {})[f.userId]), iShare: schedGrants.some((g: any) => g.friend_id === f.userId) }; })} reqs={timeReqs} onAnswerReq={(rq, ok) => answerTimeRequest(rq.id, rq.at, ok)} onShareWith={(id, on) => setScheduleShare(id, on ? 14 : 0, false)} onPick={(id) => setMatchIds(a => a.includes(id) ? a : [...a, id])} onUnpick={(id) => setMatchIds(a => a.filter(x => x !== id))} onAsk={askToShare} onMoveTask={(id, s0, e0) => setTasks(prev => prev.map(t => t.id === id ? { ...t, startTime: fromMins(s0), endTime: e0 >= 1440 ? '23:59' : fromMins(e0), duration: Math.max(15, e0 - s0) } : t))} onToggleMatch={() => { setMatching(m => !m); loadSched(); }} onShare={() => setSharePanel(true)} nowMin={nowM} isToday={selectedDateStr === todayDateStr()}
                   onTapTask={(id) => setSheetTaskId(id)}
                   onSlot={(m, e2) => { const t = fromMins(m); setEventConfig(c => ({ ...c, date: selectedDateStr, startTime: t, slotPicked: true, duration: Math.max(15, (e2 || m + 60) - m) })); setTaskConfig(c => ({ ...c, date: selectedDateStr, startTime: t })); setPlannerMode('event'); setPlannerResultsStep(false); setPlannerOpen(true); }}
                   onAdd={() => { setPlannerMode('event'); setPlannerResultsStep(false); setPlannerOpen(true); }} />
@@ -8380,7 +8392,7 @@ function AppInner({ onReset }) {
         {activeTab === 'social' && (
           <div className="np-skin space-y-4 animate-in fade-in duration-300">
 
-            {lookNow === 'soft' ? <SoftSubNav value={socialSub} onPick={setSocialSub} tabs={[{ id: 'wrapped', label: 'Week' }, { id: 'plans', label: 'Plans', badge: pendingInvites.length || 0 }, { id: 'friends', label: 'Friend Book', badge: (friendReqs.filter(r => r.direction === 'incoming').length + unreadTotal) || 0 }, { id: 'together', label: 'Together' }, { id: 'people', label: 'Your People' }]} /> : (
+            {lookNow === 'soft' ? <SoftSubNav value={socialSub} onPick={setSocialSub} tabs={[{ id: 'friends', label: 'Friends', badge: (friendReqs.filter(r => r.direction === 'incoming').length + unreadTotal) || 0 }, { id: 'plans', label: 'Plans', badge: pendingInvites.length || 0 }, { id: 'together', label: 'Jars & Boards' }, { id: 'wrapped', label: 'Week' }]} /> : (
             <div data-social-subnav className="grid grid-cols-3 border-b border-slate-900">
               {[{ id: 'plans', label: 'Plans' }, { id: 'friends', label: 'Friend Book' }, { id: 'people', label: 'Your People' }].map(tab => (
                 <button key={tab.id} data-social-sub={tab.id} onClick={() => setSocialSub(tab.id)} className={`py-2.5 px-0.5 text-[10.5px] whitespace-nowrap uppercase tracking-[0.08em] font-medium ${socialSub === tab.id ? 'border-b-[3px] border-rose-700 text-slate-900 font-semibold -mb-px' : 'text-stone-500'}`}>
@@ -8686,7 +8698,7 @@ function AppInner({ onReset }) {
                         {authUser && authUser.cloud && <button data-friendbook-findpact onClick={() => { setFriendQuery(friendBookQ); searchFriend(friendBookQ); }} className="px-3 py-2 border border-slate-900 text-[11px] uppercase tracking-wider font-medium" style={{ borderRadius: 0 }}>Search Pact for {friendBookQ.trim()}</button>}
                       </div>
                     )}
-                    {lookNow === 'soft' ? <SoftFriendWall list={list} Avatar={Avatar} unreadBy={unreadBy} onOpen={openFriendProfile} onMessage={openChat} onInvite={(fr) => { setInviteDraft({ taskId: '', friend: fr.name }); setInviteOut(null); setSocialSub('plans'); setActiveTab('social'); }} onRemove={(fr) => setRemoveAsk({ fr, text: '' })} /> : (
+                    {lookNow === 'soft' ? <><SoftFriendWall list={list} Avatar={Avatar} unreadBy={unreadBy} onOpen={openFriendProfile} onMessage={openChat} onInvite={(fr) => { setInviteDraft({ taskId: '', friend: fr.name }); setInviteOut(null); setSocialSub('plans'); setActiveTab('social'); }} onRemove={(fr) => setRemoveAsk({ fr, text: '' })} /><button data-open-people onClick={() => setSocialSub('people')} className="soft-sand" style={{ marginTop: 14, width: '100%', border: 0, borderRadius: 999, padding: '14px 18px', fontWeight: 700, background: 'rgba(103,60,51,.1)' }}>Your People · who to catch up with</button></> : (
                     <div data-friend-wall className="grid grid-cols-3 gap-x-2.5 gap-y-5">
                       {list.map((fr, i) => (
                         <div key={fr.id} data-friend-row className="min-w-0">
@@ -9540,7 +9552,7 @@ function AppInner({ onReset }) {
         onClose: () => { setPlannerOpen(false); setPlannerResultsStep(false); setLinkedTargetId(null); setEventConfig(p => ({ ...p, slotPicked: false, planLabel: '' })); }
       }} />}
 
-      {lookNow === 'soft' && boardView && <SoftBoard key={boardView.id} cloud={cloud} Avatar={Avatar} signedIn={!!(authUser && authUser.cloud)} board={boardView} friends={friendsList} ideaChoices={favourites} onClose={() => { setBoardView(null); window.dispatchEvent(new Event('pact-boards-changed')); }} />}
+      {lookNow === 'soft' && boardView && <SoftBoard key={boardView.id} cloud={cloud} Avatar={Avatar} signedIn={!!(authUser && authUser.cloud)} board={boardView} friends={friendsList} ideaChoices={favourites} planChoices={tasks.filter(t => t.date >= todayDateStr() && t.status !== 'done').sort((x, y) => (x.date + (x.startTime || '')).localeCompare(y.date + (y.startTime || ''))).slice(0, 30).map(t => ({ title: t.title, when: new Date(t.date + 'T12:00:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' }) + (t.startTime ? ' · ' + t.startTime : '') }))} onClose={() => { setBoardView(null); window.dispatchEvent(new Event('pact-boards-changed')); }} />}
       {lookNow === 'soft' && pinIdea && authUser && authUser.cloud && <SoftPinSheet cloud={cloud} Avatar={Avatar} idea={pinIdea} friends={friendsList} isSaved={isFav(pinIdea)} onToggleSaved={() => toggleFav(pinIdea)} onClose={() => setPinIdea(null)} />}
       {lookNow === 'soft' && jarView && <SoftJar key={jarView.jarId || 'mine'} cloud={cloud} Avatar={Avatar} signedIn={!!(authUser && authUser.cloud)} jarId={jarView.jarId || null} friend={jarView.friend || null} friends={friendsList} onClose={() => setJarView(null)} onOpenJar={(d) => setJarView(d)} onInvite={(fr) => { setJarView(null); setInviteDraft({ taskId: '', friend: fr.name }); setInviteOut(null); setSocialSub('plans'); setActiveTab('social'); }} />}
       {lookNow === 'soft' && recapsOpen && <SoftRecaps cloud={cloud} Avatar={Avatar} signedIn={!!(authUser && authUser.cloud)} tasks={tasks} onClose={() => setRecapsOpen(false)} />}

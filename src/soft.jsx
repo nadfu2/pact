@@ -295,7 +295,9 @@ export function SoftHome({ c }) {
 
 // ---------- Plan: timeline in the soft style (used by ScheduleListings) ----------
 const PX = 56;
-export function SoftPlanBody({ cols, matching, canMatch, onToggleMatch, friends, pickList, pickerOpen, setPickerOpen, onPick, onUnpick, onAsk, onTapTask, onShare, onAdd, onSlot, nowMin, free, title, isToday }) {
+export function SoftPlanBody({ cols, matching, canMatch, onToggleMatch, friends, pickList, pickerOpen, setPickerOpen, onPick, onUnpick, onAsk, onTapTask, onShare, onAdd, onSlot, nowMin, free, title, isToday, reqs, onAnswerReq, onShareWith, dayPhotos }) {
+  const [reqOpen, setReqOpen] = React.useState(false);
+  const [bigPhoto, setBigPhoto] = React.useState(null);
   const scroller = React.useRef(null);
   const holdRef = React.useRef(null);
   const [ghost, setGhost] = React.useState(null);
@@ -309,6 +311,29 @@ export function SoftPlanBody({ cols, matching, canMatch, onToggleMatch, friends,
   return (
     <section data-listings data-soft-plan>
       <style>{'@keyframes pactGhost{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}'}</style>
+      {(reqs || []).length === 1 && <div data-time-req-banner className="soft-dark" style={{ margin: '12px 0 0', borderRadius: 26, padding: '16px 18px', background: TONE.clay, boxShadow: SH }}>
+        <Cap>Request</Cap><Big size={21} style={{ marginTop: 4 }}>{reqs[0].name} has requested to see your calendar</Big>
+        <div style={{ fontSize: 12.5, opacity: .85, marginTop: 4 }}>They see busy times only, for 2 weeks. You can stop any time.</div>
+        <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+          <button data-req-share onClick={() => onAnswerReq(reqs[0], true)} className="soft-sand" style={{ flex: 1, border: 0, borderRadius: 999, padding: '12px 10px', fontWeight: 700, background: '#FFFBEE' }}>Share</button>
+          <button data-req-no onClick={() => onAnswerReq(reqs[0], false)} className="soft-dark" style={{ flex: 1, border: '1.5px solid rgba(251,239,203,.7)', borderRadius: 999, padding: '12px 10px', fontWeight: 700, background: 'transparent' }}>Not now</button>
+        </div>
+      </div>}
+      {(reqs || []).length > 1 && <button data-time-req-open onClick={() => setReqOpen(true)} className="soft-dark" style={{ width: '100%', margin: '12px 0 0', border: 0, borderRadius: 999, padding: '15px 20px', fontWeight: 700, fontSize: 15, background: TONE.clay, boxShadow: SH, textAlign: 'left' }}>My requests · {reqs.length}<span style={{ float: 'right' }}>&rsaquo;</span></button>}
+      {reqOpen && <Sheet onClose={() => setReqOpen(false)} tall>
+        <Big size={30}>My requests</Big>
+        <div style={{ fontSize: 13, opacity: .7, margin: '4px 0 12px' }}>Friends who would like to see when you are busy.</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {(reqs || []).length === 0 && <div style={{ fontSize: 14, opacity: .75 }}>No requests right now.</div>}
+          {(reqs || []).map(r => <div key={r.id} data-req-row className="soft-sand" style={{ borderRadius: 24, padding: '14px 16px', background: TONE.sand }}>
+            <div style={{ fontWeight: 800, fontSize: 17 }}>{r.name}</div><div style={{ fontSize: 12.5, opacity: .7 }}>Wants to see your calendar</div>
+            <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+              <button data-req-share onClick={() => onAnswerReq(r, true)} className="soft-light" style={{ flex: 1, border: 0, borderRadius: 999, padding: '11px 10px', fontWeight: 700, background: TONE.clay }}>Share</button>
+              <button data-req-no onClick={() => onAnswerReq(r, false)} className="soft-sand" style={{ flex: 1, border: 0, borderRadius: 999, padding: '11px 10px', fontWeight: 700, background: 'rgba(103,60,51,.12)' }}>Not now</button>
+            </div></div>)}
+        </div>
+        <Pill onClick={() => setReqOpen(false)} tone="for" style={{ width: '100%', marginTop: 14 }}>Done</Pill>
+      </Sheet>}
       <div style={{ fontSize: 12, opacity: .65, margin: '10px 4px 0' }}>Press and hold an empty slot to plan something.</div>
       <div style={{ display: 'flex', padding: 4, borderRadius: 999, background: 'rgba(103,60,51,.09)', marginTop: 10 }}>
         {[['Just me', false], ['Time match', true]].map(([l, v]) => <button key={l} data-soft-seg={v ? 'match' : 'me'} aria-pressed={matching === v} onClick={() => { if (matching !== v && (canMatch || !v)) onToggleMatch(); }} style={{ flex: 1, border: 0, borderRadius: 999, padding: '11px 0', fontWeight: 700, fontSize: 14, background: matching === v ? TONE.for : 'transparent', color: matching === v ? '#FBEFCB' : 'inherit', boxShadow: matching === v ? '0 6px 14px rgba(103,60,51,.25), inset 0 1px 0 rgba(255,255,255,.2)' : 'none' }}>{l}</button>)}
@@ -317,6 +342,10 @@ export function SoftPlanBody({ cols, matching, canMatch, onToggleMatch, friends,
         <Big size={22}>{title}</Big>
         <button data-share-open onClick={onShare} style={{ background: 'none', border: 0, fontSize: 12, textDecoration: 'underline', opacity: .75, color: 'inherit' }}>Who sees mine</button>
       </div>
+      {(dayPhotos || []).length > 0 && <div data-day-photos className="no-scrollbar" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 -2px 10px', padding: '2px' }}>
+        {dayPhotos.map((p, i) => <img key={i} src={p.image} alt="Photo from this day" loading="lazy" onClick={() => setBigPhoto(p.image)} style={{ width: 84, height: 84, flex: '0 0 auto', objectFit: 'cover', borderRadius: 20, boxShadow: SH, cursor: 'pointer' }} />)}
+      </div>}
+      {bigPhoto && <div data-day-photo-big onClick={() => setBigPhoto(null)} style={{ position: 'fixed', inset: 0, zIndex: 80, background: 'rgba(78,42,35,.88)', display: 'grid', placeItems: 'center', padding: 16 }}><img src={bigPhoto} alt="" style={{ maxWidth: '100%', maxHeight: '86%', borderRadius: 24 }} /></div>}
       {matching && <div data-match-picker style={{ margin: '4px 0 10px' }}>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
           {friends.map(f => <span key={f.id} data-match-chip={f.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '5px 6px 5px 5px', borderRadius: 999, background: TONE.moss, color: '#FBEFCB', boxShadow: SH }}>
@@ -327,8 +356,11 @@ export function SoftPlanBody({ cols, matching, canMatch, onToggleMatch, friends,
         {(pickerOpen || friends.length === 0) && <div data-match-list style={{ marginTop: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
           {pickList.filter(f => !friends.some(x => x.id === f.id)).length === 0 && <div style={{ fontSize: 13, opacity: .7 }}>{pickList.length === 0 ? 'Add friends in Friends first.' : 'Everyone is already here.'}</div>}
           {pickList.filter(f => !friends.some(x => x.id === f.id)).map(f => <Tile key={f.id} tone="sand" as="div" data-match-option={f.id} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderRadius: 20 }}>
-            <span><b>{f.name}</b><span style={{ display: 'block', fontSize: 12, opacity: .7 }}>{f.shared ? 'Shares their time' : (f.asked ? 'Asked' : 'Not sharing yet')}</span></span>
-            {f.shared ? <Pill data-match-pick={f.id} onClick={() => { onPick(f.id); setPickerOpen(false); }} style={{ padding: '8px 16px', fontSize: 13 }}>Compare</Pill> : <Pill tone="sand" data-match-ask={f.id} disabled={f.asked} onClick={() => onAsk(f.id)} style={{ padding: '8px 16px', fontSize: 13 }}>{f.asked ? 'Asked' : 'Ask to share'}</Pill>}
+            <span><b>{f.name}</b><span style={{ display: 'block', fontSize: 12, opacity: .7 }}>{[f.shared ? 'Shares their time' : (f.asked ? 'Asked' : 'Not sharing yet'), f.iShare ? 'You share yours' : ''].filter(Boolean).join(' · ')}</span></span>
+            <span style={{ display: 'flex', flexDirection: 'column', gap: 6, alignItems: 'stretch' }}>
+              {f.shared ? <Pill data-match-pick={f.id} onClick={() => { onPick(f.id); setPickerOpen(false); }} style={{ padding: '8px 16px', fontSize: 13 }}>Compare</Pill> : <Pill tone="sand" data-match-ask={f.id} disabled={f.asked} onClick={() => onAsk(f.id)} style={{ padding: '8px 16px', fontSize: 13, border: '1.5px solid rgba(103,60,51,.35)' }}>{f.asked ? 'Asked' : 'Ask to share'}</Pill>}
+              <Pill tone="sand" data-match-share={f.id} onClick={() => onShareWith && onShareWith(f.id, !f.iShare)} style={{ padding: '8px 16px', fontSize: 13, border: '1.5px solid rgba(103,60,51,.35)' }}>{f.iShare ? 'Stop sharing mine' : 'Share mine'}</Pill>
+            </span>
           </Tile>)}
         </div>}
       </div>}
@@ -467,18 +499,17 @@ export function SoftFriendWall({ list, Avatar, unreadBy, onOpen, onMessage, onIn
     <div data-friend-wall style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
       {list.map((fr, i) => {
         const tn = tones[i % 4]; const unread = fr.userId && unreadBy[fr.userId];
-        return <div key={fr.id} data-friend-row className={tn === 'sand' ? 'soft-sand' : 'soft-dark'} style={{ borderRadius: 28, padding: 16, background: TONE[tn], color: tn === 'sand' ? INK : '#FBEFCB', boxShadow: SH, display: 'flex', flexDirection: 'column', gap: 4, aspectRatio: '1 / 1', overflow: 'hidden', boxSizing: 'border-box' }}>
+        return <div key={fr.id} data-friend-row className={tn === 'sand' ? 'soft-sand' : 'soft-dark'} style={{ borderRadius: 28, padding: 14, background: TONE[tn], color: tn === 'sand' ? INK : '#FBEFCB', boxShadow: SH, display: 'flex', flexDirection: 'column', gap: 4, aspectRatio: '1 / 1', overflow: 'hidden', boxSizing: 'border-box' }}>
           <div data-friend-open onClick={() => fr.userId && onOpen(fr)} style={{ cursor: fr.userId ? 'pointer' : 'default' }}>
             <div style={{ position: 'relative', width: 50, height: 50 }}>
               <div style={{ borderRadius: 999, overflow: 'hidden', width: 50, height: 50, border: '3px solid rgba(255,255,255,.4)' }}><Avatar src={fr.avatar} name={fr.name} size={44} /></div>
               {unread ? <span style={{ position: 'absolute', right: -2, top: -2, width: 14, height: 14, borderRadius: 99, background: '#D14C18', border: '2px solid #fff' }} /> : null}
             </div>
             <Big size={20} style={{ marginTop: 8, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{fr.name}</Big>
-            <div style={{ fontSize: 11, letterSpacing: '.14em', textTransform: 'uppercase', fontWeight: 700, opacity: .7, marginTop: 4 }}>{fr.bio ? <span data-friend-bio style={{ textTransform: 'none', letterSpacing: 0, fontWeight: 500, display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{fr.bio}</span> : (fr.lastSeen || fr.type || '')}</div>
           </div>
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginTop: 'auto' }}>
-            {fr.userId && <button data-friend-message className="soft-keep" onClick={() => onMessage(fr)} style={{ border: 0, borderRadius: 999, padding: '7px 14px', fontWeight: 700, fontSize: 12, background: 'rgba(255,255,255,.88)', color: INK }}>Message{unread ? ` · ${unread}` : ''}</button>}
-            <button data-friend-invite onClick={() => onInvite(fr)} style={{ border: 0, borderRadius: 999, padding: '7px 14px', fontWeight: 700, fontSize: 12, background: 'rgba(0,0,0,.22)', color: '#fff' }}>Invite</button>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'nowrap', marginTop: 'auto' }}>
+            {fr.userId && <button data-friend-message className="soft-keep" onClick={() => onMessage(fr)} style={{ border: 0, borderRadius: 999, padding: '7px 12px', fontWeight: 700, fontSize: 12, background: 'rgba(255,255,255,.88)', color: INK }}>Message{unread ? ` · ${unread}` : ''}</button>}
+            <button data-friend-invite onClick={() => onInvite(fr)} style={{ border: 0, borderRadius: 999, padding: '7px 12px', fontWeight: 700, fontSize: 12, background: 'rgba(0,0,0,.22)', color: '#fff' }}>Invite</button>
             {!fr.userId && <button data-friend-remove onClick={() => onRemove(fr)} aria-label={`Remove ${fr.name}`} style={{ border: 0, background: 'none', fontSize: 12, textDecoration: 'underline', color: 'inherit', opacity: .7 }}>Remove</button>}
           </div>
         </div>;
@@ -1092,6 +1123,7 @@ function JarGlass({ items, onPick, width = 190 }) {
 }
 
 function MarbleSheet({ m, cloud, signedIn, onClose, onChanged }) {
+  const kb = useKeyboard();
   const [note, setNote] = React.useState(m.note || '');
   const [img, setImg] = React.useState(m.image || '');
   const [busy, setBusy] = React.useState(false);
@@ -1099,8 +1131,8 @@ function MarbleSheet({ m, cloud, signedIn, onClose, onChanged }) {
   const pickPic = async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f || !m.mine || !signedIn) return; setBusy(true); try { const url = await cloud.uploadPostImage(await shrinkImage(f)); setImg(url); await cloud.updateJarItem(m.id, note, url); onChanged && onChanged(); } catch (er) { /* ignore */ } setBusy(false); };
   const close = async () => { try { if (m.mine && signedIn && note !== (m.note || '')) { await cloud.updateJarItem(m.id, note, img); onChanged && onChanged(); } } catch (e) { /* ignore */ } onClose(); };
   return (
-    <div data-jar-sheet onClick={close} style={{ position: 'fixed', inset: 0, zIndex: 100001, background: 'rgba(78,42,35,.45)', display: 'flex', alignItems: 'flex-end' }}>
-      <div className="soft-sheet" onClick={e => e.stopPropagation()} style={{ width: '100%', maxHeight: '86vh', overflowY: 'auto', borderRadius: '34px 34px 0 0', background: '#FBEFCB', color: INK, padding: '22px 20px calc(24px + env(safe-area-inset-bottom))' }}>
+    <div data-jar-sheet onClick={close} style={{ position: 'fixed', left: 0, right: 0, top: kb.top, height: kb.height, zIndex: 100001, background: 'rgba(78,42,35,.45)', display: 'flex', alignItems: 'flex-end' }}>
+      <div className="soft-sheet" onClick={e => e.stopPropagation()} style={{ width: '100%', maxHeight: '92%', overflowY: 'auto', borderRadius: '34px 34px 0 0', background: '#FBEFCB', color: INK, padding: '22px 20px calc(24px + env(safe-area-inset-bottom))' }}>
         <div style={{ display: 'flex', gap: 14, alignItems: 'center' }}>
           <span style={{ width: 54, height: 54, borderRadius: 999, flexShrink: 0, background: `radial-gradient(circle at 32% 28%, ${k.c1}, ${k.c2})` }} />
           <div style={{ minWidth: 0 }}><Big size={26} style={{ overflowWrap: 'anywhere' }}>{m.title}</Big><div style={{ fontSize: 13, opacity: .7, marginTop: 4 }}>{dayLabel(m.day || m.created_at)} · {k.label}{m.display_name && !m.mine ? ' · ' + String(m.display_name).split(' ')[0] : ''}</div></div>
@@ -1121,12 +1153,13 @@ function MarbleSheet({ m, cloud, signedIn, onClose, onChanged }) {
 }
 
 function MarblePicker({ onAdd, onClose, title }) {
+  const kb = useKeyboard();
   const [own, setOwn] = React.useState(false);
   const [text, setText] = React.useState('');
   const tones = ['moss', 'sand', 'clay', 'sand', 'moss'];
   return (
-    <div data-jar-picker onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100001, background: 'rgba(78,42,35,.45)', display: 'flex', alignItems: 'flex-end' }}>
-      <div className="soft-sheet" onClick={e => e.stopPropagation()} style={{ width: '100%', maxHeight: '90vh', overflowY: 'auto', borderRadius: '34px 34px 0 0', background: '#FBEFCB', color: INK, padding: '22px 18px calc(24px + env(safe-area-inset-bottom))' }}>
+    <div data-jar-picker onClick={onClose} style={{ position: 'fixed', left: 0, right: 0, top: kb.top, height: kb.height, zIndex: 100001, background: 'rgba(78,42,35,.45)', display: 'flex', alignItems: 'flex-end' }}>
+      <div className="soft-sheet" onClick={e => e.stopPropagation()} style={{ width: '100%', maxHeight: '92%', overflowY: 'auto', borderRadius: '34px 34px 0 0', background: '#FBEFCB', color: INK, padding: '22px 18px calc(24px + env(safe-area-inset-bottom))' }}>
         <Big size={34}>{title || 'One good thing'}</Big>
         <div style={{ fontSize: 14, opacity: .75, margin: '6px 0 14px' }}>Pick one small thing you would enjoy.</div>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -1221,23 +1254,27 @@ export function SoftJar({ cloud, Avatar, signedIn, jarId, friend, friends, onClo
 export function SoftTogether({ cloud, Avatar, signedIn, friends }) {
   const [shared, setShared] = React.useState(null);
   const [setup, setSetup] = React.useState(false);
+  const [chooser, setChooser] = React.useState(false);
   React.useEffect(() => { if (!signedIn || !cloud || !cloud.sharedJars) { setShared([]); return undefined; } let on = true; cloud.sharedJars().then(r => { if (on) setShared(r); }).catch(e => { if (on) { setShared([]); if (jarSetup(e)) setSetup(true); } }); return () => { on = false; }; }, [signedIn]); // eslint-disable-line
   const open = (d) => window.dispatchEvent(new CustomEvent('pact-jar', { detail: d }));
-  const hasFriends = (friends || []).some(f => f.userId);
+  const fr = (friends || []).filter(f => f.userId && !(shared || []).some(s => s.friend_id === f.userId));
+  const startWith = async (f) => { setChooser(false); try { const id = await cloud.startSharedJar(f.userId); if (id) open({ jarId: id, friend: { userId: f.userId, name: f.name, avatar: f.avatar } }); } catch (e) { if (jarSetup(e)) setSetup(true); } };
+  const jt = { flex: '0 0 auto', width: 138, minHeight: 112, boxSizing: 'border-box', borderRadius: 26, padding: 14, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', textAlign: 'left', border: 0, boxShadow: SH, cursor: 'pointer' };
   return (
-    <div data-soft-together style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 90 }}>
+    <div data-soft-together style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 90 }}>
       <Heading>Jars</Heading>
       {setup && <div data-jar-setup className="soft-sand" style={{ borderRadius: 22, padding: 14, background: TONE.sand, fontSize: 13.5 }}>Jars need one setup step: run UPGRADE_JAR.sql in Supabase.</div>}
-      <RowTile tone="moss" data-together-jar onClick={() => open({})}>
-        <div style={{ flex: 1 }}><Big size={22}>Your jar</Big><div style={{ fontSize: 13, opacity: .85, marginTop: 3 }}>One good thing at a time</div></div><span aria-hidden style={{ fontSize: 24, opacity: .8 }}>&rsaquo;</span>
-      </RowTile>
-      {(shared || []).map(s => <RowTile key={s.jar_id} tone="sand" data-together-shared onClick={() => open({ jarId: s.jar_id, friend: { userId: s.friend_id, name: s.display_name, avatar: s.avatar } })}>
-        <Avatar src={s.avatar} name={s.display_name} size={40} />
-        <div style={{ flex: 1 }}><Big size={21}>Jar with {String(s.display_name || 'a friend').split(' ')[0]}</Big><div style={{ fontSize: 13, opacity: .75, marginTop: 3 }}>{s.items} good {s.items === 1 ? 'thing' : 'things'} together</div></div><span aria-hidden style={{ fontSize: 24, opacity: .6 }}>&rsaquo;</span>
-      </RowTile>)}
-      {hasFriends && <button data-together-new-jar onClick={() => open({})} className="soft-sand" style={{ borderRadius: 999, padding: '16px 20px', border: '2px dashed rgba(103,60,51,.6)', background: 'transparent', fontWeight: 700, fontSize: 15 }}>+ Start a jar with a friend</button>}
-      <div style={{ fontSize: 12.5, opacity: .65, textAlign: 'center' }}>Only the two of you can see a shared jar.</div>
+      <div data-jars-row className="no-scrollbar" style={{ display: 'flex', gap: 10, overflowX: 'auto', margin: '0 -18px', padding: '2px 18px 10px' }}>
+        <button data-together-jar onClick={() => open({})} className="soft-dark" style={{ ...jt, background: TONE.moss }}><span style={{ width: 30, height: 30, borderRadius: 999, background: 'radial-gradient(circle at 32% 28%,#FBE7A6,#E8B93E)' }} /><span><span style={{ display: 'block', fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 19 }}>Your jar</span><span style={{ fontSize: 12, opacity: .8 }}>One good thing</span></span></button>
+        {(shared || []).map((s, i) => <button key={s.jar_id} data-together-shared onClick={() => open({ jarId: s.jar_id, friend: { userId: s.friend_id, name: s.display_name, avatar: s.avatar } })} className={i % 2 ? 'soft-dark' : 'soft-sand'} style={{ ...jt, background: TONE[i % 2 ? 'clay' : 'sand'] }}><Avatar src={s.avatar} name={s.display_name} size={30} /><span><span style={{ display: 'block', fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 18, lineHeight: 1.05 }}>With {String(s.display_name || 'a friend').split(' ')[0]}</span><span style={{ fontSize: 12, opacity: .8 }}>{s.items} together</span></span></button>)}
+        {signedIn && fr.length > 0 && <button data-together-new-jar onClick={() => setChooser(true)} className="soft-sand" style={{ ...jt, background: 'transparent', border: '2px dashed rgba(103,60,51,.55)', boxShadow: 'none', alignItems: 'center', justifyContent: 'center', fontWeight: 700, fontSize: 14, textAlign: 'center' }}>+ Jar with a friend</button>}
+      </div>
       <BoardsSection cloud={cloud} Avatar={Avatar} signedIn={signedIn} friends={friends} />
+      {chooser && <Sheet onClose={() => setChooser(false)}>
+        <Big size={28}>Jar with…</Big>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>{fr.map(f => <button key={f.userId} data-jar-friend onClick={() => startWith(f)} className="soft-sand" style={{ display: 'flex', alignItems: 'center', gap: 10, border: 0, borderRadius: 999, padding: '8px 16px 8px 8px', background: TONE.sand, fontWeight: 700, textAlign: 'left' }}><Avatar src={f.avatar} name={f.name} size={34} />{f.name}</button>)}</div>
+        <div style={{ fontSize: 12.5, opacity: .65, marginTop: 12 }}>Only the two of you can see a shared jar.</div>
+      </Sheet>}
     </div>
   );
 }
@@ -1247,6 +1284,7 @@ const PAPERS = ['#FFFBEE', '#E3E0A0', '#F8DFA0', '#F9D0CE', '#EAD9AC'];
 const STICKERS = ['sparkle', 'heart', 'sun', 'roamie', 'tape', 'arrow', 'smile', 'check'];
 const boardSetup = (e) => /boards|board_items|my_boards|create_board|add_board_item|function|schema/i.test(String(e && e.message));
 const BW = 390;
+const ADD_OPTS = [['photo', 'Photo'], ['note', 'Note'], ['list', 'List'], ['plan', 'Plan'], ['idea', 'From Ideas'], ['link', 'Link'], ['countdown', 'Countdown'], ['sticker', 'Sticker']];
 
 function Sticker({ kind, size = 58 }) {
   const p = { width: size, height: size, viewBox: '0 0 48 48', 'aria-hidden': true, style: { display: 'block', filter: 'drop-shadow(0 4px 5px rgba(103,60,51,.25))' } };
@@ -1259,26 +1297,33 @@ function Sticker({ kind, size = 58 }) {
   if (kind === 'smile') return <svg {...p}><path d="M8 20 Q24 36 40 20" fill="none" stroke="#673C33" strokeWidth="4.5" strokeLinecap="round" /></svg>;
   return <svg {...p}><circle cx="24" cy="24" r="19" fill="#B2AB2B" /><path d="M14 25l7 7 13-14" fill="none" stroke="#FBEFCB" strokeWidth="4.5" strokeLinecap="round" strokeLinejoin="round" /></svg>;
 }
-const itemW = (it) => it.type === 'photo' ? 150 : it.type === 'note' ? 148 : it.type === 'idea' ? 170 : it.type === 'text' ? 220 : 60;
+const itemW = (it) => it.type === 'photo' ? 150 : it.type === 'note' ? 148 : it.type === 'idea' ? 170 : it.type === 'text' ? 220 : it.type === 'plan' ? 160 : it.type === 'list' ? 170 : it.type === 'link' ? 170 : it.type === 'countdown' ? 132 : 60;
+const daysTo = (d) => { try { const t = new Date(String(d).slice(0, 10) + 'T00:00:00'); const n = new Date(); n.setHours(0, 0, 0, 0); return Math.round((t - n) / 86400000); } catch (e) { return 0; } };
+const hostOf = (u) => { try { return new URL(/^https?:/i.test(u) ? u : 'https://' + u).hostname.replace(/^www\./, ''); } catch (e) { return u; } };
 
-function BoardPiece({ it, selected, onDown, authorFirst }) {
+function BoardPiece({ it, selected, onDown, authorFirst, onToggle }) {
   const c = it.content || {};
   const base = { position: 'absolute', left: it.x, top: it.y, width: itemW(it), transform: `rotate(${it.rot || 0}deg)`, touchAction: 'none', cursor: 'grab', userSelect: 'none', outline: selected ? '3px solid #D14C18' : 'none', outlineOffset: 3, borderRadius: 8, zIndex: selected ? 5 : 1 };
   let body = null;
   if (it.type === 'photo') body = <div style={{ background: '#FFFBEE', padding: '8px 8px 10px', borderRadius: 6, boxShadow: '0 10px 18px rgba(103,60,51,.25)' }}><span style={{ position: 'absolute', top: -9, left: '50%', marginLeft: -26, width: 52, height: 17, background: 'rgba(249,208,206,.9)', borderRadius: 3 }} />{c.image ? <img src={c.image} alt="" draggable={false} style={{ width: '100%', height: 130, objectFit: 'cover', borderRadius: 3, display: 'block', pointerEvents: 'none' }} /> : <div style={{ height: 130, background: '#F4D68C', borderRadius: 3 }} />}<div style={{ fontStyle: 'italic', fontWeight: 600, fontSize: 13, marginTop: 8, color: INK, minHeight: 16 }}>{c.caption || ''}</div></div>;
   else if (it.type === 'note') body = <div style={{ background: it.paper || '#F8DFA0', padding: '14px 14px 12px', borderRadius: 6, boxShadow: '0 10px 18px rgba(103,60,51,.22)', color: INK, minHeight: 100 }}><span style={{ position: 'absolute', top: -5, left: '50%', marginLeft: -5, width: 10, height: 10, borderRadius: 99, background: '#4E2A23' }} /><div style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 19, lineHeight: 1.1, letterSpacing: '-.02em', overflowWrap: 'anywhere' }}>{c.text}</div>{authorFirst && <div style={{ fontSize: 11, opacity: .6, marginTop: 14 }}>{authorFirst}</div>}</div>;
   else if (it.type === 'idea') body = <div style={{ background: it.paper || '#EAD9AC', padding: '12px 14px', borderRadius: 14, boxShadow: '0 10px 18px rgba(103,60,51,.2)', color: INK }}><div style={{ fontSize: 9.5, letterSpacing: '.16em', fontWeight: 700, opacity: .6 }}>FROM IDEAS</div><div style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 17, lineHeight: 1.1, marginTop: 4, overflowWrap: 'anywhere' }}>{c.title}</div>{c.sub && <div style={{ fontSize: 12, opacity: .75, marginTop: 4 }}>{c.sub}</div>}</div>;
+  else if (it.type === 'plan') body = <div className="soft-dark" style={{ background: TONE.clay, padding: '12px 14px', borderRadius: 18, boxShadow: '0 10px 18px rgba(103,60,51,.25)' }}><div style={{ fontSize: 9.5, letterSpacing: '.16em', fontWeight: 700, opacity: .85 }}>PLAN</div><div style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 18, lineHeight: 1.1, marginTop: 4, overflowWrap: 'anywhere' }}>{c.title}</div>{c.when && <div style={{ fontSize: 12.5, opacity: .9, marginTop: 6 }}>{c.when}</div>}</div>;
+  else if (it.type === 'list') body = <div style={{ background: it.paper || '#FFFBEE', padding: '12px 14px', borderRadius: 8, boxShadow: '0 10px 18px rgba(103,60,51,.2)', color: INK }}><div style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 16, marginBottom: 6 }}>{c.title || 'List'}</div>{(c.items || []).map((x, i) => <div key={i} data-check onClick={(e) => { e.stopPropagation(); onToggle && onToggle(it, i); }} style={{ display: 'flex', gap: 8, alignItems: 'flex-start', padding: '3px 0', fontSize: 14, cursor: 'pointer' }}><span style={{ width: 17, height: 17, borderRadius: 6, border: '2px solid #673C33', flexShrink: 0, marginTop: 1, background: x.done ? '#B2AB2B' : 'transparent', display: 'grid', placeItems: 'center' }}>{x.done && <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#FBEFCB" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12l5 5 9-10" /></svg>}</span><span style={{ textDecoration: x.done ? 'line-through' : 'none', opacity: x.done ? .55 : 1, overflowWrap: 'anywhere' }}>{x.t}</span></div>)}</div>;
+  else if (it.type === 'link') body = <div style={{ background: '#FFFBEE', padding: '12px 14px', borderRadius: 14, boxShadow: '0 10px 18px rgba(103,60,51,.2)', color: INK }}><div style={{ fontSize: 9.5, letterSpacing: '.16em', fontWeight: 700, opacity: .6 }}>LINK</div><div style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 16, lineHeight: 1.1, marginTop: 4, overflowWrap: 'anywhere' }}>{c.title || hostOf(c.url)}</div><div style={{ fontSize: 12, opacity: .65, marginTop: 4, overflowWrap: 'anywhere' }}>{hostOf(c.url)}</div></div>;
+  else if (it.type === 'countdown') { const n = daysTo(c.date); body = <div className="soft-dark" style={{ background: TONE.for, padding: '14px 14px', borderRadius: 22, boxShadow: '0 10px 18px rgba(103,60,51,.28)', textAlign: 'center' }}><div style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 900, fontSize: 44, lineHeight: 1, letterSpacing: '-.04em' }}>{Math.abs(n)}</div><div style={{ fontSize: 11, letterSpacing: '.14em', fontWeight: 700, opacity: .8, marginTop: 2 }}>{n === 0 ? 'TODAY' : n > 0 ? (n === 1 ? 'DAY TO GO' : 'DAYS TO GO') : (Math.abs(n) === 1 ? 'DAY AGO' : 'DAYS AGO')}</div><div style={{ fontSize: 14, fontWeight: 700, marginTop: 6, overflowWrap: 'anywhere' }}>{c.label}</div></div>; }
   else if (it.type === 'text') body = <div style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 900, fontSize: 30, lineHeight: 1, letterSpacing: '-.04em', color: INK, overflowWrap: 'anywhere' }}>{c.text}</div>;
   else body = <Sticker kind={c.kind} />;
   return <div data-board-item={it.type} onPointerDown={(e) => onDown(e, it)} onClick={(e) => e.stopPropagation()} style={base}>{body}</div>;
 }
 
 function Sheet({ children, onClose, tall }) {
-  return <div onClick={onClose} style={{ position: 'fixed', inset: 0, zIndex: 100002, background: 'rgba(78,42,35,.45)', display: 'flex', alignItems: 'flex-end' }}><div className="soft-sheet" onClick={e => e.stopPropagation()} style={{ width: '100%', maxHeight: tall ? '90vh' : '80vh', overflowY: 'auto', borderRadius: '34px 34px 0 0', background: '#FBEFCB', color: INK, padding: '22px 18px calc(22px + env(safe-area-inset-bottom))' }}>{children}</div></div>;
+  const kb = useKeyboard();
+  return <div onClick={onClose} style={{ position: 'fixed', left: 0, right: 0, top: kb.top, height: kb.height, zIndex: 100002, background: 'rgba(78,42,35,.45)', display: 'flex', alignItems: 'flex-end' }}><div className="soft-sheet" onClick={e => e.stopPropagation()} style={{ width: '100%', maxHeight: '92%', overflowY: 'auto', borderRadius: '34px 34px 0 0', background: '#FBEFCB', color: INK, padding: '22px 18px calc(22px + env(safe-area-inset-bottom))' }}>{children}</div></div>;
 }
 const Swatches = ({ value, onPick }) => <div style={{ display: 'flex', gap: 10 }}>{PAPERS.map(c => <button key={c} data-paper={c} aria-label="Paper colour" onClick={() => onPick(c)} style={{ width: 38, height: 38, borderRadius: 999, background: c, border: value === c ? '3px solid #673C33' : '2px solid rgba(103,60,51,.25)' }} />)}</div>;
 
-export function SoftBoard({ cloud, Avatar, signedIn, board, friends, ideaChoices, onClose }) {
+export function SoftBoard({ cloud, Avatar, signedIn, board, friends, ideaChoices, planChoices, onClose }) {
   const boardId = board.id;
   const [items, setItems] = React.useState(null);
   const [members, setMembers] = React.useState(board.members || []);
@@ -1289,6 +1334,8 @@ export function SoftBoard({ cloud, Avatar, signedIn, board, friends, ideaChoices
   const [text, setText] = React.useState('');
   const [bigText, setBigText] = React.useState(false);
   const [paper, setPaper] = React.useState('#F8DFA0');
+  const [f1, setF1] = React.useState('');
+  const [f2, setF2] = React.useState('');
   const [scale, setScale] = React.useState(1);
   const wrapRef = React.useRef(null);
   const fileRef = React.useRef(null);
@@ -1309,13 +1356,14 @@ export function SoftBoard({ cloud, Avatar, signedIn, board, friends, ideaChoices
   };
   const onPhoto = async (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return; try { const url = await cloud.uploadPostImage(await shrinkImage(f)); await addItem('photo', { image: url, caption: '' }); } catch (er) { setErr('That photo could not be added.'); } };
   const onDown = (e, it) => {
-    e.stopPropagation(); try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
+    e.stopPropagation(); if (e.target.closest && e.target.closest('[data-check]')) return; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (x) { /* ignore */ }
     drag.current = { id: it.id, sx: e.clientX, sy: e.clientY, ox: it.x, oy: it.y, moved: false };
     const move = (ev) => { const d = drag.current; if (!d) return; const dx = (ev.clientX - d.sx) / scale, dy = (ev.clientY - d.sy) / scale; if (Math.abs(dx) + Math.abs(dy) > 4) d.moved = true; if (d.moved) setItems(prev => (prev || []).map(i => i.id === d.id ? { ...i, x: Math.max(-30, Math.min(BW - 40, d.ox + dx)), y: Math.max(0, d.oy + dy) } : i)); };
     const up = async () => { window.removeEventListener('pointermove', move); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); const d = drag.current; drag.current = null; if (!d) return; if (!d.moved) { setSel(s => s === d.id ? null : d.id); setMenu(null); return; } setItems(prev => { const cur = (prev || []).find(i => i.id === d.id); if (cur) cloud.moveBoardItem(d.id, Math.round(cur.x), Math.round(cur.y)).catch(() => {}); return prev; }); };
     window.addEventListener('pointermove', move); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
   };
   const onCanvas = (e) => { if (!wrapRef.current) return; const r = wrapRef.current.getBoundingClientRect(); const x = Math.max(0, Math.min(BW - 150, (e.clientX - r.left) / scale - 70)); const y = Math.max(0, (e.clientY - r.top) / scale - 50); posRef.current.tap = { x, y }; setSel(null); setMenu({ x, y }); };
+  const toggleCheck = async (it, idx) => { const items2 = (it.content.items || []).map((x, i) => i === idx ? { ...x, done: !x.done } : x); const c = { ...it.content, items: items2 }; setItems(prev => (prev || []).map(i => i.id === it.id ? { ...i, content: c } : i)); try { await cloud.updateBoardItem(it.id, c, it.paper); } catch (e) { /* ignore */ } };
   const selItem = list.find(i => i.id === sel);
   const del = async () => { const id = sel; setSel(null); setItems(prev => (prev || []).filter(i => i.id !== id)); try { await cloud.deleteBoardItem(id); } catch (e) { /* ignore */ } load(); };
   const saveCaption = async () => { if (!selItem) return; const c = { ...(selItem.content || {}) }; if (selItem.type === 'photo') c.caption = text.slice(0, 60); else c.text = text.slice(0, 200); setSheet(null); setItems(prev => (prev || []).map(i => i.id === selItem.id ? { ...i, content: c } : i)); try { await cloud.updateBoardItem(selItem.id, c, selItem.paper); } catch (e) { /* ignore */ } };
@@ -1325,6 +1373,7 @@ export function SoftBoard({ cloud, Avatar, signedIn, board, friends, ideaChoices
   const memberFirsts = members.map(m => String(m.display_name || m.name || '').split(' ')[0]).filter(Boolean);
   const withTxt = memberFirsts.length > 1 ? 'with ' + memberFirsts.filter(n => n !== nameOf(members.find(x => x.user_id === board.created_by) && board.created_by)).join(' and ') : '';
   const canEdit = selItem && (selItem.type === 'photo' || selItem.type === 'note' || selItem.type === 'text');
+  const linkUrl = selItem && selItem.type === 'link' ? (/^https?:/i.test(selItem.content.url || '') ? selItem.content.url : 'https://' + (selItem.content.url || '')) : '';
   const notOnBoard = (friends || []).filter(f => f.userId && !members.some(m => m.user_id === f.userId));
   return (
     <div data-soft-board role="dialog" aria-modal="true" className="soft-sheet" style={{ position: 'fixed', inset: 0, zIndex: 100000, background: '#FBEFCB', color: INK, display: 'flex', flexDirection: 'column' }}>
@@ -1339,23 +1388,24 @@ export function SoftBoard({ cloud, Avatar, signedIn, board, friends, ideaChoices
       <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', WebkitOverflowScrolling: 'touch', position: 'relative' }}>
         <div ref={wrapRef} data-board-canvas onClick={onCanvas} style={{ position: 'relative', width: '100%', height: H * scale, backgroundImage: 'radial-gradient(rgba(103,60,51,.2) 1.3px, transparent 1.6px)', backgroundSize: '22px 22px' }}>
           <div style={{ position: 'absolute', left: 0, top: 0, width: BW, height: H, transform: `scale(${scale})`, transformOrigin: '0 0' }}>
-            {list.map(it => <BoardPiece key={it.id} it={it} selected={sel === it.id} onDown={onDown} authorFirst={it.type === 'note' && !it.mine ? nameOf(it.user_id) : ''} />)}
+            {list.map(it => <BoardPiece key={it.id} it={it} selected={sel === it.id} onDown={onDown} authorFirst={it.type === 'note' && !it.mine ? nameOf(it.user_id) : ''} onToggle={toggleCheck} />)}
             {menu && <span style={{ position: 'absolute', left: menu.x + 56, top: menu.y + 38, width: 34, height: 34, borderRadius: 999, border: '3px solid #673C33', background: 'rgba(255,251,238,.8)', pointerEvents: 'none' }} />}
             {list.length === 0 && items && <div style={{ position: 'absolute', left: 30, right: 30, top: 120, textAlign: 'center', fontSize: 15, opacity: .7 }}>An empty board. Tap anywhere to pin a photo, a note, an idea or a sticker.</div>}
           </div>
         </div>
       </div>
       {menu && <div data-board-menu style={{ position: 'fixed', left: 16, right: 16, bottom: 'calc(96px + env(safe-area-inset-bottom))', zIndex: 3, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, padding: 10, borderRadius: 28, background: '#FFFBEE', boxShadow: '0 16px 34px rgba(78,42,35,.3)' }}>
-        {[['photo', 'Photo'], ['note', 'Note'], ['idea', 'From Ideas'], ['sticker', 'Sticker']].map(([k, l], i) => <button key={k} data-board-add={k} onClick={() => start(k)} className={i % 3 === 1 ? 'soft-sand' : 'soft-sand'} style={{ border: 0, borderRadius: 22, padding: '16px 10px', fontWeight: 700, fontSize: 15, background: i % 3 === 1 ? TONE.sand : 'linear-gradient(160deg,#D9D56A,#B2AB2B)' }}>{l}</button>)}
+        {ADD_OPTS.map(([k, l], i) => <button key={k} data-board-add={k} onClick={() => start(k)} className="soft-sand" style={{ border: 0, borderRadius: 20, padding: '14px 8px', fontWeight: 700, fontSize: 14, background: (i + Math.floor(i / 2)) % 2 ? TONE.sand : 'linear-gradient(160deg,#D9D56A,#B2AB2B)' }}>{l}</button>)}
       </div>}
       {selItem && <div data-board-selbar style={{ position: 'fixed', left: 16, right: 16, bottom: 'calc(92px + env(safe-area-inset-bottom))', zIndex: 4, display: 'flex', gap: 8, justifyContent: 'center' }}>
         {canEdit && <button data-board-edit onClick={() => { setText(selItem.type === 'photo' ? (selItem.content.caption || '') : (selItem.content.text || '')); setSheet('caption'); }} className="soft-sand" style={{ border: 0, borderRadius: 999, padding: '12px 18px', fontWeight: 700, background: TONE.sand, boxShadow: SH }}>{selItem.type === 'photo' ? 'Caption' : 'Edit'}</button>}
         {(selItem.type === 'note' || selItem.type === 'idea') && <button data-board-paper onClick={() => setSheet('decorate')} className="soft-sand" style={{ border: 0, borderRadius: 999, padding: '12px 18px', fontWeight: 700, background: TONE.sand, boxShadow: SH }}>Paper</button>}
+        {linkUrl && <a data-board-open-link href={linkUrl} target="_blank" rel="noopener noreferrer" className="soft-sand" style={{ borderRadius: 999, padding: '12px 18px', fontWeight: 700, background: TONE.sand, boxShadow: SH, textDecoration: 'none' }}>Open</a>}
         <button data-board-delete onClick={del} className="soft-dark" style={{ border: 0, borderRadius: 999, padding: '12px 18px', fontWeight: 700, background: TONE.for, boxShadow: SH }}>Remove</button>
       </div>}
-      <div style={{ padding: '10px 16px calc(14px + env(safe-area-inset-bottom))', display: 'flex', justifyContent: 'center' }}>
-        <div data-board-bar className="soft-dark" style={{ display: 'flex', gap: 4, padding: '8px 10px', borderRadius: 999, background: TONE.for, boxShadow: SH }}>
-          {[['photo', 'Photo'], ['note', 'Note'], ['idea', 'Idea'], ['sticker', 'Sticker']].map(([k, l]) => <button key={k} data-board-bar-add={k} onClick={() => start(k)} className="soft-dark" style={{ border: 0, background: 'transparent', padding: '8px 16px', fontWeight: 700, fontSize: 13 }}>{l}</button>)}
+      <div style={{ padding: '10px 12px calc(14px + env(safe-area-inset-bottom))', display: 'flex', justifyContent: 'center' }}>
+        <div data-board-bar className="soft-dark no-scrollbar" style={{ display: 'flex', gap: 2, padding: '8px 10px', borderRadius: 999, background: TONE.for, boxShadow: SH, overflowX: 'auto', maxWidth: '100%' }}>
+          {ADD_OPTS.map(([k, l]) => <button key={k} data-board-bar-add={k} onClick={() => start(k)} className="soft-dark" style={{ border: 0, background: 'transparent', padding: '8px 13px', fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap' }}>{l}</button>)}
         </div>
       </div>
       <input ref={fileRef} type="file" accept="image/*" onChange={onPhoto} style={{ display: 'none' }} />
@@ -1370,6 +1420,31 @@ export function SoftBoard({ cloud, Avatar, signedIn, board, friends, ideaChoices
         <Big size={28}>{selItem && selItem.type === 'photo' ? 'Caption' : 'Edit'}</Big>
         <input data-board-caption autoFocus className="soft-field" value={text} maxLength={selItem && selItem.type === 'photo' ? 60 : 200} onChange={e => setText(e.target.value)} placeholder="canal day" style={{ width: '100%', boxSizing: 'border-box', marginTop: 12, border: 0, borderRadius: 999, padding: '14px 18px', fontSize: 16, background: '#FFFBEE', color: INK }} />
         <Pill onClick={saveCaption} tone="clay" style={{ width: '100%', marginTop: 12 }}>Done</Pill>
+      </Sheet>}
+      {sheet === 'plan' && <Sheet onClose={() => setSheet(null)} tall>
+        <Big size={30}>From my plans</Big>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 12 }}>
+          {(planChoices || []).length === 0 && <div style={{ fontSize: 14, opacity: .75 }}>No upcoming plans yet. Add one in Plan and it will show up here.</div>}
+          {(planChoices || []).slice(0, 30).map((p, i) => <button key={i} data-board-plan-choice onClick={() => addItem('plan', { title: p.title, when: p.when })} className="soft-dark" style={{ border: 0, borderRadius: 22, padding: '13px 18px', textAlign: 'left', background: i % 2 ? TONE.moss : TONE.clay, fontWeight: 700 }}>{p.title}<div style={{ fontSize: 12, opacity: .85, fontWeight: 500 }}>{p.when}</div></button>)}
+        </div>
+      </Sheet>}
+      {sheet === 'list' && <Sheet onClose={() => setSheet(null)}>
+        <Big size={30}>A list</Big>
+        <input data-board-list-title className="soft-field" value={f1} maxLength={40} onChange={e => setF1(e.target.value)} placeholder="Bring" style={{ width: '100%', boxSizing: 'border-box', margin: '12px 0 8px', border: 0, borderRadius: 999, padding: '13px 18px', fontSize: 16, background: '#FFFBEE', color: INK }} />
+        <textarea data-board-list-items className="soft-field" rows={5} value={f2} onChange={e => setF2(e.target.value)} placeholder={'One thing per line\nSnacks\nBlanket\nSpeaker'} style={{ width: '100%', boxSizing: 'border-box', border: 0, borderRadius: 20, padding: '12px 16px', fontSize: 16, background: '#FFFBEE', color: INK, resize: 'none' }} />
+        <Pill data-board-list-pin onClick={() => { const its = f2.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 10).map(t => ({ t: t.slice(0, 50), done: false })); if (its.length) addItem('list', { title: f1.trim() || 'List', items: its }); }} tone="clay" style={{ width: '100%', marginTop: 12, opacity: f2.trim() ? 1 : .5 }}>Pin it</Pill>
+      </Sheet>}
+      {sheet === 'link' && <Sheet onClose={() => setSheet(null)}>
+        <Big size={30}>A link</Big>
+        <input data-board-link-url className="soft-field" value={f1} maxLength={300} inputMode="url" autoCapitalize="none" onChange={e => setF1(e.target.value)} placeholder="Paste a link" style={{ width: '100%', boxSizing: 'border-box', margin: '12px 0 8px', border: 0, borderRadius: 999, padding: '13px 18px', fontSize: 16, background: '#FFFBEE', color: INK }} />
+        <input data-board-link-title className="soft-field" value={f2} maxLength={60} onChange={e => setF2(e.target.value)} placeholder="Name it (optional)" style={{ width: '100%', boxSizing: 'border-box', border: 0, borderRadius: 999, padding: '13px 18px', fontSize: 16, background: '#FFFBEE', color: INK }} />
+        <Pill data-board-link-pin onClick={() => { if (f1.trim()) addItem('link', { url: f1.trim().slice(0, 300), title: f2.trim() }); }} tone="clay" style={{ width: '100%', marginTop: 12, opacity: f1.trim() ? 1 : .5 }}>Pin it</Pill>
+      </Sheet>}
+      {sheet === 'countdown' && <Sheet onClose={() => setSheet(null)}>
+        <Big size={30}>A countdown</Big>
+        <input data-board-cd-label className="soft-field" value={f1} maxLength={40} onChange={e => setF1(e.target.value)} placeholder="Pottery day" style={{ width: '100%', boxSizing: 'border-box', margin: '12px 0 8px', border: 0, borderRadius: 999, padding: '13px 18px', fontSize: 16, background: '#FFFBEE', color: INK }} />
+        <input data-board-cd-date className="soft-field" type="date" value={f2} onChange={e => setF2(e.target.value)} style={{ width: '100%', boxSizing: 'border-box', border: 0, borderRadius: 999, padding: '13px 18px', fontSize: 16, background: '#FFFBEE', color: INK }} />
+        <Pill data-board-cd-pin onClick={() => { if (f1.trim() && f2) addItem('countdown', { label: f1.trim(), date: f2 }); }} tone="clay" style={{ width: '100%', marginTop: 12, opacity: f1.trim() && f2 ? 1 : .5 }}>Pin it</Pill>
       </Sheet>}
       {sheet === 'idea' && <Sheet onClose={() => setSheet(null)} tall>
         <Big size={30}>From Ideas</Big>
@@ -1400,6 +1475,10 @@ export function SoftBoard({ cloud, Avatar, signedIn, board, friends, ideaChoices
     if (k === 'photo') { if (fileRef.current) fileRef.current.click(); }
     else if (k === 'note') { setText(''); setBigText(false); setSheet('note'); }
     else if (k === 'idea') setSheet('idea');
+    else if (k === 'plan') setSheet('plan');
+    else if (k === 'list') { setF1(''); setF2(''); setSheet('list'); }
+    else if (k === 'link') { setF1(''); setF2(''); setSheet('link'); }
+    else if (k === 'countdown') { setF1(''); setF2(''); setSheet('countdown'); }
     else { setSel(null); setSheet('decorate'); }
   }
 }
@@ -1456,11 +1535,9 @@ function BoardsSection({ cloud, Avatar, signedIn, friends }) {
           <div style={{ fontFamily: 'Archivo, sans-serif', fontWeight: 800, fontSize: 17, margin: '10px 4px 6px', overflowWrap: 'anywhere', lineHeight: 1.1 }}>{b.title}</div>
           <div style={{ display: 'flex', margin: '0 4px' }}>{(b.members || []).slice(0, 4).map((m, k) => <span key={m.user_id} style={{ marginLeft: k ? -8 : 0, borderRadius: 999, border: '2px solid rgba(255,251,238,.9)', lineHeight: 0 }}><Avatar src={avOf(m.user_id)} name={m.name} size={24} /></span>)}</div>
         </div>)}
+        {!setup && signedIn && <button data-new-board onClick={() => setCreating(true)} className="soft-sand" style={{ borderRadius: 28, minHeight: 168, border: '2px dashed rgba(103,60,51,.55)', background: 'transparent', fontWeight: 700, fontSize: 15, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6 }}><span style={{ fontSize: 30, lineHeight: 1 }}>+</span>New board</button>}
       </div>
       {!signedIn && <div style={{ fontSize: 14, opacity: .7 }}>Sign in with an account to share boards and jars with friends.</div>}
-      {signedIn && boards && boards.length === 0 && !setup && <div style={{ fontSize: 14, opacity: .7 }}>No boards yet. Make one with a friend for trip plans, gift ideas or a summer wishlist.</div>}
-      {!setup && signedIn && <button data-new-board onClick={() => setCreating(true)} className="soft-sand" style={{ borderRadius: 999, padding: '16px 20px', border: '2px dashed rgba(103,60,51,.6)', background: 'transparent', fontWeight: 700, fontSize: 15 }}>+ New board with friends</button>}
-      <div style={{ fontSize: 12.5, opacity: .65 }}>Photos, notes, ideas and stickers. Everyone on the board can add.</div>
       {creating && <NewBoardSheet cloud={cloud} Avatar={Avatar} friends={friends} onClose={() => setCreating(false)} onCreated={(b) => { setCreating(false); load(); open(b); }} />}
     </>
   );
