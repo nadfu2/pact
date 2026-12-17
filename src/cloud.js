@@ -133,6 +133,20 @@ export const cloud = {
     if (error) throw new Error(error.message || 'requests unavailable');
     return data || [];
   },
+  async feed() {
+    const { data, error } = await sb.rpc('my_feed', { p_limit: 40 });
+    if (error) throw new Error(error.message || 'feed unavailable');
+    return data || [];
+  },
+  async postStatus(body, planTitle, planWhen) {
+    const { data, error } = await sb.rpc('post_status', { p_body: body || '', p_plan_title: planTitle || '', p_plan_when: planWhen || '' });
+    if (error) throw new Error(error.message || 'could not post');
+    return data;
+  },
+  async deletePost(id) {
+    const { error } = await sb.rpc('delete_post', { p_id: id });
+    if (error) throw new Error(error.message || 'could not delete');
+  },
   async friends() {
     const { data, error } = await sb.rpc('my_friends');
     if (error) throw new Error(error.message || 'friends unavailable');

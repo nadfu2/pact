@@ -7,7 +7,7 @@ import FrontPage, { JobFace } from './v10.jsx';
 import PushCheck from './push.jsx';
 import PlannerWizard from './planner.jsx';
 import { LOOK_KEY, readStoredLook, applyLook } from './look.js';
-import { SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall } from './soft.jsx';
+import { SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed } from './soft.jsx';
 import { InboxSheet, ShareSheet, ShareCard, ReplyBubble, SwipeRow, ArchiveSheet, packShare, packReply, parseShare, previewOf, shrinkPhoto } from './inbox.jsx';
 import { SITUATIONS, SIT_HINTS, presetPatch, hasSit, comfortOf, ZOOM, LifePanel, EnergyCard, CalmHome, JobHunt, TermPanel, RotaPanel, rotaEvents, CarePanel, BudgetCard, CirclePanel, priceNum, budgetLeft, budgetPass, dstr as gDstr } from './groups.jsx';
 import {
@@ -3464,6 +3464,7 @@ function AppInner({ onReset }) {
   const lookNow = userProfile.look || readStoredLook();
   useEffect(() => { applyLook(lookNow); try { localStorage.setItem(LOOK_KEY, lookNow); } catch (e) {} }, [lookNow]);
   const setLook = (look) => setUserProfile(prev => ({ ...prev, look }));
+  useEffect(() => { if (lookNow === 'soft') setSocialSub(sub => (sub === 'plans' ? 'feed' : sub)); }, [lookNow]); // eslint-disable-line
   // Filter chips are remembered per category (saved with your account) until you clear them.
   const activeFilterLabels = (userProfile.ideaFilters && userProfile.ideaFilters[selectedIdeaCategory]) || [];
   const activeFilterDefs = filterDefs(selectedIdeaCategory, activeFilterLabels);
@@ -8338,7 +8339,7 @@ function AppInner({ onReset }) {
         {activeTab === 'social' && (
           <div className="np-skin space-y-4 animate-in fade-in duration-300">
 
-            {lookNow === 'soft' ? <SoftSubNav value={socialSub} onPick={setSocialSub} tabs={[{ id: 'plans', label: 'Plans', badge: pendingInvites.length || 0 }, { id: 'friends', label: 'Friend Book', badge: (friendReqs.filter(r => r.direction === 'incoming').length + unreadTotal) || 0 }, { id: 'people', label: 'Your People' }]} /> : (
+            {lookNow === 'soft' ? <SoftSubNav value={socialSub} onPick={setSocialSub} tabs={[{ id: 'feed', label: 'Feed' }, { id: 'plans', label: 'Plans', badge: pendingInvites.length || 0 }, { id: 'friends', label: 'Friend Book', badge: (friendReqs.filter(r => r.direction === 'incoming').length + unreadTotal) || 0 }, { id: 'people', label: 'Your People' }]} /> : (
             <div data-social-subnav className="grid grid-cols-3 border-b border-slate-900">
               {[{ id: 'plans', label: 'Plans' }, { id: 'friends', label: 'Friend Book' }, { id: 'people', label: 'Your People' }].map(tab => (
                 <button key={tab.id} data-social-sub={tab.id} onClick={() => setSocialSub(tab.id)} className={`py-2.5 px-0.5 text-[10.5px] whitespace-nowrap uppercase tracking-[0.08em] font-medium ${socialSub === tab.id ? 'border-b-[3px] border-rose-700 text-slate-900 font-semibold -mb-px' : 'text-stone-500'}`}>
@@ -8349,6 +8350,7 @@ function AppInner({ onReset }) {
             </div>
             )}
 
+            {lookNow === 'soft' && socialSub === 'feed' && <SoftFeed cloud={cloud} Avatar={Avatar} signedIn={!!(authUser && authUser.cloud)} upcoming={tasks.filter(t => t.date >= todayDateStr() && t.status !== 'done').sort((a, b) => (a.date + (a.startTime || '')).localeCompare(b.date + (b.startTime || ''))).slice(0, 6).map(t => ({ id: t.id, title: t.title, when: `${prettyDate(t.date)}${t.startTime ? ', ' + t.startTime : ''}` }))} />}
             {socialSub === 'plans' && (() => {
               const INK = '#1B2A22', MUT = '#5A675F', CLAY = '#C8643C', FOR = '#1F3A2E';
               const dayBlock = (ds) => { const dt = ds ? new Date(ds + 'T00:00:00') : null; const ok = dt && !isNaN(dt.getTime()); return (
@@ -9777,7 +9779,7 @@ function AppInner({ onReset }) {
             {[
               { id: 'home', label: 'Today', on: activeTab === 'home', go: () => setActiveTab('home') },
               { id: 'schedule', label: 'Plans', on: activeTab === 'schedule', go: () => setActiveTab('schedule') },
-              { id: 'social', label: 'People', on: activeTab === 'social', go: () => { setActiveTab('social'); setSocialSub('people'); } },
+              { id: 'social', label: 'People', on: activeTab === 'social', go: () => { setActiveTab('social'); setSocialSub(lookNow === 'soft' ? 'feed' : 'people'); } },
               { id: 'more', label: 'More', on: ['ideas', 'skills', 'profile'].includes(activeTab), go: () => setMoreOpen(true) }
             ].map(n => (
               <button key={n.id} data-simple-tab={n.id} aria-current={n.on ? 'page' : undefined} onClick={n.go} className="py-3.5 text-[15px]" style={{ borderRadius: 0, borderRight: n.id === 'more' ? 0 : '1px solid #1B2A22', background: n.on ? '#1B2A22' : 'transparent', color: n.on ? '#F4EFE4' : '#1B2A22', fontWeight: n.on ? 700 : 500 }}>{n.label}</button>

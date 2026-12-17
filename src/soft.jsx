@@ -248,3 +248,59 @@ export function SoftFriendWall({ list, Avatar, unreadBy, onOpen, onMessage, onIn
     </div>
   );
 }
+
+// ---------- Friends feed + share what you're up to ----------
+const ago = (iso) => { const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000)); return m < 1 ? 'now' : m < 60 ? m + 'm' : m < 1440 ? Math.round(m / 60) + 'h' : Math.round(m / 1440) + 'd'; };
+export function SoftFeed({ cloud, Avatar, signedIn, upcoming }) {
+  const [posts, setPosts] = React.useState(null);
+  const [err, setErr] = React.useState('');
+  const [text, setText] = React.useState('');
+  const [attach, setAttach] = React.useState(null);
+  const [open, setOpen] = React.useState(false);
+  const [busy, setBusy] = React.useState(false);
+  const load = React.useCallback(async () => {
+    if (!signedIn) { setPosts([]); return; }
+    try { setPosts(await cloud.feed()); setErr(''); } catch (e) { setPosts([]); setErr(/my_feed|function|schema/i.test(String(e.message)) ? 'setup' : String(e.message)); }
+  }, [signedIn]); // eslint-disable-line
+  React.useEffect(() => { load(); }, [load]);
+  const send = async () => {
+    if (busy || (!text.trim() && !attach)) return; setBusy(true);
+    try { await cloud.postStatus(text.trim(), attach ? attach.title : '', attach ? attach.when : ''); setText(''); setAttach(null); setOpen(false); await load(); } catch (e) { setErr(String(e.message)); }
+    setBusy(false);
+  };
+  const del = async (id) => { try { await cloud.deletePost(id); await load(); } catch (e) { setErr(String(e.message)); } };
+  return (
+    <div data-soft-feed style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 90 }}>
+      <Tile tone="sand" as="div" data-share-compose onClick={() => setOpen(true)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: '14px 16px', cursor: 'pointer' }}>
+        <span style={{ fontSize: 15, opacity: .75, flex: 1 }}>What are you up to?</span>
+        <span style={{ borderRadius: 999, padding: '8px 16px', background: TONE.clay, color: '#fff', fontWeight: 700, fontSize: 13 }}>Share</span>
+      </Tile>
+      {err === 'setup' && <Tile tone="clay" as="div" style={{ borderRadius: 24 }}><Big size={18}>Feed needs one setup step</Big><div style={{ fontSize: 13, marginTop: 6, opacity: .9 }}>Run supabase/UPGRADE_FEED.sql once in the Supabase SQL editor, then reopen this tab.</div></Tile>}
+      {err && err !== 'setup' && <div style={{ fontSize: 13, color: '#B4502C' }}>{err}</div>}
+      {posts && posts.length === 0 && !err && <Tile tone="sand" as="div" style={{ borderRadius: 24 }}><Big size={20}>{signedIn ? 'Nothing shared yet' : 'Sign in to share'}</Big><div style={{ fontSize: 13, opacity: .7, marginTop: 4 }}>Share what you are up to. Only your friends can see it.</div></Tile>}
+      {(posts || []).map((p, i) => {
+        const tn = p.plan_title ? 'clay' : (i % 2 ? 'sand' : 'for');
+        return <div key={p.id} data-feed-post={p.id} className={tn === 'sand' ? 'soft-sand' : 'soft-dark'} style={{ borderRadius: 28, padding: 16, background: TONE[tn], color: tn === 'sand' ? INK : '#F4EFE4', boxShadow: SH }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div style={{ borderRadius: 999, overflow: 'hidden', width: 40, height: 40, border: '2px solid rgba(255,255,255,.45)' }}><Avatar src={p.avatar} name={p.display_name || p.username} size={36} /></div>
+            <div style={{ flex: 1, minWidth: 0 }}><b style={{ fontSize: 15 }}>{p.mine ? 'You' : (p.display_name || p.username)}</b><div style={{ fontSize: 11, opacity: .7 }}>{ago(p.created_at)}{p.username ? ` · @${p.username}` : ''}</div></div>
+            {p.mine && <button aria-label="Delete post" data-feed-delete={p.id} onClick={() => del(p.id)} className="soft-keep" style={{ border: 0, background: 'rgba(255,255,255,.25)', borderRadius: 999, width: 30, height: 30, color: 'inherit' }}>×</button>}
+          </div>
+          {p.body && <div style={{ fontSize: 16, marginTop: 10, lineHeight: 1.3 }}>{p.body}</div>}
+          {p.plan_title && <div style={{ marginTop: 10, borderRadius: 18, padding: '10px 14px', background: 'rgba(255,255,255,.2)' }}><Cap>Plan</Cap><Big size={20} style={{ marginTop: 4 }}>{p.plan_title}</Big>{p.plan_when && <div style={{ fontSize: 12, opacity: .85, marginTop: 3 }}>{p.plan_when}</div>}</div>}
+        </div>;
+      })}
+      {open && <div data-share-sheet style={{ position: 'fixed', inset: 0, zIndex: 100000 }}>
+        <div onClick={() => setOpen(false)} style={{ position: 'absolute', inset: 0, background: 'rgba(10,20,15,.55)' }} />
+        <div role="dialog" aria-modal="true" className="soft-sheet" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, padding: '20px 18px 28px', borderRadius: '28px 28px 0 0', background: '#F4EFE4', color: INK, maxHeight: '85vh', overflowY: 'auto' }}>
+          <Big size={26}>Share what you’re up to</Big>
+          <textarea data-share-text value={text} onChange={e => setText(e.target.value.slice(0, 500))} placeholder="Coffee at Pollen, then the gallery…" rows={3} style={{ width: '100%', boxSizing: 'border-box', marginTop: 12, padding: 14, borderRadius: 20, border: 0, background: '#fff', fontSize: 16, color: INK }} />
+          {upcoming.length > 0 && <><Cap style={{ marginTop: 14 }}>Attach a plan</Cap>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>{upcoming.map(u => <button key={u.id} data-share-attach={u.id} onClick={() => setAttach(attach && attach.id === u.id ? null : u)} style={{ border: 0, borderRadius: 999, padding: '9px 14px', fontWeight: 700, fontSize: 13, background: attach && attach.id === u.id ? TONE.for : TONE.sand, color: attach && attach.id === u.id ? '#F4EFE4' : INK }}>{u.title}</button>)}</div></>}
+          <div style={{ fontSize: 12, opacity: .65, marginTop: 12 }}>Only your friends can see this.</div>
+          <Pill data-share-post onClick={send} tone="clay" style={{ width: '100%', marginTop: 12, opacity: busy ? .6 : 1 }}>{busy ? 'Posting…' : 'Post'}</Pill>
+        </div>
+      </div>}
+    </div>
+  );
+}
