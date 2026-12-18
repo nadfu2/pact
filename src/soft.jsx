@@ -207,13 +207,14 @@ const GOOD = ['Tea in the sun', 'Play a song you love', 'Text someone kind', 'Fr
 export const readPace = () => { try { return localStorage.getItem('pact_pace') || ''; } catch (e) { return ''; } };
 
 const taskIcon = (t) => { const x = String(t || '').toLowerCase(); if (/run|gym|walk|swim|yoga|pilates|workout|hike|sport|dance|pottery|class/.test(x)) return 'run'; if (/coffee|tea|lunch|dinner|brunch|breakfast|food|cafe|eat|drink|pub/.test(x)) return 'cup'; if (/read|study|book|lecture|essay|learn|write/.test(x)) return 'book'; if (/friend|with |party|visit|call|date|family/.test(x)) return 'people'; return 'cal'; };
-const TIc = ({ id, c = '#FBEFCB' }) => { const p = { width: 26, height: 26, viewBox: '0 0 24 24', fill: 'none', stroke: c, strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }; const d = { check: <path d="M5 12.5l4.5 4.5L19 7" />, cup: <path d="M5 8h11v5a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5zM16 9h2a2.5 2.5 0 0 1 0 5h-2M8 3v2M12 3v2" />, run: <><circle cx="14" cy="4.5" r="2" /><path d="M6 20l4-5 3 2 3-6M9 11l3-3 4 1 2 3" /></>, book: <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5" />, people: <><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.4 2.7-5.5 6-5.5s6 2.1 6 5.5" /><circle cx="17" cy="9" r="2.4" /></>, cal: <><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></> }; return <svg {...p}>{d[id] || d.cal}</svg>; };
+const TIc = ({ id, c = '#FBEFCB', s = 26 }) => { const p = { width: s, height: s, viewBox: '0 0 24 24', fill: 'none', stroke: c, strokeWidth: 2.2, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true }; const d = { check: <path d="M5 12.5l4.5 4.5L19 7" />, cup: <path d="M5 8h11v5a5 5 0 0 1-5 5H10a5 5 0 0 1-5-5zM16 9h2a2.5 2.5 0 0 1 0 5h-2M8 3v2M12 3v2" />, run: <><circle cx="14" cy="4.5" r="2" /><path d="M6 20l4-5 3 2 3-6M9 11l3-3 4 1 2 3" /></>, book: <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 19V5" />, people: <><circle cx="9" cy="8" r="3.2" /><path d="M3 20c0-3.4 2.7-5.5 6-5.5s6 2.1 6 5.5" /><circle cx="17" cy="9" r="2.4" /></>, cal: <><rect x="3" y="5" width="18" height="16" rx="3" /><path d="M3 10h18M8 3v4M16 3v4" /></> }; return <svg {...p}>{d[id] || d.cal}</svg>; };
+const fmtM = (m) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const MOODS = [['Great', 5, 'glad'], ['Okay', 3, 'calm'], ['Low', 2, 'sleepy']];
 export function SoftHome({ c }) {
   const { allTasks = [], hr, todays, nextT, readyAt, cnt, addWater, onPlan, onRoamie, onMood, onOpenTask } = c;
   const doneN = todays.filter(t => t.status === 'done').length;
   const [jar, setJar] = React.useState(readJar);
   const [pick, setPick] = React.useState(false);
-  const [moodOpen, setMoodOpen] = React.useState(false);
   const [own, setOwn] = React.useState('');
   const pace = readPace();
   const [tick, setTick] = React.useState(0);
@@ -228,81 +229,140 @@ export function SoftHome({ c }) {
   const addMarble = (text) => { const t = String(text || '').trim(); if (!t) return; const n = [...jar, { id: Date.now(), text: t, date: new Date().toISOString().slice(0, 10) }]; setJar(n); try { localStorage.setItem(JAR_KEY, JSON.stringify(n)); } catch (e) {} window.dispatchEvent(new CustomEvent('pact-jar-add', { detail: { title: t } })); setPick(false); setOwn(''); };
   const todayD = new Date().toISOString().slice(0, 10);
   const doneToday = jar.some(m => m.date === todayD);
-  const say = liveT ? `${liveT.title} is on. ${leftTxt}.` : nextT ? `${nextT.title} at ${nextT.startTime}. Get ready at ${readyAt}.` : (todays.length ? 'All done for today. Nice work.' : (hr < 12 ? 'Morning. Nothing planned yet, and that is fine.' : 'A clear day. Plan something small, or just rest.'));
-  let nowShown = false;
-  const rows = [];
-  todays.forEach((t) => { if (!nowShown && tm(t.startTime) > nowM) { rows.push({ now: true }); nowShown = true; } rows.push({ t }); });
-  if (!nowShown && todays.length) rows.push({ now: true });
+  const openJar = () => window.dispatchEvent(new CustomEvent('pact-jar', { detail: {} }));
+  // ---- Up next bar: what is on, or what is next, with get ready / leave / start times
+  const focus = liveT || nextT;
+  const startM = focus ? tm(focus.startTime) : -1;
+  const travel = focus ? (Number(focus.travelTime) || 0) : 0;
+  const leaveM = startM - travel;
+  const readyM = nextT && focus === nextT ? tm(readyAt) : -1;
+  const steps = [];
+  if (focus && !liveT && startM >= 0) {
+    if (readyM >= 0 && readyM < (travel > 0 ? leaveM : startM)) steps.push({ k: 'Get ready', m: readyM });
+    if (travel > 0) steps.push({ k: 'Leave', m: leaveM });
+    steps.push({ k: focus.withPerson || /with /i.test(focus.title || '') ? 'Meet' : 'Start', m: startM });
+  }
+  const nextStep = steps.findIndex(s => s.m > nowM);
+  const minsTo = startM - nowM;
+  const inTxt = liveT ? leftTxt : minsTo <= 0 ? 'now' : minsTo >= 60 ? `in ${Math.floor(minsTo / 60)}h ${minsTo % 60 ? (minsTo % 60) + 'm' : ''}`.trim() : `in ${minsTo} min`;
+  const sayEmpty = todays.length ? (doneN === todays.length ? 'All done for today. Nice work.' : 'Nothing else coming up today.') : (hr < 12 ? 'Morning. Nothing planned yet, and that is fine.' : 'A clear day. Plan something small, or just rest.');
+  // ---- Live path: the day as stops on a winding road, with Roamie where you are right now
+  const firstOpen = todays.findIndex(t => t.status !== 'done');
+  const from = Math.max(0, Math.min((firstOpen < 0 ? todays.length : firstOpen) - 1, Math.max(0, todays.length - 6)));
+  const stops = todays.slice(from, from + 6);
+  const XS = [40, 74]; const ys = stops.map((_, i) => 120 + i * 100);
+  const px = (i) => XS[i % 2];
+  const Y0 = 120; const YN = ys.length ? ys[ys.length - 1] : Y0;
+  let nowY = Y0 - 58;
+  if (stops.length) {
+    const ms = stops.map(t => tm(t.startTime));
+    if (nowM < ms[0]) nowY = Y0 - 58;
+    else if (nowM >= ms[ms.length - 1]) nowY = YN + 50;
+    else { const i = ms.findIndex((m, k) => nowM >= m && nowM < (ms[k + 1] ?? 1e9)); const span = Math.max(1, ms[i + 1] - ms[i]); const f = Math.min(.72, Math.max(.28, (nowM - ms[i]) / span)); nowY = ys[i] + f * 100; }
+  }
+  const nowX = (() => { if (!stops.length) return 40; const i = Math.max(0, Math.min(stops.length - 2, Math.floor((nowY - Y0) / 100))); if (stops.length < 2 || nowY < Y0 || nowY > YN) return px(nowY > YN ? stops.length - 1 : 0); const f = (nowY - ys[i]) / 100; return px(i) + (px(i + 1) - px(i)) * f; })();
+  const pathD = stops.length > 1 ? stops.map((_, i) => i === 0 ? `M${px(0)} ${ys[0]}` : `C ${px(i - 1)} ${ys[i - 1] + 50}, ${px(i)} ${ys[i] - 50}, ${px(i)} ${ys[i]}`).join(' ') : '';
+  const pct = YN > Y0 ? Math.max(0, Math.min(100, ((Math.min(nowY, YN) - Y0) / (YN - Y0)) * 100)) : 0;
+  const tileH = Math.max(470, 120 + (stops.length ? (stops.length - 1) * 100 + 130 : 0));
+  const jarCols = ['#D14C18', '#F8DFA0', '#F9D0CE', '#FBEFCB', '#8A5548'];
+  const marbles = jar.slice(-9);
+  const faceBtn = { border: 0, padding: 0, borderRadius: 999, aspectRatio: '1', flex: 1, maxWidth: 36, display: 'grid', placeItems: 'center', background: '#FFFBEE', lineHeight: 0 };
   return (
-    <div data-soft-home style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingBottom: 150 }}>
+    <div data-soft-home style={{ display: 'flex', flexDirection: 'column', gap: 10, paddingBottom: 150 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', position: 'relative' }}>
-        <Spark x='55%' y={-2} d={11} c='#B2AB2B' /><Spark x='62%' y={12} d={7} c='#F4D68C' /><Spark x='70%' y={-4} d={8} c='#D14C18' o={.8} />
+        <Spark x='62%' y={-2} d={11} c='#B2AB2B' /><Spark x='72%' y={14} d={7} c='#D14C18' o={.8} />
         <Cap style={{ opacity: .7 }}>{new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</Cap>
         {pace && <span className="soft-sand" style={{ borderRadius: 999, padding: '6px 14px', fontSize: 12, fontWeight: 700, background: TONE.sand }}>{pace}</span>}
       </div>
-      <div data-soft-greeting style={{ margin: '2px 2px 0' }}><Big size={44} style={{ lineHeight: 1, color: '#673C33' }}>{hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'},{c.name ? <><br /><span style={{ color: '#D14C18' }}>{c.name}.</span></> : '.'}</Big></div>
-      <button data-soft-roamie-say onClick={onRoamie} style={{ border: 0, background: 'none', padding: 0, display: 'flex', alignItems: 'center', gap: 10, textAlign: 'left', color: 'inherit' }}>
-        <RoamieFace size={92} mood={hr >= 21 ? 'sleepy' : 'glad'} />
-        <span className="soft-sand" style={{ flex: 1, borderRadius: '22px 22px 22px 6px', padding: '13px 16px', fontSize: 15, lineHeight: 1.35, background: TONE.sand, boxShadow: SH }}>{say}</span>
+      <div data-soft-greeting style={{ margin: '0 2px 4px' }}><Big size={38} style={{ lineHeight: 1, color: '#673C33' }}>{hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'},{c.name ? <><br /><span style={{ color: '#D14C18' }}>{c.name}.</span></> : '.'}</Big></div>
+
+      <button data-soft-next data-soft-roamie-say onClick={() => (focus ? onOpenTask(focus) : onPlan())} className="soft-sand" style={{ border: 0, textAlign: 'left', color: '#673C33', borderRadius: 30, padding: '12px 14px 12px 8px', background: 'linear-gradient(160deg,#F9D0CE,#F6C6C3)', boxShadow: SH, display: 'flex', alignItems: 'center', gap: 6 }}>
+        <span style={{ flex: 'none', lineHeight: 0 }}><RoamieFace size={82} mood={hr >= 21 ? 'sleepy' : 'glad'} /></span>
+        <span style={{ flex: 1, minWidth: 0 }}>
+          {focus ? <>
+            <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 6 }}><Cap style={{ opacity: .75 }}>{liveT ? 'On now' : 'Up next'}</Cap><span style={{ fontSize: 12, fontWeight: 800, color: '#B33F12' }}>{inTxt}</span></span>
+            <Big size={21} style={{ margin: '4px 0 2px', lineHeight: 1.05, overflow: 'hidden', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflowWrap: 'anywhere' }}>{focus.title}</Big>
+            {focus.location ? <span style={{ display: 'block', fontSize: 12, opacity: .7, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{focus.location}</span> : null}
+            {steps.length > 0 && <span data-soft-steps style={{ display: 'flex', marginTop: 9 }}>
+              {steps.map((s, i) => { const on = i === nextStep; const past = s.m <= nowM; const col = on ? '#D14C18' : '#673C33'; return <span key={s.k} style={{ flex: i === steps.length - 1 ? '0 0 auto' : 1, minWidth: 54, opacity: past ? .5 : 1 }}>
+                <span style={{ display: 'flex', alignItems: 'center' }}><span style={{ width: on ? 12 : 9, height: on ? 12 : 9, borderRadius: 999, background: col, flex: 'none' }} />{i < steps.length - 1 && <span style={{ height: 2, flex: 1, background: 'rgba(103,60,51,.28)', margin: '0 4px' }} />}</span>
+                <span style={{ display: 'block', fontSize: 11.5, fontWeight: on ? 800 : 700, color: col, marginTop: 5, lineHeight: 1.1 }}>{s.k}</span>
+                <span style={{ display: 'block', fontSize: 12.5, fontWeight: 800, color: col }}>{fmtM(s.m)}</span>
+              </span>; })}
+            </span>}
+          </> : <>
+            <Cap style={{ opacity: .75 }}>{todays.length ? 'Today' : 'Nothing yet'}</Cap>
+            <span style={{ display: 'block', fontSize: 15, lineHeight: 1.35, marginTop: 6 }}>{sayEmpty}</span>
+          </>}
+        </span>
       </button>
-      <div data-soft-hero className="soft-dark" style={{ background: TONE.for, borderRadius: 30, padding: '18px 12px 16px', boxShadow: SH, position: 'relative', overflow: 'hidden' }}>
-        <Spark x='calc(100% - 40px)' y={14} d={13} c='#F4D68C' /><Spark x='calc(100% - 22px)' y={36} d={7} c='#FBEFCB' o={.8} />
-        <div style={{ padding: '0 8px 12px' }}><Cap>{liveT ? <span><span className="pact-live-dot" style={{ display: 'inline-block', width: 8, height: 8, borderRadius: 999, background: '#FBEFCB', marginRight: 6 }} />Now · {leftTxt}</span> : todays.length ? `Today · ${doneN}/${todays.length} done` : 'Today'}</Cap></div>
-        {todays.length === 0
-          ? <button data-soft-plan-empty onClick={onPlan} className="soft-dark" style={{ border: 0, background: 'transparent', textAlign: 'left', padding: '0 8px 4px', width: '100%' }}><Big size={30}>A clear day.</Big><div style={{ fontSize: 13, opacity: .85, marginTop: 6 }}>Tap to plan something</div></button>
-          : <div data-soft-timeline className="no-scrollbar" style={{ display: 'flex', gap: 6, overflowX: 'auto', padding: '2px 4px 4px' }}>
-              {todays.map((t, i) => { const done = t.status === 'done'; const live = liveT && liveT.id === t.id; const nxt = nextT && nextT.id === t.id; const bg = done ? TONE.moss : live || nxt ? TONE.clay : TONE.sand; const fg = done || live || nxt ? '#FBEFCB' : INK;
-                return <button key={t.id} data-soft-task={t.id} onClick={() => onOpenTask(t)} style={{ flex: '0 0 auto', width: 78, border: 0, background: 'none', padding: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, color: '#FBEFCB' }}>
-                  <span className={live ? 'pact-live-dot' : ''} style={{ width: 58, height: 58, borderRadius: 999, display: 'grid', placeItems: 'center', border: '3px solid #FFFBEE', boxSizing: 'border-box', background: done ? 'transparent' : bg, boxShadow: done ? 'none' : '0 8px 14px rgba(0,0,0,.25)', ...(done ? { border: '3px solid rgba(251,239,203,.6)' } : {}) }}><TIc id={done ? 'check' : taskIcon(t.title)} c={done ? '#FBEFCB' : fg} /></span>
-                  <span style={{ fontSize: 12, fontWeight: 700, textAlign: 'center', lineHeight: 1.1, maxWidth: 76, overflow: 'hidden', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, overflowWrap: 'anywhere', textDecoration: done ? 'line-through' : 'none', opacity: done ? .7 : 1 }}>{t.title}</span>
-                  <span style={{ fontSize: 10.5, opacity: .75 }}>{t.startTime || ''}</span>
+
+      <style>{'@keyframes pactLive{0%{box-shadow:0 0 0 0 rgba(209,76,24,.45)}100%{box-shadow:0 0 0 10px rgba(209,76,24,0)}}.pact-live-dot{animation:pactLive 1.8s ease-out infinite}@keyframes pactNow{0%{transform:scale(.8);opacity:.7}100%{transform:scale(1.9);opacity:0}}.pact-now-ring{animation:pactNow 1.8s ease-out infinite}@media (prefers-reduced-motion: reduce){.pact-now-ring,.pact-live-dot{animation:none}}'}</style>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.52fr) minmax(0,1fr)', gap: 10, alignItems: 'stretch' }}>
+        <div data-soft-hero className="soft-dark" style={{ background: TONE.for, borderRadius: 34, boxShadow: SH, position: 'relative', overflow: 'hidden', color: '#FBEFCB', minHeight: tileH }}>
+          <div style={{ position: 'absolute', left: 18, right: 18, top: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Cap>Today, live</Cap><span style={{ fontSize: 11.5, fontWeight: 800 }}>{fmtM(nowM)}</span>
+          </div>
+          {todays.length === 0
+            ? <button data-soft-plan-empty onClick={onPlan} className="soft-dark" style={{ position: 'absolute', left: 18, right: 18, top: 60, border: 0, background: 'transparent', textAlign: 'left', padding: 0, color: '#FBEFCB' }}><Big size={30}>A clear day.</Big><div style={{ fontSize: 13, opacity: .85, marginTop: 8 }}>Tap to plan something</div></button>
+            : <>
+              <svg aria-hidden="true" width="120" height={tileH} viewBox={`0 0 120 ${tileH}`} style={{ position: 'absolute', left: 0, top: 0 }}>
+                {pathD && <><path d={pathD} fill="none" stroke="rgba(251,239,203,.2)" strokeWidth="12" strokeLinecap="round" /><path d={pathD} pathLength="100" fill="none" stroke="#B2AB2B" strokeWidth="12" strokeLinecap="round" strokeDasharray={`${pct} 100`} /></>}
+              </svg>
+              {stops.map((t, i) => { const done = t.status === 'done'; const live = liveT && liveT.id === t.id; const nxt = nextT && nextT.id === t.id; const bg = done ? 'linear-gradient(160deg,#D9D56A,#B2AB2B)' : live || nxt ? TONE.clay : TONE.sand; const fg = done ? INK : live || nxt ? '#FBEFCB' : INK;
+                return <button key={t.id} data-soft-task={t.id} onClick={() => onOpenTask(t)} style={{ position: 'absolute', left: px(i) - 21, top: ys[i] - 21, right: 10, border: 0, background: 'none', padding: 0, display: 'flex', alignItems: 'center', gap: 9, textAlign: 'left', color: '#FBEFCB' }}>
+                  <span className={live ? 'pact-live-dot' : ''} style={{ flex: 'none', width: 42, height: 42, borderRadius: 999, display: 'grid', placeItems: 'center', border: '2.5px solid #FFFBEE', boxSizing: 'border-box', background: bg, boxShadow: '0 6px 12px rgba(0,0,0,.25)' }}><TIc id={done ? 'check' : taskIcon(t.title)} c={fg} s={18} /></span>
+                  <span style={{ minWidth: 0, opacity: done ? .75 : 1 }}>
+                    <span style={{ fontSize: 13, fontWeight: 800, lineHeight: 1.15, overflow: 'hidden', WebkitBoxOrient: 'vertical', WebkitLineClamp: 2, display: '-webkit-box', overflowWrap: 'anywhere', textDecoration: done ? 'line-through' : 'none' }}>{t.title}</span>
+                    <span style={{ display: 'block', fontSize: 11, opacity: .75, marginTop: 1 }}>{done ? 'done' : t.startTime || ''}</span>
+                  </span>
                 </button>; })}
-            </div>}
-      </div>
-      <div style={{ display: 'flex', gap: 12 }}>
-        <Tile tone="clay" data-soft-water onClick={addWater} style={{ flex: 1, minHeight: 112, position: 'relative' }}>
-          <Drop /><Cap>Water</Cap><Big size={34} style={{ marginTop: 6 }}>{cnt}<span style={{ fontSize: 18, opacity: .8 }}>/8</span></Big>
-          <div style={{ display: 'flex', gap: 4, marginTop: 8 }}>{Array.from({ length: 8 }).map((_, i) => <span key={i} style={{ width: 11, height: 11, borderRadius: 999, background: i < cnt ? '#FBEFCB' : 'rgba(251,239,203,.35)' }} />)}</div>
-        </Tile>
-        <Tile tone="sand" data-soft-mood onClick={() => setMoodOpen(true)} style={{ flex: 1, minHeight: 112, position: 'relative' }}>
-          <Cap>Mood</Cap><div style={{ display: 'flex', marginTop: 8 }}><RoamieFace size={50} mood={c.todayMood === 'Low' ? 'sleepy' : c.todayMood === 'Okay' ? 'calm' : 'glad'} /></div><div style={{ fontWeight: 800, fontSize: 15, marginTop: 4 }}>{c.todayMood ? c.todayMood : 'Tap to log'}</div>
-        </Tile>
-      </div>
-      <div aria-hidden="true" style={{ position: 'relative', height: 46 }}><Spark x='14%' y={6} d={14} c='#B2AB2B' /><Spark x='30%' y={26} d={8} c='#F4D68C' /><Spark x='52%' y={4} d={10} c='#D14C18' o={.8} /><Spark x='72%' y={24} d={14} c='#B2AB2B' /><Spark x='88%' y={6} d={8} c='#F9D0CE' /></div>
-      <style>{'@keyframes pactLive{0%{box-shadow:0 0 0 0 rgba(209,76,24,.45)}100%{box-shadow:0 0 0 10px rgba(209,76,24,0)}}.pact-live-dot{animation:pactLive 1.8s ease-out infinite}'}</style>
-      <Pill data-soft-plan onClick={onPlan} tone="clay">+ Plan something</Pill>
-      <div data-soft-good className="soft-dark" style={{ background: TONE.moss, borderRadius: 30, padding: '14px 18px 14px 14px', boxShadow: SH, marginTop: 8, display: 'flex', alignItems: 'center', gap: 14 }}>
-        <button data-open-jar aria-label="See your jar" onClick={() => window.dispatchEvent(new CustomEvent('pact-jar', { detail: {} }))} style={{ border: 0, background: 'none', padding: 0, flex: 'none', lineHeight: 0 }}>
-          <svg width="84" height="104" viewBox="0 0 84 104" aria-hidden="true">
-            <rect x="24" y="2" width="36" height="12" rx="5" fill="#4E2A23" />
-            <rect x="6" y="10" width="72" height="90" rx="22" fill="rgba(255,251,238,.22)" stroke="rgba(251,239,203,.75)" strokeWidth="3" />
-            {jar.slice(-12).map((m, i) => { const col = i % 3, row = Math.floor(i / 3); return <circle key={m.id || i} cx={22 + col * 20 + (row % 2 ? 6 : 0)} cy={85 - row * 18} r="9" fill={['#D14C18', '#F8DFA0', '#F9D0CE', '#B2AB2B', '#FBEFCB'][i % 5]} stroke="#FFFBEE" strokeWidth="1.5" />; })}
-            <rect x="12" y="24" width="5" height="46" rx="2.5" fill="rgba(255,255,255,.5)" />
-          </svg>
-        </button>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <Cap>Your jar</Cap>
-          <Big size={22} style={{ marginTop: 2 }}>{jar.length ? `${jar.length} good ${jar.length === 1 ? 'thing' : 'things'}` : 'Still empty'}</Big>
-          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-            <button data-soft-good-add onClick={() => setPick(p => !p)} className="soft-sand" style={{ flex: 1, border: 0, borderRadius: 999, padding: '10px 8px', fontWeight: 700, fontSize: 13.5, background: '#FFFBEE' }}>{doneToday ? 'Add another' : 'Add today’s'}</button>
-            <button onClick={() => window.dispatchEvent(new CustomEvent('pact-jar', { detail: {} }))} className="soft-light" style={{ flex: 1, border: '1.5px solid rgba(251,239,203,.7)', borderRadius: 999, padding: '10px 8px', fontWeight: 700, fontSize: 13.5, background: 'transparent', color: '#FBEFCB' }}>Open</button>
+              <div data-soft-now aria-label="You are here" style={{ position: 'absolute', left: nowX - 19, top: nowY - 19, width: 38, height: 38, pointerEvents: 'none' }}>
+                <span className="pact-now-ring" style={{ position: 'absolute', inset: 0, borderRadius: 999, background: '#E8683C' }} />
+                <span style={{ position: 'absolute', inset: -1, display: 'grid', placeItems: 'center', lineHeight: 0 }}><RoamieFace size={40} mood="glad" /></span>
+              </div>
+              <span style={{ position: 'absolute', left: nowX + 26, top: nowY - 6, fontSize: 10, letterSpacing: '.12em', fontWeight: 800, color: '#E8683C' }}>NOW</span>
+            </>}
+          {todays.length > 0 && <div style={{ position: 'absolute', left: 72, right: 16, bottom: 18, fontSize: 12, fontWeight: 700, lineHeight: 1.25, textAlign: 'right' }}>{doneN} done · {todays.length - doneN} to go</div>}
+        </div>
+        <div style={{ display: 'grid', gridTemplateRows: 'auto auto 1fr', gap: 10, minWidth: 0 }}>
+          <Tile tone="clay" data-soft-water onClick={addWater} style={{ position: 'relative', padding: 14, minHeight: 124 }}>
+            <Drop style={{ right: 12, top: 12, width: 18, height: 18 }} /><Cap>Water</Cap><Big size={32} style={{ marginTop: 4 }}>{cnt}<span style={{ fontSize: 16, opacity: .8 }}>/8</span></Big>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 8, maxWidth: 84 }}>{Array.from({ length: 8 }).map((_, i) => <span key={i} style={{ width: 14, height: 14, borderRadius: 999, background: i < cnt ? '#FBEFCB' : 'rgba(251,239,203,.35)' }} />)}</div>
+          </Tile>
+          <div data-soft-mood className="soft-sand" style={{ borderRadius: 30, padding: 14, background: TONE.sand, boxShadow: SH, color: INK, minHeight: 104 }}>
+            <Cap style={{ opacity: .7 }}>Mood</Cap>
+            <div style={{ display: 'flex', gap: 5, marginTop: 10 }}>
+              {MOODS.map(([l, sc, m]) => <button key={l} data-mood-pick={l} aria-label={l} onClick={() => c.onLogMood && c.onLogMood(l, sc)} style={{ ...faceBtn, boxShadow: c.todayMood === l ? '0 0 0 2.5px #D14C18' : 'none' }}><RoamieFace size={26} mood={m} /></button>)}
+            </div>
+            <div style={{ fontSize: 12, fontWeight: 700, marginTop: 9, opacity: .8 }}>{c.todayMood ? c.todayMood : 'How are you?'}</div>
+          </div>
+          <div data-soft-good className="soft-sand" style={{ borderRadius: 30, padding: 14, background: 'linear-gradient(160deg,#D9D56A,#B2AB2B)', boxShadow: SH, color: INK, display: 'flex', flexDirection: 'column', alignItems: 'center', minHeight: 200 }}>
+            <Cap style={{ opacity: .8, alignSelf: 'flex-start' }}>Your jar</Cap>
+            <button data-open-jar aria-label="See your jar" onClick={openJar} style={{ border: 0, background: 'none', padding: 0, margin: '10px 0 6px', lineHeight: 0 }}>
+              <svg width="76" height="98" viewBox="0 0 80 104" aria-hidden="true">
+                <path d="M27 7 H53" stroke="#4E2A23" strokeWidth="5" strokeLinecap="round" />
+                <rect x="13" y="17" width="54" height="82" rx="19" fill="none" stroke="#4E2A23" strokeWidth="2.5" />
+                {marbles.map((m, i) => { const col = i % 3, row = Math.floor(i / 3); return <circle key={m.id || i} cx={28 + col * 12 + (row % 2 ? 6 : 0) - (row % 2 ? 6 : 0)} cy={86 - row * 13} r="6.2" fill={jarCols[(jar.length - marbles.length + i) % jarCols.length]} />; })}
+              </svg>
+            </button>
+            <div style={{ fontWeight: 800, fontSize: 14, textAlign: 'center', lineHeight: 1.1 }}>{jar.length ? `${jar.length} good ${jar.length === 1 ? 'thing' : 'things'}` : 'Still empty'}</div>
+            <button data-soft-good-add onClick={() => setPick(true)} style={{ border: 0, background: 'none', padding: '6px 4px 0', fontWeight: 700, fontSize: 12, opacity: .8, color: INK }}>+ {doneToday ? 'add another' : 'add today’s'}</button>
           </div>
         </div>
       </div>
-      {moodOpen && <Sheet onClose={() => setMoodOpen(false)}>
-        <Big size={30}>How are you today?</Big>
-        <div style={{ fontSize: 13.5, opacity: .75, margin: '6px 0 14px' }}>This sets how many plans feel right today. You can change it any time.</div>
-        <div style={{ display: 'flex', gap: 10 }}>
-          {[['Great', 5, 'glad', 'for'], ['Okay', 3, 'calm', 'sand'], ['Low', 2, 'sleepy', 'moss']].map(([l, sc, m, tn]) => <button key={l} data-mood-pick={l} onClick={() => { c.onLogMood && c.onLogMood(l, sc); setMoodOpen(false); }} className={tn === 'sand' ? 'soft-sand' : 'soft-dark'} style={{ flex: 1, border: 0, borderRadius: 26, padding: '14px 6px 12px', background: TONE[tn], boxShadow: SH, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, fontWeight: 800, fontSize: 15 }}><RoamieFace size={60} mood={m} />{l}</button>)}
+      <Pill data-soft-plan onClick={onPlan} tone="clay" style={{ marginTop: 4 }}>+ Plan something</Pill>
+      {pick && <Sheet onClose={() => setPick(false)}>
+        <Big size={28}>Add a good thing</Big>
+        <div style={{ fontSize: 13.5, opacity: .75, margin: '6px 0 12px' }}>It goes in your jar as a marble.</div>
+        <div data-soft-good-list style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <form onSubmit={(e) => { e.preventDefault(); addMarble(own); }} style={{ display: 'flex', gap: 8 }}>
+            <input className="soft-field" value={own} onChange={e => setOwn(e.target.value)} placeholder="Something else" enterKeyHint="done" style={{ flex: 1, minWidth: 0, border: 0, borderRadius: 999, padding: '13px 16px', fontSize: 16 }} />
+            <button type="submit" className="soft-light" style={{ border: 0, borderRadius: 999, padding: '0 20px', fontWeight: 700, background: '#673C33', color: '#FBEFCB' }}>Add</button>
+          </form>
+          {GOOD.slice(0, 4).map(g => <button key={g} onClick={() => addMarble(g)} className="soft-sand" style={{ border: 0, borderRadius: 18, padding: '12px 14px', textAlign: 'left', fontWeight: 600, background: '#FBEFCB' }}>{g}</button>)}
         </div>
       </Sheet>}
-      {pick && <div data-soft-good-list className="soft-sand" style={{ borderRadius: 26, padding: 14, background: TONE.sand, boxShadow: SH, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <form onSubmit={(e) => { e.preventDefault(); addMarble(own); }} style={{ display: 'flex', gap: 8 }}>
-          <input className="soft-field" value={own} onChange={e => setOwn(e.target.value)} placeholder="Something else" enterKeyHint="done" style={{ flex: 1, minWidth: 0, border: 0, borderRadius: 999, padding: '13px 16px', fontSize: 16 }} />
-          <button type="submit" className="soft-light" style={{ border: 0, borderRadius: 999, padding: '0 20px', fontWeight: 700, background: '#673C33', color: '#FBEFCB' }}>Add</button>
-        </form>
-        {GOOD.slice(0, 4).map(g => <button key={g} onClick={() => addMarble(g)} className="soft-sand" style={{ border: 0, borderRadius: 18, padding: '12px 14px', textAlign: 'left', fontWeight: 600, background: '#FBEFCB' }}>{g}</button>)}
-      </div>}
     </div>
   );
 }
