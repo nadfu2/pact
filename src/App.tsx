@@ -7,7 +7,7 @@ import FrontPage, { JobFace } from './v10.jsx';
 import PushCheck from './push.jsx';
 import PlannerWizard from './planner.jsx';
 import { LOOK_KEY, readStoredLook, applyLook } from './look.js';
-import { SoftRoamieFab, SoftRoamieFace, SoftBoard, SoftPinSheet, guessKind, SoftJar, SoftTogether, SoftMe, SoftSettingsHub, SoftAppearance, IdeaFriends, SoftRecaps, Spark, SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera, Title } from './soft.jsx';
+import { SoftRoamieFab, SoftRoamieFace, useKeyboard, SoftBoard, SoftPinSheet, guessKind, SoftJar, SoftTogether, SoftMe, SoftSettingsHub, SoftAppearance, IdeaFriends, SoftRecaps, Spark, SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera, Title } from './soft.jsx';
 import { InboxSheet, ShareSheet, ShareCard, TimeRequestPopup, ReplyBubble, SwipeRow, ArchiveSheet, packShare, packReply, parseShare, previewOf, shrinkPhoto } from './inbox.jsx';
 import { SITUATIONS, SIT_HINTS, presetPatch, hasSit, comfortOf, ZOOM, LifePanel, EnergyCard, CalmHome, JobHunt, TermPanel, RotaPanel, rotaEvents, CarePanel, BudgetCard, CirclePanel, priceNum, budgetLeft, budgetPass, dstr as gDstr } from './groups.jsx';
 import {
@@ -3936,6 +3936,7 @@ function AppInner({ onReset }) {
   };
   const [roamieInput, setRoamieInput] = useState('');
   const [roamieLoading, setRoamieLoading] = useState(false);
+  const roamieKb = useKeyboard();
   const [roamieMessages, setRoamieMessages] = useState([
     {
       sender: 'roamie',
@@ -5684,7 +5685,7 @@ function AppInner({ onReset }) {
     const blob = {
       tasks, weeklyTargets, userProfile, accountInfo, moodLogs, todayMood, todayMoodReason, medications, mealBatches,
       dailyMeals, mealHistoryLogs, lifeCadenceItems, ideasFeed, favourites, skillForest, friendsList, people, customCategories, calendarSources,
-      roamieMessages: roamieMessages.slice(-30), homeLayout, homeNotes, water, countdown, reading
+      roamieMessages: roamieMessages.slice(-60), homeLayout, homeNotes, water, countdown, reading
     };
     store.set('roam:data:' + authUser.email, JSON.stringify(blob));
     if (authUser.cloud) {
@@ -9678,7 +9679,7 @@ function AppInner({ onReset }) {
       )}
 
       {roamieOpen && (
-        <div data-roamie-panel className="fixed inset-x-0 mx-auto max-w-md min-[600px]:max-w-[640px] min-[820px]:max-w-[820px] bg-white border-t-2 border-purple-900 shadow-2xl z-40 p-4 space-y-3 overflow-y-auto" style={{ bottom: 'calc(64px + env(safe-area-inset-bottom, 0px))', maxHeight: 'calc(100dvh - 140px)' }}>
+        <div data-roamie-panel className="fixed inset-x-0 mx-auto max-w-md min-[600px]:max-w-[640px] min-[820px]:max-w-[820px] bg-white border-t-2 border-purple-900 shadow-2xl z-40 p-4 space-y-3 overflow-y-auto" style={lookNow === 'soft' ? { top: roamieKb.top, height: roamieKb.height, bottom: 'auto', maxHeight: 'none' } : { bottom: 'calc(64px + env(safe-area-inset-bottom, 0px))', maxHeight: 'calc(100dvh - 140px)' }}>
           <div className="flex justify-between items-center border-b border-stone-200 pb-2">
             <div className="flex items-center gap-2">
               <div data-roamie-avatar className="w-7 h-7 flex items-center justify-center" style={{ border: '1.5px solid #673C33', background: '#FBF4E0' }}>
@@ -9750,7 +9751,7 @@ function AppInner({ onReset }) {
             </div>
           ) : (
             <>
-              <div ref={roamieBoxRef} className="h-56 overflow-y-auto space-y-2 pr-1">
+              <div ref={roamieBoxRef} data-roamie-box className="h-56 overflow-y-auto space-y-2 pr-1">
                 {roamieMessages.map((msg, i) => (
                   <div
                     key={i}

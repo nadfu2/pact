@@ -36,7 +36,7 @@ export const shrinkImage = (file) => new Promise((resolve, reject) => {
   img.src = url;
 });
 // How far the on-screen keyboard covers the bottom of the page, so bottom sheets can sit above it.
-const useKeyboard = () => {
+export const useKeyboard = () => {
   const [k, setK] = React.useState({ inset: 0, top: 0, height: typeof window !== 'undefined' ? window.innerHeight : 800 });
   React.useEffect(() => {
     const vv = window.visualViewport; if (!vv) return undefined;
@@ -1594,8 +1594,8 @@ export function SoftPinSheet({ cloud, Avatar, idea, friends, isSaved, onToggleSa
   </>;
 }
 
-export function SoftRoamieFab({ onOpen, lift }) {
-  return <button data-soft-roamie-fab aria-label="Ask Roamie" onClick={onOpen} className="pact-bob rounded-full" style={{ position: 'fixed', right: 16, bottom: `calc(${lift ? 168 : 92}px + env(safe-area-inset-bottom))`, zIndex: 58, border: 0, padding: 0, borderRadius: 999, background: 'linear-gradient(160deg,#FFE9E6,#F9D0CE)', width: 64, height: 64, display: 'grid', placeItems: 'center', boxShadow: '0 10px 22px rgba(103,60,51,.35), 0 0 0 3px #FBEFCB, 0 0 0 5px #D14C18' }}><RoamieFace size={52} mood="glad" /></button>;
+export function SoftRoamieFab({ onOpen }) {
+  return <button data-soft-roamie-fab aria-label="Ask Roamie" onClick={onOpen} className="pact-bob rounded-full" style={{ position: 'fixed', left: 14, bottom: 'calc(88px + env(safe-area-inset-bottom))', zIndex: 58, border: 0, padding: 0, borderRadius: 999, background: 'linear-gradient(160deg,#FFE9E6,#F9D0CE)', width: 54, height: 54, display: 'grid', placeItems: 'center', boxShadow: '0 8px 18px rgba(103,60,51,.32), 0 0 0 3px #FBEFCB, 0 0 0 5px #D14C18' }}><RoamieFace size={44} mood="glad" /></button>;
 }
 
 export function SoftRoamieFace(p) { return <RoamieFace {...p} />; }
