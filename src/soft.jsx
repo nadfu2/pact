@@ -48,6 +48,30 @@ export const useKeyboard = () => {
 };
 const setupMsg = (e) => /post_item|my_postcards|edit_post|function|schema|kind|image/i.test(String(e && e.message)) ? 'Postcards need one setup step (UPGRADE_POSTCARDS.sql in Supabase)' : String((e && e.message) || e);
 
+// Draws a photo with optional words on it (used for cards made from photos already on the phone).
+const CARD_STYLES = [{ k: 'light', label: 'Light', fg: '#FBEFCB', bg: null }, { k: 'cream', label: 'Cream', fg: '#673C33', bg: 'rgba(251,239,203,.94)' }, { k: 'ketchup', label: 'Ketchup', fg: '#FFFBEE', bg: '#D14C18' }];
+const CARD_SIZES = [0.06, 0.08, 0.105];
+const drawCard = (canvas, img, text, pos, sty, sz) => {
+  const k = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+  const w = Math.round(img.naturalWidth * k), h = Math.round(img.naturalHeight * k);
+  canvas.width = w; canvas.height = h;
+  const ctx = canvas.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
+  const t = String(text || '').trim(); if (!t) return;
+  const st = CARD_STYLES.find(x => x.k === sty) || CARD_STYLES[0];
+  const fs = Math.round(w * (CARD_SIZES[sz] || CARD_SIZES[1]));
+  ctx.font = `800 ${fs}px Archivo, "DM Sans", sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  const maxW = w * 0.82; const lines = []; let line = '';
+  t.split(/\s+/).forEach(word => { const test = line ? line + ' ' + word : word; if (ctx.measureText(test).width > maxW && line) { lines.push(line); line = word; } else line = test; });
+  if (line) lines.push(line);
+  const lh = fs * 1.14; const bh = lines.length * lh; const pad = fs * 0.5;
+  const y0 = pos === 'top' ? h * 0.07 + pad : pos === 'middle' ? (h - bh) / 2 : h * 0.93 - pad - bh;
+  if (st.bg) {
+    const bw = Math.min(w * 0.94, Math.max(...lines.map(l => ctx.measureText(l).width)) + pad * 2); const x = (w - bw) / 2, y = y0 - pad * 0.7, bhh = bh + pad * 1.4, r = Math.min(fs * 0.7, bhh / 2);
+    ctx.fillStyle = st.bg; ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + bw, y, x + bw, y + bhh, r); ctx.arcTo(x + bw, y + bhh, x, y + bhh, r); ctx.arcTo(x, y + bhh, x, y, r); ctx.arcTo(x, y, x + bw, y, r); ctx.closePath(); ctx.fill();
+  } else { ctx.shadowColor = 'rgba(20,8,5,.6)'; ctx.shadowBlur = fs * 0.28; ctx.shadowOffsetY = fs * 0.05; }
+  ctx.fillStyle = st.fg; lines.forEach((l, i) => ctx.fillText(l, w / 2, y0 + i * lh)); ctx.shadowColor = 'transparent';
+};
+
 // One tap: the camera button opens the phone camera, the photo goes straight to friends for 24 hours. Undo and caption afterwards.
 export function PostcardCamera({ cloud, signedIn, showFab, places = [] }) {
   const kb = useKeyboard();
@@ -56,44 +80,69 @@ export function PostcardCamera({ cloud, signedIn, showFab, places = [] }) {
   const [capOpen, setCapOpen] = React.useState(false);
   const [capText, setCapText] = React.useState('');
   const pendingPlace = React.useRef(null);
-  const [placeOpen, setPlaceOpen] = React.useState(false);
+  const libRef = React.useRef(null);
+  const cvRef = React.useRef(null);
+  const [edit, setEdit] = React.useState(null);
+  const [ctext, setCtext] = React.useState('');
+  const [ccap, setCcap] = React.useState('');
+  const [placeUi, setPlaceUi] = React.useState(false);
+  const [cpos, setCpos] = React.useState('bottom');
+  const [csty, setCsty] = React.useState('light');
+  const [csz, setCsz] = React.useState(1);
+  const [cbusy, setCbusy] = React.useState(false);
   const [choice, setChoice] = React.useState(null);
   const [pnote, setPnote] = React.useState('');
   const [other, setOther] = React.useState('');
   const [pbusy, setPbusy] = React.useState(false);
-  React.useEffect(() => { const h = (e) => { pendingPlace.current = (e && e.detail && e.detail.place) || null; ref.current && ref.current.click(); }; window.addEventListener('pact-postcard', h); return () => window.removeEventListener('pact-postcard', h); }, []);
+  React.useEffect(() => { const h = (e) => { pendingPlace.current = (e && e.detail && e.detail.place) || null; const lib = e && e.detail && e.detail.mode === 'library'; const r = lib ? libRef.current : ref.current; r && r.click(); }; window.addEventListener('pact-postcard', h); return () => window.removeEventListener('pact-postcard', h); }, []);
   React.useEffect(() => { if (!toast || toast.state === 'sending') return undefined; const t = setTimeout(() => { if (!capOpen) setToast(null); }, toast.state === 'err' ? 7000 : 9000); return () => clearTimeout(t); }, [toast, capOpen]);
-  const onPick = async (e) => {
+  // Every card (camera or library) opens the editor first: words on the photo, a caption, and an optional place. Nothing is posted until "Send to friends".
+  const onPick = (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
     if (!signedIn || !cloud.enabled) { setToast({ state: 'err', msg: 'Sign in to send postcards' }); return; }
-    setToast({ state: 'sending' });
+    const u = URL.createObjectURL(f); const img = new Image();
+    img.onload = () => { setCtext(''); setCcap(''); setCpos('bottom'); setCsty('light'); setCsz(1); setPlaceUi(false); setOther(''); setPnote(''); setChoice(pendingPlace.current || null); pendingPlace.current = null; setEdit({ img, u }); };
+    img.onerror = () => { URL.revokeObjectURL(u); setToast({ state: 'err', msg: 'Could not read that photo' }); };
+    img.src = u;
+  };
+  const sendBlob = async (blob) => {
+    const url = await cloud.uploadPostImage(blob);
+    const id = await cloud.postItem({ kind: 'postcard', image: url, body: ccap.trim() });
+    let pid = null;
+    if (choice) { try { pid = await cloud.addIdeaPhoto(choice.key, url, pnote.trim() || ccap.trim()); window.dispatchEvent(new Event('pact-places-changed')); } catch (e) { pid = 'err:' + (placeSetup(e) ? 'setup' : 'fail'); } }
+    const placed = choice && pid && !String(pid).startsWith('err:') ? choice.name : '';
+    setToast({ state: 'sent', id, url, pid: placed ? pid : null, placed, placeErr: choice && !placed ? (String(pid).endsWith('setup') ? 'Place photos need one setup step (UPGRADE_PLACE_PHOTOS.sql)' : 'Could not add it to the place') : '' });
+    window.dispatchEvent(new Event('pact-feed-changed'));
+  };
+  React.useEffect(() => {
+    if (!edit || !cvRef.current) return undefined; let live = true;
+    const go = () => { if (live && cvRef.current) drawCard(cvRef.current, edit.img, ctext, cpos, csty, csz); };
+    if (document.fonts && document.fonts.load) document.fonts.load('800 40px Archivo').then(go, go); else go();
+    return () => { live = false; };
+  }, [edit, ctext, cpos, csty, csz]);
+  const closeEdit = () => { if (edit) URL.revokeObjectURL(edit.u); setEdit(null); };
+  const sendCard = async () => {
+    if (!edit || !cvRef.current || cbusy) return; setCbusy(true);
     try {
-      const blob = await shrinkImage(f); const url = await cloud.uploadPostImage(blob);
-      const id = await cloud.postItem({ kind: 'postcard', image: url });
-      const pl = pendingPlace.current; pendingPlace.current = null;
-      setToast({ state: 'sent', id, url }); window.dispatchEvent(new Event('pact-feed-changed'));
-      if (pl) { setChoice(pl); setPnote(''); setPlaceOpen(true); }
+      drawCard(cvRef.current, edit.img, ctext, cpos, csty, csz);
+      const blob = await new Promise((res, rej) => cvRef.current.toBlob(b => (b ? res(b) : rej(new Error('could not make the card'))), 'image/jpeg', 0.88));
+      setToast({ state: 'sending' }); closeEdit(); await sendBlob(blob);
     } catch (err) { setToast({ state: 'err', msg: setupMsg(err) }); }
+    setCbusy(false);
   };
-  const undo = async () => { const id = toast && toast.id; setToast(null); setCapOpen(false); if (id) { try { await cloud.deletePost(id); window.dispatchEvent(new Event('pact-feed-changed')); } catch (e) { /* ignore */ } } };
-  const savePlace = async () => {
-    const url = toast && toast.url; if (!choice || !url || pbusy) return; setPbusy(true);
-    try { await cloud.addIdeaPhoto(choice.key, url, pnote.trim()); window.dispatchEvent(new Event('pact-places-changed')); setPlaceOpen(false); setToast({ state: 'placed', name: choice.name }); }
-    catch (e) { setPlaceOpen(false); setToast({ state: 'err', msg: placeSetup(e) ? 'Place photos need one setup step (UPGRADE_PLACE_PHOTOS.sql in Supabase)' : String((e && e.message) || e) }); }
-    setPbusy(false);
-  };
+  const undo = async () => { const id = toast && toast.id; const pid = toast && toast.pid; setToast(null); setCapOpen(false); if (pid) { try { await cloud.deleteIdeaPhoto(pid); window.dispatchEvent(new Event('pact-places-changed')); } catch (e) { /* ignore */ } } if (id) { try { await cloud.deletePost(id); window.dispatchEvent(new Event('pact-feed-changed')); } catch (e) { /* ignore */ } } };
   const saveCap = async () => { const id = toast && toast.id; try { if (id && capText.trim()) await cloud.editPost(id, capText.trim()); window.dispatchEvent(new Event('pact-feed-changed')); } catch (e) { /* ignore */ } setCapOpen(false); setCapText(''); setToast(null); };
   return <>
     <input ref={ref} data-postcard-input type="file" accept="image/*" capture="environment" onChange={onPick} style={{ display: 'none' }} />
+    <input ref={libRef} data-postcard-lib-input type="file" accept="image/*" onChange={onPick} style={{ display: 'none' }} />
+    {showFab && <button data-postcard-lib aria-label="Make a card from a photo" onClick={() => libRef.current && libRef.current.click()} className="rounded-full" style={{ position: 'fixed', right: 28, bottom: 'calc(172px + env(safe-area-inset-bottom))', zIndex: 60, width: 48, height: 48, border: 0, background: TONE.sand, color: INK, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: SH, cursor: 'pointer' }}><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3" /><circle cx="9" cy="10" r="1.8" /><path d="M21 16l-5-5-8 9" /></svg></button>}
     {showFab && <button data-postcard-fab aria-label="Send a postcard" onClick={() => ref.current && ref.current.click()} style={{ position: 'fixed', right: 20, bottom: 'calc(96px + env(safe-area-inset-bottom))', zIndex: 60, width: 64, height: 64, borderRadius: 999, border: 0, background: TONE.clay, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: SH, cursor: 'pointer' }}><CamIcon size={28} /></button>}
-    {toast && !placeOpen && <div data-postcard-toast role="status" className="soft-dark" style={{ position: 'fixed', left: 16, right: 16, bottom: kb.inset > 80 ? kb.inset + 12 : 'calc(170px + env(safe-area-inset-bottom))', zIndex: 100001, borderRadius: 26, padding: '14px 16px', background: toast.state === 'err' ? TONE.clay : TONE.for, color: '#FBEFCB', boxShadow: '0 14px 30px rgba(0,0,0,.35)' }}>
+    {toast && !edit && <div data-postcard-toast role="status" className="soft-dark" style={{ position: 'fixed', left: 16, right: 16, bottom: kb.inset > 80 ? kb.inset + 12 : 'calc(170px + env(safe-area-inset-bottom))', zIndex: 100001, borderRadius: 26, padding: '14px 16px', background: toast.state === 'err' ? TONE.clay : TONE.for, color: '#FBEFCB', boxShadow: '0 14px 30px rgba(0,0,0,.35)' }}>
       {toast.state === 'sending' && <div style={{ fontWeight: 700 }}>Sending…</div>}
       {toast.state === 'err' && <div style={{ fontSize: 14, fontWeight: 600 }}>{toast.msg}</div>}
       {toast.state === 'sent' && !capOpen && <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-        <div style={{ flex: 1 }}><Big size={18}>Sent to your friends</Big><div style={{ fontSize: 12, opacity: .75, marginTop: 4 }}>Gone in 24 hours. Saved to your weekly recap.</div></div>
+        <div style={{ flex: 1 }}><Big size={18}>Sent to your friends</Big><div style={{ fontSize: 12, opacity: .75, marginTop: 4 }}>{toast.placed ? 'Also kept on ' + toast.placed + ' for friends.' : toast.placeErr ? toast.placeErr : 'Gone in 24 hours. Saved to your weekly recap.'}</div></div>
         <button data-postcard-undo onClick={undo} style={{ border: 0, borderRadius: 999, padding: '9px 14px', background: 'rgba(244,239,228,.18)', color: '#FBEFCB', fontWeight: 700 }}>Undo</button>
-        <button data-postcard-caption className="soft-keep" onClick={() => setCapOpen(true)} style={{ border: 0, borderRadius: 999, padding: '9px 14px', background: '#FBEFCB', color: '#673C33', fontWeight: 700 }}>Caption</button>
-        <button data-postcard-place className="soft-keep" onClick={() => { setChoice(null); setPnote(''); setPlaceOpen(true); }} style={{ border: 0, borderRadius: 999, padding: '9px 14px', background: '#F8DFA0', color: '#673C33', fontWeight: 700 }}>Place</button>
       </div>}
       {toast.state === 'placed' && <div data-postcard-placed style={{ fontWeight: 700 }}>Added to {toast.name}. Friends can see it there.</div>}
       {toast.state === 'sent' && capOpen && <div style={{ display: 'flex', gap: 8 }}>
@@ -101,22 +150,35 @@ export function PostcardCamera({ cloud, signedIn, showFab, places = [] }) {
         <button data-postcard-caption-save onClick={saveCap} style={{ border: 0, borderRadius: 999, padding: '10px 16px', background: TONE.clay, color: '#fff', fontWeight: 700 }}>Save</button>
       </div>}
     </div>}
-    {placeOpen && <Sheet onClose={() => setPlaceOpen(false)}>
-      <Big size={26}>Keep this on a place?</Big>
-      <div style={{ fontSize: 13.5, opacity: .75, margin: '6px 0 12px' }}>Optional. Your friends will see it on that place, even after the postcard disappears. Only your friends, and you can remove it any time.</div>
-      <div data-place-choices style={{ display: 'flex', flexWrap: 'wrap', gap: 8, maxHeight: 180, overflowY: 'auto' }}>
-        {places.slice(0, 40).map(pl => <button key={pl.key} data-place-choice onClick={() => setChoice(pl)} className={choice && choice.key === pl.key ? 'soft-dark' : 'soft-sand'} style={{ border: 0, borderRadius: 999, padding: '10px 14px', fontWeight: 700, fontSize: 13.5, textAlign: 'left', background: choice && choice.key === pl.key ? TONE.for : TONE.sand, color: choice && choice.key === pl.key ? '#FBEFCB' : INK }}>{pl.name}</button>)}
-        {choice && !places.some(x => x.key === choice.key) && <button className="soft-dark" style={{ border: 0, borderRadius: 999, padding: '10px 14px', fontWeight: 700, fontSize: 13.5, background: TONE.for, color: '#FBEFCB' }}>{choice.name}</button>}
-        {places.length === 0 && !choice && <div style={{ fontSize: 13, opacity: .7 }}>Save an idea or plan something somewhere first, or type a place below.</div>}
+    {edit && <Sheet onClose={closeEdit} tall>
+      <Big size={26}>Make a card</Big>
+      <div style={{ fontSize: 13, opacity: .75, margin: '4px 0 10px' }}>Nothing is posted until you tap Send. It goes to your friends for 24 hours.</div>
+      <canvas ref={cvRef} data-card-canvas style={{ display: 'block', margin: '0 auto', maxWidth: '100%', maxHeight: '34vh', borderRadius: 20, boxShadow: '0 8px 18px rgba(103,60,51,.25)' }} />
+      <input data-card-text className="soft-field" value={ctext} onChange={e => setCtext(e.target.value.slice(0, 80))} placeholder="Words on the photo (optional)" enterKeyHint="done" style={{ width: '100%', boxSizing: 'border-box', border: 0, borderRadius: 999, padding: '12px 16px', fontSize: 16, marginTop: 12 }} />
+      <div style={{ display: 'flex', gap: 6, marginTop: 10, flexWrap: 'wrap' }}>
+        {['top', 'middle', 'bottom'].map(x => <button key={x} data-card-pos={x} onClick={() => setCpos(x)} className={cpos === x ? 'soft-dark' : 'soft-sand'} style={{ border: 0, borderRadius: 999, padding: '8px 13px', fontWeight: 700, fontSize: 12.5, background: cpos === x ? TONE.for : TONE.sand, color: cpos === x ? '#FBEFCB' : INK, textTransform: 'capitalize' }}>{x}</button>)}
+        <span style={{ width: 6 }} />
+        {CARD_STYLES.map(x => <button key={x.k} data-card-style={x.k} onClick={() => setCsty(x.k)} className={csty === x.k ? 'soft-dark' : 'soft-sand'} style={{ border: 0, borderRadius: 999, padding: '8px 13px', fontWeight: 700, fontSize: 12.5, background: csty === x.k ? TONE.for : TONE.sand, color: csty === x.k ? '#FBEFCB' : INK }}>{x.label}</button>)}
+        <span style={{ width: 6 }} />
+        {['A', 'A', 'A'].map((_, i) => <button key={i} data-card-size={i} aria-label={['Small', 'Medium', 'Large'][i] + ' text'} onClick={() => setCsz(i)} className={csz === i ? 'soft-dark' : 'soft-sand'} style={{ border: 0, borderRadius: 999, width: 38, height: 34, fontWeight: 800, fontSize: 11 + i * 3, background: csz === i ? TONE.for : TONE.sand, color: csz === i ? '#FBEFCB' : INK }}>A</button>)}
       </div>
-      <form onSubmit={(e) => { e.preventDefault(); const n = other.trim(); if (n) { setChoice({ key: ('place:' + n.toLowerCase()).slice(0, 160), name: n }); setOther(''); } }} style={{ display: 'flex', gap: 8, marginTop: 10 }}>
-        <input data-place-other className="soft-field" value={other} onChange={e => setOther(e.target.value.slice(0, 80))} placeholder="Somewhere else" enterKeyHint="done" style={{ flex: 1, minWidth: 0, border: 0, borderRadius: 999, padding: '12px 16px', fontSize: 16 }} />
-        <button type="submit" className="soft-light" style={{ border: 0, borderRadius: 999, padding: '0 18px', fontWeight: 700, background: '#673C33', color: '#FBEFCB' }}>Use</button>
-      </form>
-      <input data-place-note className="soft-field" value={pnote} onChange={e => setPnote(e.target.value.slice(0, 200))} placeholder="A tip for friends (optional)" style={{ width: '100%', boxSizing: 'border-box', border: 0, borderRadius: 999, padding: '12px 16px', fontSize: 16, marginTop: 10 }} />
+      <input data-card-caption className="soft-field" value={ccap} onChange={e => setCcap(e.target.value.slice(0, 140))} placeholder="Write a caption (optional)" enterKeyHint="done" style={{ width: '100%', boxSizing: 'border-box', border: 0, borderRadius: 999, padding: '12px 16px', fontSize: 16, marginTop: 10 }} />
+      <button data-card-place-toggle onClick={() => setPlaceUi(v => !v)} className="soft-sand" style={{ marginTop: 10, border: 0, borderRadius: 999, padding: '11px 16px', fontWeight: 700, fontSize: 14, background: choice ? TONE.for : TONE.sand, color: choice ? '#FBEFCB' : INK, display: 'flex', alignItems: 'center', gap: 8, maxWidth: '100%' }}><span aria-hidden="true">📍</span><span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{choice ? 'Kept on ' + choice.name : 'Keep on a place (optional)'}</span></button>
+      {placeUi && <div data-card-place-panel style={{ marginTop: 8 }}>
+        <div style={{ fontSize: 12.5, opacity: .75, marginBottom: 8 }}>Friends will see it on that place even after the postcard disappears. Friends only. You can remove it any time.</div>
+        <div data-place-choices style={{ display: 'flex', flexWrap: 'wrap', gap: 6, maxHeight: 110, overflowY: 'auto' }}>
+          {places.slice(0, 40).map(pl => <button key={pl.key} data-place-choice onClick={() => setChoice(choice && choice.key === pl.key ? null : pl)} className={choice && choice.key === pl.key ? 'soft-dark' : 'soft-sand'} style={{ border: 0, borderRadius: 999, padding: '8px 12px', fontWeight: 700, fontSize: 13, background: choice && choice.key === pl.key ? TONE.for : TONE.sand, color: choice && choice.key === pl.key ? '#FBEFCB' : INK }}>{pl.name}</button>)}
+          {choice && !places.some(x => x.key === choice.key) && <button onClick={() => setChoice(null)} className="soft-dark" style={{ border: 0, borderRadius: 999, padding: '8px 12px', fontWeight: 700, fontSize: 13, background: TONE.for, color: '#FBEFCB' }}>{choice.name}</button>}
+        </div>
+        <form onSubmit={(e) => { e.preventDefault(); const n = other.trim(); if (n) { setChoice({ key: ('place:' + n.toLowerCase()).slice(0, 160), name: n }); setOther(''); } }} style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+          <input data-place-other className="soft-field" value={other} onChange={e => setOther(e.target.value.slice(0, 80))} placeholder="Somewhere else" enterKeyHint="done" style={{ flex: 1, minWidth: 0, border: 0, borderRadius: 999, padding: '10px 14px', fontSize: 16 }} />
+          <button type="submit" className="soft-light" style={{ border: 0, borderRadius: 999, padding: '0 16px', fontWeight: 700, background: '#673C33', color: '#FBEFCB' }}>Use</button>
+        </form>
+        {choice && <input data-place-note className="soft-field" value={pnote} onChange={e => setPnote(e.target.value.slice(0, 200))} placeholder="A tip for friends (optional)" style={{ width: '100%', boxSizing: 'border-box', border: 0, borderRadius: 999, padding: '10px 14px', fontSize: 16, marginTop: 8 }} />}
+      </div>}
       <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-        <button data-place-save disabled={!choice || pbusy} onClick={savePlace} className="soft-light" style={{ flex: 1, border: 0, borderRadius: 999, padding: '14px 0', fontWeight: 700, background: TONE.clay, color: '#fff', opacity: choice ? 1 : .5 }}>{pbusy ? 'Adding…' : choice ? 'Add to ' + choice.name : 'Pick a place'}</button>
-        <button data-place-skip onClick={() => setPlaceOpen(false)} className="soft-sand" style={{ border: 0, borderRadius: 999, padding: '14px 20px', fontWeight: 700, background: TONE.sand, color: INK }}>Not now</button>
+        <button data-card-send disabled={cbusy} onClick={sendCard} className="soft-light" style={{ flex: 1, border: 0, borderRadius: 999, padding: '14px 0', fontWeight: 700, background: TONE.clay, color: '#fff' }}>{cbusy ? 'Sending…' : 'Send to friends'}</button>
+        <button data-card-cancel onClick={closeEdit} className="soft-sand" style={{ border: 0, borderRadius: 999, padding: '14px 20px', fontWeight: 700, background: TONE.sand, color: INK }}>Cancel</button>
       </div>
     </Sheet>}
   </>;
