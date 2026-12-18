@@ -213,6 +213,7 @@ export function SoftHome({ c }) {
   const doneN = todays.filter(t => t.status === 'done').length;
   const [jar, setJar] = React.useState(readJar);
   const [pick, setPick] = React.useState(false);
+  const [moodOpen, setMoodOpen] = React.useState(false);
   const [own, setOwn] = React.useState('');
   const pace = readPace();
   const [tick, setTick] = React.useState(0);
@@ -263,8 +264,8 @@ export function SoftHome({ c }) {
           <Drop /><Cap>Water</Cap><Big size={34} style={{ marginTop: 6 }}>{cnt}<span style={{ fontSize: 18, opacity: .8 }}>/8</span></Big>
           <div style={{ display: 'flex', gap: 4, marginTop: 8 }}>{Array.from({ length: 8 }).map((_, i) => <span key={i} style={{ width: 11, height: 11, borderRadius: 999, background: i < cnt ? '#FBEFCB' : 'rgba(251,239,203,.35)' }} />)}</div>
         </Tile>
-        <Tile tone="sand" data-soft-mood onClick={onMood} style={{ flex: 1, minHeight: 112, position: 'relative' }}>
-          <Cap>Mood</Cap><div style={{ display: 'flex', marginTop: 8 }}><RoamieFace size={50} mood="glad" /></div><div style={{ fontWeight: 800, fontSize: 15, marginTop: 4 }}>Tap to log</div>
+        <Tile tone="sand" data-soft-mood onClick={() => setMoodOpen(true)} style={{ flex: 1, minHeight: 112, position: 'relative' }}>
+          <Cap>Mood</Cap><div style={{ display: 'flex', marginTop: 8 }}><RoamieFace size={50} mood={c.todayMood === 'Low' ? 'sleepy' : c.todayMood === 'Okay' ? 'calm' : 'glad'} /></div><div style={{ fontWeight: 800, fontSize: 15, marginTop: 4 }}>{c.todayMood ? c.todayMood : 'Tap to log'}</div>
         </Tile>
       </div>
       <div aria-hidden="true" style={{ position: 'relative', height: 46 }}><Spark x='14%' y={6} d={14} c='#B2AB2B' /><Spark x='30%' y={26} d={8} c='#F4D68C' /><Spark x='52%' y={4} d={10} c='#D14C18' o={.8} /><Spark x='72%' y={24} d={14} c='#B2AB2B' /><Spark x='88%' y={6} d={8} c='#F9D0CE' /></div>
@@ -288,6 +289,13 @@ export function SoftHome({ c }) {
           </div>
         </div>
       </div>
+      {moodOpen && <Sheet onClose={() => setMoodOpen(false)}>
+        <Big size={30}>How are you today?</Big>
+        <div style={{ fontSize: 13.5, opacity: .75, margin: '6px 0 14px' }}>This sets how many plans feel right today. You can change it any time.</div>
+        <div style={{ display: 'flex', gap: 10 }}>
+          {[['Great', 5, 'glad', 'for'], ['Okay', 3, 'calm', 'sand'], ['Low', 2, 'sleepy', 'moss']].map(([l, sc, m, tn]) => <button key={l} data-mood-pick={l} onClick={() => { c.onLogMood && c.onLogMood(l, sc); setMoodOpen(false); }} className={tn === 'sand' ? 'soft-sand' : 'soft-dark'} style={{ flex: 1, border: 0, borderRadius: 26, padding: '14px 6px 12px', background: TONE[tn], boxShadow: SH, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6, fontWeight: 800, fontSize: 15 }}><RoamieFace size={60} mood={m} />{l}</button>)}
+        </div>
+      </Sheet>}
       {pick && <div data-soft-good-list className="soft-sand" style={{ borderRadius: 26, padding: 14, background: TONE.sand, boxShadow: SH, display: 'flex', flexDirection: 'column', gap: 8 }}>
         <form onSubmit={(e) => { e.preventDefault(); addMarble(own); }} style={{ display: 'flex', gap: 8 }}>
           <input className="soft-field" value={own} onChange={e => setOwn(e.target.value)} placeholder="Something else" enterKeyHint="done" style={{ flex: 1, minWidth: 0, border: 0, borderRadius: 999, padding: '13px 16px', fontSize: 16 }} />
@@ -1337,7 +1345,7 @@ function BoardPiece({ it, selected, onDown, authorFirst, onToggle }) {
 
 function Sheet({ children, onClose, tall }) {
   const kb = useKeyboard();
-  return <div onClick={onClose} style={{ position: 'fixed', left: 0, right: 0, top: kb.top, height: kb.height, zIndex: 100002, background: 'rgba(78,42,35,.45)', display: 'flex', alignItems: 'flex-end' }}><div className="soft-sheet" onClick={e => e.stopPropagation()} style={{ width: '100%', maxHeight: '92%', overflowY: 'auto', borderRadius: '34px 34px 0 0', background: '#FBEFCB', color: INK, padding: '22px 18px calc(22px + env(safe-area-inset-bottom))' }}>{children}</div></div>;
+  return createPortal(<div onClick={onClose} style={{ position: 'fixed', left: 0, right: 0, top: kb.top, height: kb.height, zIndex: 100002, background: 'rgba(78,42,35,.45)', display: 'flex', alignItems: 'flex-end' }}><div className="soft-sheet" onClick={e => e.stopPropagation()} style={{ width: '100%', maxHeight: '92%', overflowY: 'auto', borderRadius: '34px 34px 0 0', background: '#FBEFCB', color: INK, padding: '22px 18px calc(22px + env(safe-area-inset-bottom))' }}>{children}</div></div>, document.body);
 }
 const Swatches = ({ value, onPick }) => <div style={{ display: 'flex', gap: 10 }}>{PAPERS.map(c => <button key={c} data-paper={c} aria-label="Paper colour" onClick={() => onPick(c)} style={{ width: 38, height: 38, borderRadius: 999, background: c, border: value === c ? '3px solid #673C33' : '2px solid rgba(103,60,51,.25)' }} />)}</div>;
 
@@ -1589,3 +1597,5 @@ export function SoftPinSheet({ cloud, Avatar, idea, friends, isSaved, onToggleSa
 export function SoftRoamieFab({ onOpen, lift }) {
   return <button data-soft-roamie-fab aria-label="Ask Roamie" onClick={onOpen} className="pact-bob rounded-full" style={{ position: 'fixed', right: 16, bottom: `calc(${lift ? 168 : 92}px + env(safe-area-inset-bottom))`, zIndex: 58, border: 0, padding: 0, borderRadius: 999, background: 'linear-gradient(160deg,#FFE9E6,#F9D0CE)', width: 64, height: 64, display: 'grid', placeItems: 'center', boxShadow: '0 10px 22px rgba(103,60,51,.35), 0 0 0 3px #FBEFCB, 0 0 0 5px #D14C18' }}><RoamieFace size={52} mood="glad" /></button>;
 }
+
+export function SoftRoamieFace(p) { return <RoamieFace {...p} />; }

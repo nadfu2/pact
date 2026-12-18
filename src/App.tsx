@@ -7,7 +7,7 @@ import FrontPage, { JobFace } from './v10.jsx';
 import PushCheck from './push.jsx';
 import PlannerWizard from './planner.jsx';
 import { LOOK_KEY, readStoredLook, applyLook } from './look.js';
-import { SoftRoamieFab, SoftBoard, SoftPinSheet, guessKind, SoftJar, SoftTogether, SoftMe, SoftSettingsHub, SoftAppearance, IdeaFriends, SoftRecaps, Spark, SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera, Title } from './soft.jsx';
+import { SoftRoamieFab, SoftRoamieFace, SoftBoard, SoftPinSheet, guessKind, SoftJar, SoftTogether, SoftMe, SoftSettingsHub, SoftAppearance, IdeaFriends, SoftRecaps, Spark, SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera, Title } from './soft.jsx';
 import { InboxSheet, ShareSheet, ShareCard, TimeRequestPopup, ReplyBubble, SwipeRow, ArchiveSheet, packShare, packReply, parseShare, previewOf, shrinkPhoto } from './inbox.jsx';
 import { SITUATIONS, SIT_HINTS, presetPatch, hasSit, comfortOf, ZOOM, LifePanel, EnergyCard, CalmHome, JobHunt, TermPanel, RotaPanel, rotaEvents, CarePanel, BudgetCard, CirclePanel, priceNum, budgetLeft, budgetPass, dstr as gDstr } from './groups.jsx';
 import {
@@ -6541,7 +6541,7 @@ function AppInner({ onReset }) {
           return (<>
             <SoftHome c={{ allTasks: tasks, hr, name: accountInfo.name.split(' ')[0], todays, nextT, readyAt: nextT ? fromMins(readyStartFor(nextT, toMins(nextT.startTime), userProfile)) : '', cnt, addWater: () => setWater({ date: todayS, count: Math.min(40, cnt + 1) }), tomorrow,
               onPlan: () => { setPlannerMode('event'); setPlannerResultsStep(false); setPlannerOpen(true); }, onSchedule: () => setActiveTab('schedule'), onRoamie: () => setRoamieOpen(true),
-              onMood: () => setRoamieOpen(true), onEnergy: () => tap('energy'), onNote: () => tap('note'), onOpenTask: (t) => { setSelectedDateStr(t.date); setActiveTab('schedule'); setSheetTaskId(t.id); } }} />
+              onMood: () => setRoamieOpen(true), todayMood, onLogMood: (l, sc) => handleLogMood(l, sc), onEnergy: () => tap('energy'), onNote: () => tap('note'), onOpenTask: (t) => { setSelectedDateStr(t.date); setActiveTab('schedule'); setSheetTaskId(t.id); } }} />
             <div aria-hidden="true" style={{ height: 0, overflow: 'hidden' }}><LogHome variant="log" profile={userProfile} patch={patchProfile} today={todayS} water={water} setWater={setWater} waterGoal={WATER_GOAL} reading={reading} setReading={setReading} notes={homeNotes} setNotes={setHomeNotes} targets={weeklyTargets} setTargets={setWeeklyTargets} onPlan={() => { setPlannerMode('event'); setPlannerResultsStep(false); setPlannerOpen(true); }} jobSlot={null} /></div>
           </>);
         })()}
@@ -9561,7 +9561,7 @@ function AppInner({ onReset }) {
       {/* =========================================================
           ROAMIE AI ASSISTANT & BUG REPORT DRAWER
          ========================================================= */}
-      {lookNow === 'soft' && !plannerOpen && <SoftRoamieFab onOpen={() => setRoamieOpen(!roamieOpen)} lift={activeTab === 'ideas'} />}
+      {lookNow === 'soft' && !plannerOpen && !roamieOpen && <SoftRoamieFab onOpen={() => setRoamieOpen(!roamieOpen)} lift={activeTab === 'ideas'} />}
       <button
         onClick={() => setRoamieOpen(!roamieOpen)}
         data-roamie-fab
@@ -9678,17 +9678,17 @@ function AppInner({ onReset }) {
       )}
 
       {roamieOpen && (
-        <div className="fixed inset-x-0 mx-auto max-w-md min-[600px]:max-w-[640px] min-[820px]:max-w-[820px] bg-white border-t-2 border-purple-900 shadow-2xl z-40 p-4 space-y-3 overflow-y-auto" style={{ bottom: 'calc(64px + env(safe-area-inset-bottom, 0px))', maxHeight: 'calc(100dvh - 140px)' }}>
+        <div data-roamie-panel className="fixed inset-x-0 mx-auto max-w-md min-[600px]:max-w-[640px] min-[820px]:max-w-[820px] bg-white border-t-2 border-purple-900 shadow-2xl z-40 p-4 space-y-3 overflow-y-auto" style={{ bottom: 'calc(64px + env(safe-area-inset-bottom, 0px))', maxHeight: 'calc(100dvh - 140px)' }}>
           <div className="flex justify-between items-center border-b border-stone-200 pb-2">
             <div className="flex items-center gap-2">
-              <div className="w-7 h-7 flex items-center justify-center" style={{ border: '1.5px solid #673C33', background: '#FBF4E0' }}>
-                <RoamieBell size={22} />
+              <div data-roamie-avatar className="w-7 h-7 flex items-center justify-center" style={{ border: '1.5px solid #673C33', background: '#FBF4E0' }}>
+                {lookNow === 'soft' ? <SoftRoamieFace size={40} mood="glad" /> : <RoamieBell size={22} />}
               </div>
               <div>
                 <h4 className="text-xs font-medium uppercase tracking-wider">Roamie</h4>
                 <span className="text-[10px] text-stone-500 flex items-center gap-1" data-roamie-status={roamieStatus}>
                   <span className={`inline-block w-1.5 h-1.5 rounded-full ${roamieStatus === 'live' ? 'bg-emerald-600' : roamieStatus === 'unknown' ? 'bg-stone-400' : 'bg-rose-700'}`} />
-                  {roamieStatus === 'live' ? 'Planner + live search (AI)' : 'Planner + live search (places, facts, weather)'}
+                  {lookNow === 'soft' ? (roamieStatus === 'live' ? 'Here to help' : 'Here, in basic mode') : roamieStatus === 'live' ? 'Planner + live search (AI)' : 'Planner + live search (places, facts, weather)'}
                 </span>
                 <button data-search-test onClick={runSearchTest} disabled={searchTest.busy} className="block text-[10px] underline text-purple-900 mt-0.5">{searchTest.busy ? 'Testing...' : 'Test web search'}</button>
                 {searchTest.msg && <p data-search-test-result className="text-[10px] text-stone-600 leading-snug mt-0.5 max-w-[230px]">{searchTest.msg}</p>}
@@ -9699,7 +9699,7 @@ function AppInner({ onReset }) {
                 onClick={() => setRoamieBugMode(!roamieBugMode)}
                 className="px-2 py-0.5 bg-rose-700 text-white text-[10px] uppercase tracking-wider"
               >
-                {roamieBugMode ? 'Back to Chat' : 'Report Bug'}
+                {roamieBugMode ? 'Back to Chat' : (lookNow === 'soft' ? 'Report a bug' : 'Report Bug')}
               </button>
               <button onClick={() => setRoamieOpen(false)} className="text-stone-400 hover:text-slate-900">
                 <X size={16} />
@@ -9754,6 +9754,7 @@ function AppInner({ onReset }) {
                 {roamieMessages.map((msg, i) => (
                   <div
                     key={i}
+                    data-roamie-msg={msg.sender}
                     className={`p-2.5 text-xs leading-relaxed ${
                       msg.sender === 'roamie'
                         ? 'bg-[#FAF8F5] border-l-4 border-purple-800 text-slate-800'
@@ -9793,23 +9794,24 @@ function AppInner({ onReset }) {
                 )}
               </div>
 
-              <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+              <div data-roamie-chips className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                 {["What's on today?", 'When am I free tomorrow?', 'Book a run tomorrow at 7am', 'How are my targets?', "What's in my fridge?"].map(chip => (
-                  <button key={chip} type="button" disabled={roamieLoading} onClick={() => submitRoamie(chip)} className="shrink-0 px-2.5 py-1 border border-stone-300 bg-white text-[10px] text-slate-700 hover:border-purple-900">
+                  <button key={chip} data-roamie-chip type="button" disabled={roamieLoading} onClick={() => submitRoamie(chip)} className="shrink-0 px-2.5 py-1 border border-stone-300 bg-white text-[10px] text-slate-700 hover:border-purple-900">
                     {chip}
                   </button>
                 ))}
               </div>
-              <form onSubmit={handleSendRoamie} className="flex gap-1.5">
+              <form data-roamie-form onSubmit={handleSendRoamie} className="flex gap-1.5">
                 <input
                   type="text"
-                  placeholder="Ask or tell Roamie, e.g. 'book gym Friday 6pm'..."
+                  data-roamie-input
+                  placeholder={lookNow === 'soft' ? 'Ask Roamie anything' : "Ask or tell Roamie, e.g. 'book gym Friday 6pm'..."}
                   value={roamieInput}
                   onChange={e => setRoamieInput(e.target.value)}
                   className="flex-1 bg-[#FAF8F5] border border-stone-300 px-2.5 py-1.5 text-xs outline-none"
                 />
                 <button type="button" data-roamie-mic onClick={() => { setRoamieOpen(false); startVoice(); }} aria-label="Speak to add" className="px-2.5 border border-stone-300 text-purple-900"><Mic size={14} /></button>
-                <button type="submit" className="px-3 bg-purple-900 text-white">
+                <button type="submit" data-roamie-send aria-label="Send" className="px-3 bg-purple-900 text-white">
                   <Send size={13} />
                 </button>
               </form>
