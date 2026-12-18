@@ -4012,9 +4012,14 @@ function AppInner({ onReset }) {
   };
   const roamieBoxRef = useRef(null);
   useEffect(() => {
-    const el = roamieBoxRef.current;
-    if (el) el.scrollTop = el.scrollHeight;
-  }, [roamieMessages, roamieLoading, roamieOpen]);
+    const down = () => { const el = roamieBoxRef.current; if (el) el.scrollTop = el.scrollHeight; };
+    down();
+    // The full-screen panel is sized by CSS and the keyboard after this renders, so scroll again once it has settled.
+    const r = requestAnimationFrame(down); const t1 = setTimeout(down, 90); const t2 = setTimeout(down, 350);
+    const el = roamieBoxRef.current; let ro = null;
+    if (el && typeof ResizeObserver !== 'undefined') { ro = new ResizeObserver(down); ro.observe(el); }
+    return () => { cancelAnimationFrame(r); clearTimeout(t1); clearTimeout(t2); if (ro) ro.disconnect(); };
+  }, [roamieMessages, roamieLoading, roamieOpen, roamieKb.height]);
 
   const callGeminiWithSearch = async (userPrompt, systemInstructionText, structuredSchema = null, quick = false) => {
     // On Netlify the key lives server-side in /api/gemini (env var GEMINI_API_KEY).
