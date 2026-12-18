@@ -239,35 +239,65 @@ export function PostcardViewer({ items, Avatar, onClose, onDelete, cloud, signed
   const [note, setNote] = React.useState('');
   const selfieRef = React.useRef(null);
   const cur = items[i];
-  React.useEffect(() => { if (sheet) return undefined; const t = setTimeout(() => { if (i < items.length - 1) setI(i + 1); else onClose(); }, 5500); return () => clearTimeout(t); }, [i, items.length, sheet]); // eslint-disable-line
+  const [flip, setFlip] = React.useState(false);
+  const sx = React.useRef(null);
   const like = async () => { if (!cur || !cloud) return; try { const on = await cloud.toggleLike(cur.id); setLiked(l => ({ ...l, [cur.id]: on })); setNote(''); } catch (e) { setNote(reactSetup(e) === 'rsetup' ? 'Run UPGRADE_REACTIONS.sql to turn on likes and replies' : reactSetup(e)); } };
   const selfie = (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) setSheet({ photo: f }); };
   if (!cur) return null;
-  const go = (d) => { const n = i + d; if (n < 0) return; if (n >= items.length) onClose(); else setI(n); };
-  return createPortal(<div data-postcard-viewer role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, zIndex: 100002, background: '#4E2A23', color: '#FBEFCB' }}>
-    {cur.image ? <img src={cur.image} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} /> : <div style={{ position: 'absolute', inset: 0, background: TONE.for }} />}
-    <div style={{ position: 'absolute', inset: 0, background: 'linear-gradient(180deg,rgba(0,0,0,.45),transparent 25%,transparent 65%,rgba(0,0,0,.6))' }} />
-    <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '35%' }} onClick={() => go(-1)} />
-    <div style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: '65%' }} onClick={() => go(1)} />
-    <div style={{ position: 'absolute', left: 14, right: 14, top: 'calc(14px + env(safe-area-inset-top))', display: 'flex', gap: 5 }}>
-      {items.map((_, j) => <div key={j} style={{ flex: 1, height: 4, borderRadius: 2, background: j < i ? '#FBEFCB' : 'rgba(244,239,228,.35)', overflow: 'hidden' }}>{j === i && <div key={i} style={{ height: '100%', background: '#FBEFCB', animation: 'pactStory 5.5s linear forwards', animationPlayState: sheet ? 'paused' : 'running' }} />}</div>)}
+  const go = (d) => { const n = i + d; if (n < 0 || n >= items.length) return; setFlip(false); setI(n); };
+  const tags = String(cur.tags || '').split(',').map(x => x.trim()).filter(Boolean);
+  const who = cur.mine ? 'You' : (cur.display_name || cur.username || 'A friend');
+  const mark = new Date(cur.created_at || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).toUpperCase();
+  const tilt = i % 2 ? 1.6 : -1.8;
+  const circ = { width: 46, height: 46, borderRadius: 999, border: 0, flex: 'none', display: 'flex', alignItems: 'center', justifyContent: 'center', background: TONE.sand, color: INK };
+  return createPortal(<div data-postcard-viewer role="dialog" aria-modal="true" style={{ position: 'fixed', inset: 0, zIndex: 100002, background: '#FBEFCB', color: INK, display: 'flex', flexDirection: 'column', padding: 'calc(14px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom))', boxSizing: 'border-box' }}>
+    <style>{'@keyframes pactFlip{from{transform:rotateY(88deg)}to{transform:rotateY(0)}}@keyframes pactIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion: reduce){[data-pc-anim]{animation:none!important}}'}</style>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+      <div style={{ borderRadius: 999, overflow: 'hidden', width: 40, height: 40, flex: 'none' }}><Avatar src={cur.avatar} name={cur.display_name || cur.username} size={40} /></div>
+      <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontWeight: 800, fontSize: 15, lineHeight: 1.2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{cur.mine ? 'Your postcard' : `${who} sent you a postcard`}</div><div style={{ fontSize: 12, opacity: .75 }}>{ago(cur.created_at)} · {i + 1} of {items.length}</div></div>
+      <button aria-label="Close" data-postcard-close onClick={onClose} style={{ ...circ, width: 40, height: 40, fontSize: 22 }}>×</button>
     </div>
-    <style>{'@keyframes pactStory{from{width:0}to{width:100%}}'}</style>
-    <div style={{ position: 'absolute', left: 14, right: 14, top: 'calc(32px + env(safe-area-inset-top))', display: 'flex', alignItems: 'center', gap: 10, pointerEvents: 'none' }}>
-      <div style={{ borderRadius: 999, overflow: 'hidden', width: 40, height: 40, border: '2px solid rgba(255,255,255,.6)' }}><Avatar src={cur.avatar} name={cur.display_name || cur.username} size={36} /></div>
-      <div style={{ flex: 1 }}><b>{cur.mine ? 'You' : (cur.display_name || cur.username)}</b><div style={{ fontSize: 11, opacity: .8 }}>{ago(cur.created_at)}</div></div>
+    <div onTouchStart={(e) => { sx.current = e.touches[0].clientX; }} onTouchEnd={(e) => { if (sx.current == null) return; const dx = e.changedTouches[0].clientX - sx.current; sx.current = null; if (dx < -50) go(1); else if (dx > 50) go(-1); }} style={{ flex: 1, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', perspective: 1000 }}>
+      <div key={i} data-pc-anim style={{ animation: 'pactIn .35s ease', transform: `rotate(${tilt}deg)`, width: 'min(88vw, 340px)' }}>
+        <button data-postcard-card aria-label={flip ? 'Turn the postcard over to see the photo' : 'Turn the postcard over'} onClick={() => setFlip(f => !f)} style={{ all: 'unset', cursor: 'pointer', display: 'block', width: '100%', boxSizing: 'border-box' }}>
+          <div key={String(flip)} data-pc-anim style={{ animation: 'pactFlip .32s ease', background: '#FFFBEE', border: '0.5px solid rgba(103,60,51,.28)', borderRadius: 6, padding: 14, boxShadow: '0 14px 28px rgba(103,60,51,.22)', position: 'relative', boxSizing: 'border-box' }}>
+            {!flip ? <>
+              <div style={{ position: 'relative', height: 'min(46vh, 330px)', background: '#E8D3A8', borderRadius: 2, overflow: 'hidden' }}>
+                {cur.image && <img src={cur.image} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover' }} />}
+              </div>
+              <div aria-hidden="true" style={{ position: 'absolute', right: 8, top: 8, width: 54, height: 66, background: '#FBEFCB', border: '2px dashed #D14C18', boxSizing: 'border-box', transform: 'rotate(4deg)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><RoamieFace size={40} /></div>
+              <svg aria-hidden="true" width="78" height="78" viewBox="0 0 78 78" style={{ position: 'absolute', right: 66, top: 18, transform: 'rotate(-12deg)' }}><circle cx="39" cy="39" r="32" fill="none" stroke="#FFFBEE" strokeWidth="1.5" opacity=".85" /><text x="39" y="35" textAnchor="middle" fontSize="11" fontWeight="800" fill="#FFFBEE">THE PACT</text><text x="39" y="49" textAnchor="middle" fontSize="11" fill="#FFFBEE">{mark}</text></svg>
+              <div style={{ fontFamily: 'Georgia, "Times New Roman", serif', fontStyle: 'italic', fontSize: 19, lineHeight: 1.3, marginTop: 12, minHeight: 25, overflowWrap: 'anywhere' }}>{cur.body || ''}</div>
+            </> : <div style={{ display: 'flex', gap: 12, height: 'min(46vh, 330px)', minHeight: 250 }}>
+              <div style={{ flex: 1.3, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                <div style={{ fontFamily: 'Georgia, "Times New Roman", serif', fontStyle: 'italic', fontSize: 17, lineHeight: 1.5, overflowWrap: 'anywhere', overflow: 'hidden' }}>{cur.body || 'No message this time, just the photo.'}</div>
+                {tags.length > 0 && <div style={{ marginTop: 'auto', display: 'flex', flexWrap: 'wrap', gap: 6 }}>{tags.slice(0, 3).map(tg => <span key={tg} style={{ borderRadius: 999, padding: '5px 11px', fontSize: 12, fontWeight: 700, background: '#F8DFA0' }}>{tg}</span>)}</div>}
+              </div>
+              <div style={{ width: 1, background: 'rgba(103,60,51,.3)' }} />
+              <div style={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                <div aria-hidden="true" style={{ alignSelf: 'flex-end', width: 44, height: 54, border: '2px dashed #D14C18', marginBottom: 20, display: 'flex', alignItems: 'center', justifyContent: 'center' }}><RoamieFace size={34} /></div>
+                <div style={{ borderBottom: '1px solid rgba(103,60,51,.35)', fontSize: 13, paddingBottom: 3 }}>{cur.mine ? 'To my friends' : 'To you'}</div>
+                <div style={{ borderBottom: '1px solid rgba(103,60,51,.35)', height: 24 }} /><div style={{ borderBottom: '1px solid rgba(103,60,51,.35)', height: 24 }} />
+                <div style={{ fontSize: 12, opacity: .75, marginTop: 'auto', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>From {who}</div>
+              </div>
+            </div>}
+          </div>
+        </button>
+      </div>
     </div>
-    <button aria-label="Close" data-postcard-close onClick={onClose} style={{ position: 'absolute', right: 14, top: 'calc(32px + env(safe-area-inset-top))', width: 40, height: 40, borderRadius: 999, border: 0, background: 'rgba(0,0,0,.35)', color: '#fff', fontSize: 22 }}>×</button>
-    {cur.tags && <div style={{ position: 'absolute', left: 18, bottom: 'calc(160px + env(safe-area-inset-bottom))', display: 'flex', gap: 6, pointerEvents: 'none' }}>{String(cur.tags).split(',').filter(Boolean).map(tg => <span key={tg} style={{ borderRadius: 999, padding: '5px 11px', fontSize: 12, fontWeight: 800, background: 'rgba(244,239,228,.92)', color: '#673C33' }}>{tg === 'new' ? (cur.mine ? '✦ New for me' : '✦ New for them') : tg === 'outside' ? '☀ Outside' : tg}</span>)}</div>}
-    {cur.body && <div style={{ position: 'absolute', left: 18, right: 18, bottom: 'calc(96px + env(safe-area-inset-bottom))', fontSize: 18, fontWeight: 600, lineHeight: 1.3, textShadow: '0 1px 8px rgba(0,0,0,.5)', pointerEvents: 'none' }}>{cur.body}</div>}
-    {cur.mine && <button data-postcard-delete onClick={() => { onDelete(cur); }} style={{ position: 'absolute', right: 14, bottom: 'calc(160px + env(safe-area-inset-bottom))', border: 0, borderRadius: 999, padding: '9px 14px', background: 'rgba(0,0,0,.4)', color: '#fff', fontWeight: 700 }}>Delete</button>}
-    {cloud && signedIn && <div data-postcard-reply style={{ position: 'absolute', left: 14, right: 14, bottom: 'calc(18px + env(safe-area-inset-bottom))', display: 'flex', gap: 10, alignItems: 'center', zIndex: 3 }}>
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 14, margin: '4px 0 10px' }}>
+      <button aria-label="Previous postcard" data-postcard-prev onClick={() => go(-1)} style={{ ...circ, width: 34, height: 34, opacity: i > 0 ? 1 : .35, fontSize: 18 }}>‹</button>
+      <div style={{ fontSize: 12, opacity: .75, minWidth: 150, textAlign: 'center' }}>{flip ? 'Tap the card to turn it back' : 'Tap the card to turn it over'}</div>
+      <button aria-label="Next postcard" data-postcard-next onClick={() => (i < items.length - 1 ? go(1) : onClose())} style={{ ...circ, width: 34, height: 34, fontSize: 18 }}>›</button>
+    </div>
+    {cur.mine && <div style={{ textAlign: 'center', marginBottom: 8 }}><button data-postcard-delete onClick={() => { onDelete(cur); }} style={{ border: 0, background: 'none', fontWeight: 700, fontSize: 13, color: '#B33F12', padding: '4px 10px' }}>Delete this postcard</button></div>}
+    {cloud && signedIn && <div data-postcard-reply style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
       <input ref={selfieRef} data-postcard-selfie-input type="file" accept="image/*" capture="user" onChange={selfie} style={{ display: 'none' }} />
-      <button aria-label="Like" data-postcard-like aria-pressed={!!liked[cur.id]} onClick={like} style={{ width: 50, height: 50, borderRadius: 999, border: 0, background: liked[cur.id] ? '#D14C18' : 'rgba(0,0,0,.4)', color: '#fff', fontSize: 22, flex: 'none' }}>{liked[cur.id] ? '♥' : '♡'}</button>
-      <button data-postcard-replybtn onClick={() => setSheet({})} style={{ flex: 1, height: 50, borderRadius: 999, border: 0, background: 'rgba(0,0,0,.4)', color: '#FBEFCB', textAlign: 'left', padding: '0 18px', fontSize: 15 }}>{cur.mine ? 'See replies' : 'Reply…'}</button>
-      <button aria-label="Reply with a selfie" data-postcard-selfie onClick={() => selfieRef.current && selfieRef.current.click()} style={{ width: 50, height: 50, borderRadius: 999, border: 0, background: TONE.clay, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 'none' }}><CamIcon size={24} /></button>
+      <button aria-label="Like" data-postcard-like aria-pressed={!!liked[cur.id]} onClick={like} style={{ ...circ, width: 50, height: 50, background: liked[cur.id] ? '#D14C18' : TONE.sand, color: liked[cur.id] ? '#fff' : INK, fontSize: 22 }}>{liked[cur.id] ? '♥' : '♡'}</button>
+      <button data-postcard-replybtn onClick={() => setSheet({})} className="soft-sand" style={{ flex: 1, height: 50, borderRadius: 999, border: 0, background: TONE.sand, color: INK, textAlign: 'left', padding: '0 18px', fontSize: 15 }}>{cur.mine ? 'See replies' : 'Write back…'}</button>
+      <button aria-label="Reply with a selfie" data-postcard-selfie onClick={() => selfieRef.current && selfieRef.current.click()} style={{ ...circ, width: 50, height: 50, background: TONE.clay, color: '#fff' }}><CamIcon size={24} /></button>
     </div>}
-    {note && <div style={{ position: 'absolute', left: 14, right: 14, bottom: 'calc(80px + env(safe-area-inset-bottom))', zIndex: 3, fontSize: 12, background: 'rgba(0,0,0,.6)', borderRadius: 14, padding: '8px 12px' }}>{note}</div>}
+    {note && <div style={{ marginTop: 8, fontSize: 12, background: 'rgba(103,60,51,.12)', borderRadius: 14, padding: '8px 12px' }}>{note}</div>}
     {sheet && <CommentsSheet cloud={cloud} Avatar={Avatar} post={cur} initialPhoto={sheet.photo} title={cur.mine ? 'Replies' : 'Reply'} onClose={() => setSheet(null)} />}
   </div>, document.body);
 }
