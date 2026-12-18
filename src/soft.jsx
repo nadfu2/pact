@@ -49,13 +49,19 @@ export const useKeyboard = () => {
 const setupMsg = (e) => /post_item|my_postcards|edit_post|function|schema|kind|image/i.test(String(e && e.message)) ? 'Postcards need one setup step (UPGRADE_POSTCARDS.sql in Supabase)' : String((e && e.message) || e);
 
 // One tap: the camera button opens the phone camera, the photo goes straight to friends for 24 hours. Undo and caption afterwards.
-export function PostcardCamera({ cloud, signedIn, showFab }) {
+export function PostcardCamera({ cloud, signedIn, showFab, places = [] }) {
   const kb = useKeyboard();
   const ref = React.useRef(null);
   const [toast, setToast] = React.useState(null);
   const [capOpen, setCapOpen] = React.useState(false);
   const [capText, setCapText] = React.useState('');
-  React.useEffect(() => { const h = () => ref.current && ref.current.click(); window.addEventListener('pact-postcard', h); return () => window.removeEventListener('pact-postcard', h); }, []);
+  const pendingPlace = React.useRef(null);
+  const [placeOpen, setPlaceOpen] = React.useState(false);
+  const [choice, setChoice] = React.useState(null);
+  const [pnote, setPnote] = React.useState('');
+  const [other, setOther] = React.useState('');
+  const [pbusy, setPbusy] = React.useState(false);
+  React.useEffect(() => { const h = (e) => { pendingPlace.current = (e && e.detail && e.detail.place) || null; ref.current && ref.current.click(); }; window.addEventListener('pact-postcard', h); return () => window.removeEventListener('pact-postcard', h); }, []);
   React.useEffect(() => { if (!toast || toast.state === 'sending') return undefined; const t = setTimeout(() => { if (!capOpen) setToast(null); }, toast.state === 'err' ? 7000 : 9000); return () => clearTimeout(t); }, [toast, capOpen]);
   const onPick = async (e) => {
     const f = e.target.files && e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -64,27 +70,55 @@ export function PostcardCamera({ cloud, signedIn, showFab }) {
     try {
       const blob = await shrinkImage(f); const url = await cloud.uploadPostImage(blob);
       const id = await cloud.postItem({ kind: 'postcard', image: url });
-      setToast({ state: 'sent', id }); window.dispatchEvent(new Event('pact-feed-changed'));
+      const pl = pendingPlace.current; pendingPlace.current = null;
+      setToast({ state: 'sent', id, url }); window.dispatchEvent(new Event('pact-feed-changed'));
+      if (pl) { setChoice(pl); setPnote(''); setPlaceOpen(true); }
     } catch (err) { setToast({ state: 'err', msg: setupMsg(err) }); }
   };
   const undo = async () => { const id = toast && toast.id; setToast(null); setCapOpen(false); if (id) { try { await cloud.deletePost(id); window.dispatchEvent(new Event('pact-feed-changed')); } catch (e) { /* ignore */ } } };
+  const savePlace = async () => {
+    const url = toast && toast.url; if (!choice || !url || pbusy) return; setPbusy(true);
+    try { await cloud.addIdeaPhoto(choice.key, url, pnote.trim()); window.dispatchEvent(new Event('pact-places-changed')); setPlaceOpen(false); setToast({ state: 'placed', name: choice.name }); }
+    catch (e) { setPlaceOpen(false); setToast({ state: 'err', msg: placeSetup(e) ? 'Place photos need one setup step (UPGRADE_PLACE_PHOTOS.sql in Supabase)' : String((e && e.message) || e) }); }
+    setPbusy(false);
+  };
   const saveCap = async () => { const id = toast && toast.id; try { if (id && capText.trim()) await cloud.editPost(id, capText.trim()); window.dispatchEvent(new Event('pact-feed-changed')); } catch (e) { /* ignore */ } setCapOpen(false); setCapText(''); setToast(null); };
   return <>
     <input ref={ref} data-postcard-input type="file" accept="image/*" capture="environment" onChange={onPick} style={{ display: 'none' }} />
     {showFab && <button data-postcard-fab aria-label="Send a postcard" onClick={() => ref.current && ref.current.click()} style={{ position: 'fixed', right: 20, bottom: 'calc(96px + env(safe-area-inset-bottom))', zIndex: 60, width: 64, height: 64, borderRadius: 999, border: 0, background: TONE.clay, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: SH, cursor: 'pointer' }}><CamIcon size={28} /></button>}
-    {toast && <div data-postcard-toast role="status" className="soft-dark" style={{ position: 'fixed', left: 16, right: 16, bottom: kb.inset > 80 ? kb.inset + 12 : 'calc(170px + env(safe-area-inset-bottom))', zIndex: 100001, borderRadius: 26, padding: '14px 16px', background: toast.state === 'err' ? TONE.clay : TONE.for, color: '#FBEFCB', boxShadow: '0 14px 30px rgba(0,0,0,.35)' }}>
+    {toast && !placeOpen && <div data-postcard-toast role="status" className="soft-dark" style={{ position: 'fixed', left: 16, right: 16, bottom: kb.inset > 80 ? kb.inset + 12 : 'calc(170px + env(safe-area-inset-bottom))', zIndex: 100001, borderRadius: 26, padding: '14px 16px', background: toast.state === 'err' ? TONE.clay : TONE.for, color: '#FBEFCB', boxShadow: '0 14px 30px rgba(0,0,0,.35)' }}>
       {toast.state === 'sending' && <div style={{ fontWeight: 700 }}>Sending…</div>}
       {toast.state === 'err' && <div style={{ fontSize: 14, fontWeight: 600 }}>{toast.msg}</div>}
       {toast.state === 'sent' && !capOpen && <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <div style={{ flex: 1 }}><Big size={18}>Sent to your friends</Big><div style={{ fontSize: 12, opacity: .75, marginTop: 4 }}>Gone in 24 hours. Saved to your weekly recap.</div></div>
         <button data-postcard-undo onClick={undo} style={{ border: 0, borderRadius: 999, padding: '9px 14px', background: 'rgba(244,239,228,.18)', color: '#FBEFCB', fontWeight: 700 }}>Undo</button>
         <button data-postcard-caption className="soft-keep" onClick={() => setCapOpen(true)} style={{ border: 0, borderRadius: 999, padding: '9px 14px', background: '#FBEFCB', color: '#673C33', fontWeight: 700 }}>Caption</button>
+        <button data-postcard-place className="soft-keep" onClick={() => { setChoice(null); setPnote(''); setPlaceOpen(true); }} style={{ border: 0, borderRadius: 999, padding: '9px 14px', background: '#F8DFA0', color: '#673C33', fontWeight: 700 }}>Place</button>
       </div>}
+      {toast.state === 'placed' && <div data-postcard-placed style={{ fontWeight: 700 }}>Added to {toast.name}. Friends can see it there.</div>}
       {toast.state === 'sent' && capOpen && <div style={{ display: 'flex', gap: 8 }}>
         <input data-postcard-caption-input className="soft-field" autoFocus value={capText} onChange={e => setCapText(e.target.value.slice(0, 140))} placeholder="Add a caption" style={{ flex: 1, minWidth: 0, border: 0, borderRadius: 999, padding: '10px 14px', background: 'rgba(244,239,228,.95)', color: INK, fontSize: 15 }} />
         <button data-postcard-caption-save onClick={saveCap} style={{ border: 0, borderRadius: 999, padding: '10px 16px', background: TONE.clay, color: '#fff', fontWeight: 700 }}>Save</button>
       </div>}
     </div>}
+    {placeOpen && <Sheet onClose={() => setPlaceOpen(false)}>
+      <Big size={26}>Keep this on a place?</Big>
+      <div style={{ fontSize: 13.5, opacity: .75, margin: '6px 0 12px' }}>Optional. Your friends will see it on that place, even after the postcard disappears. Only your friends, and you can remove it any time.</div>
+      <div data-place-choices style={{ display: 'flex', flexWrap: 'wrap', gap: 8, maxHeight: 180, overflowY: 'auto' }}>
+        {places.slice(0, 40).map(pl => <button key={pl.key} data-place-choice onClick={() => setChoice(pl)} className={choice && choice.key === pl.key ? 'soft-dark' : 'soft-sand'} style={{ border: 0, borderRadius: 999, padding: '10px 14px', fontWeight: 700, fontSize: 13.5, textAlign: 'left', background: choice && choice.key === pl.key ? TONE.for : TONE.sand, color: choice && choice.key === pl.key ? '#FBEFCB' : INK }}>{pl.name}</button>)}
+        {choice && !places.some(x => x.key === choice.key) && <button className="soft-dark" style={{ border: 0, borderRadius: 999, padding: '10px 14px', fontWeight: 700, fontSize: 13.5, background: TONE.for, color: '#FBEFCB' }}>{choice.name}</button>}
+        {places.length === 0 && !choice && <div style={{ fontSize: 13, opacity: .7 }}>Save an idea or plan something somewhere first, or type a place below.</div>}
+      </div>
+      <form onSubmit={(e) => { e.preventDefault(); const n = other.trim(); if (n) { setChoice({ key: ('place:' + n.toLowerCase()).slice(0, 160), name: n }); setOther(''); } }} style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+        <input data-place-other className="soft-field" value={other} onChange={e => setOther(e.target.value.slice(0, 80))} placeholder="Somewhere else" enterKeyHint="done" style={{ flex: 1, minWidth: 0, border: 0, borderRadius: 999, padding: '12px 16px', fontSize: 16 }} />
+        <button type="submit" className="soft-light" style={{ border: 0, borderRadius: 999, padding: '0 18px', fontWeight: 700, background: '#673C33', color: '#FBEFCB' }}>Use</button>
+      </form>
+      <input data-place-note className="soft-field" value={pnote} onChange={e => setPnote(e.target.value.slice(0, 200))} placeholder="A tip for friends (optional)" style={{ width: '100%', boxSizing: 'border-box', border: 0, borderRadius: 999, padding: '12px 16px', fontSize: 16, marginTop: 10 }} />
+      <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+        <button data-place-save disabled={!choice || pbusy} onClick={savePlace} className="soft-light" style={{ flex: 1, border: 0, borderRadius: 999, padding: '14px 0', fontWeight: 700, background: TONE.clay, color: '#fff', opacity: choice ? 1 : .5 }}>{pbusy ? 'Adding…' : choice ? 'Add to ' + choice.name : 'Pick a place'}</button>
+        <button data-place-skip onClick={() => setPlaceOpen(false)} className="soft-sand" style={{ border: 0, borderRadius: 999, padding: '14px 20px', fontWeight: 700, background: TONE.sand, color: INK }}>Not now</button>
+      </div>
+    </Sheet>}
   </>;
 }
 
@@ -230,6 +264,11 @@ export function SoftHome({ c }) {
   const todayD = new Date().toISOString().slice(0, 10);
   const doneToday = jar.some(m => m.date === todayD);
   const openJar = () => window.dispatchEvent(new CustomEvent('pact-jar', { detail: {} }));
+  // After a plan with a place ends, a gentle prompt to send a postcard and keep it on that place.
+  const NUDGE_KEY = 'pact_place_nudge_v1';
+  const [nudged, setNudged] = React.useState(() => { try { return JSON.parse(localStorage.getItem(NUDGE_KEY) || '[]'); } catch (e) { return []; } });
+  const nudgeT = c.signedIn && c.placeKeyFor ? todays.find(t => t.location && t.status !== 'skipped' && tm(t.startTime) >= 0 && endOf(t) <= nowM && nowM - endOf(t) <= 300 && !nudged.includes(todayD + ':' + t.id)) : null;
+  const dismissNudge = (t) => { const n = [...nudged.slice(-30), todayD + ':' + t.id]; setNudged(n); try { localStorage.setItem(NUDGE_KEY, JSON.stringify(n)); } catch (e) { /* ignore */ } };
   // ---- Up next bar: what is on, or what is next, with get ready / leave / start times
   const focus = liveT || nextT;
   const startM = focus ? tm(focus.startTime) : -1;
@@ -276,8 +315,7 @@ export function SoftHome({ c }) {
       </div>
       <div data-soft-greeting style={{ margin: '0 2px 4px' }}><Big size={38} style={{ lineHeight: 1, color: '#673C33' }}>{hr < 12 ? 'Good morning' : hr < 18 ? 'Good afternoon' : 'Good evening'},{c.name ? <><br /><span style={{ color: '#D14C18' }}>{c.name}.</span></> : '.'}</Big></div>
 
-      <button data-soft-next data-soft-roamie-say onClick={() => (focus ? onOpenTask(focus) : onPlan())} className="soft-sand" style={{ border: 0, textAlign: 'left', color: '#673C33', borderRadius: 30, padding: '12px 14px 12px 8px', background: 'linear-gradient(160deg,#F9D0CE,#F6C6C3)', boxShadow: SH, display: 'flex', alignItems: 'center', gap: 6 }}>
-        <span style={{ flex: 'none', lineHeight: 0 }}><RoamieFace size={82} mood={hr >= 21 ? 'sleepy' : 'glad'} /></span>
+      <button data-soft-next data-soft-roamie-say onClick={() => (focus ? onOpenTask(focus) : onPlan())} className="soft-sand" style={{ border: 0, textAlign: 'left', color: '#673C33', borderRadius: 30, padding: '16px 18px', background: 'linear-gradient(160deg,#F9D0CE,#F6C6C3)', boxShadow: SH, display: 'flex', alignItems: 'center', gap: 6 }}>
         <span style={{ flex: 1, minWidth: 0 }}>
           {focus ? <>
             <span style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 6 }}><Cap style={{ opacity: .75 }}>{liveT ? 'On now' : 'Up next'}</Cap><span style={{ fontSize: 12, fontWeight: 800, color: '#B33F12' }}>{inTxt}</span></span>
@@ -297,6 +335,11 @@ export function SoftHome({ c }) {
         </span>
       </button>
 
+      {nudgeT && (() => { const pl = c.placeKeyFor(nudgeT.location); return <div data-soft-nudge className="soft-sand" style={{ borderRadius: 26, padding: '12px 12px 12px 16px', background: TONE.sand, boxShadow: SH, color: INK, display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontWeight: 800, fontSize: 15, lineHeight: 1.2 }}>How was {pl.name}?</div><div style={{ fontSize: 12, opacity: .75, marginTop: 2 }}>Send friends a postcard and keep it on the place.</div></div>
+        <button data-soft-nudge-go onClick={() => { dismissNudge(nudgeT); window.dispatchEvent(new CustomEvent('pact-postcard', { detail: { place: pl } })); }} aria-label="Take a photo" className="soft-light rounded-full" style={{ flex: 'none', width: 44, height: 44, border: 0, background: TONE.clay, color: '#fff', display: 'grid', placeItems: 'center' }}><CamIcon size={20} /></button>
+        <button data-soft-nudge-x onClick={() => dismissNudge(nudgeT)} aria-label="Not now" className="rounded-full" style={{ flex: 'none', width: 34, height: 34, border: 0, background: 'rgba(103,60,51,.1)', color: INK, fontSize: 18, lineHeight: 1 }}>×</button>
+      </div>; })()}
       <style>{'@keyframes pactLive{0%{box-shadow:0 0 0 0 rgba(209,76,24,.45)}100%{box-shadow:0 0 0 10px rgba(209,76,24,0)}}.pact-live-dot{animation:pactLive 1.8s ease-out infinite}@keyframes pactNow{0%{transform:scale(.8);opacity:.7}100%{transform:scale(1.9);opacity:0}}.pact-now-ring{animation:pactNow 1.8s ease-out infinite}@media (prefers-reduced-motion: reduce){.pact-now-ring,.pact-live-dot{animation:none}}'}</style>
       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0,1.52fr) minmax(0,1fr)', gap: 10, alignItems: 'stretch' }}>
         <div data-soft-hero className="soft-dark" style={{ background: TONE.for, borderRadius: 34, boxShadow: SH, position: 'relative', overflow: 'hidden', color: '#FBEFCB', minHeight: tileH }}>
@@ -476,6 +519,7 @@ export function SoftPlanBody({ cols, matching, canMatch, onToggleMatch, friends,
 // ---------- Ideas ----------
 export function SoftIdeas({ items, cat, cats, onCat, savedCount, showFavs, onFavs, onSearch, onOpen, onAdd, onFav, isFav, onSurprise, adventure, onBack, more, filters, photo, broken, setBroken, clip, cloud }) {
   const loves = useFriendLoves(cloud, items, !!(cloud && cloud.enabled));
+  const pics = usePlacePhotos(cloud, items, !!(cloud && cloud.enabled));
   const hero = items[0], rest = items.slice(1);
   const label = showFavs ? 'Saved' : cat;
   const chip = (on) => ({ border: 0, borderRadius: 999, padding: '10px 16px', fontWeight: 700, fontSize: 14, whiteSpace: 'nowrap', flexShrink: 0, background: on ? TONE.for : TONE.sand, color: on ? '#FBEFCB' : INK, boxShadow: on ? SH : '0 4px 10px rgba(103,60,51,.1), inset 0 1px 0 rgba(255,255,255,.5)' });
@@ -508,7 +552,7 @@ export function SoftIdeas({ items, cat, cats, onCat, savedCount, showFavs, onFav
       </div>}
       {filters.panel}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-        {rest.map((it, i) => { const tn = ['clay', 'sand', 'for', 'moss'][i % 4]; return <Tile key={it.id} tone={tn} data-idea-item onClick={() => onOpen(it)} style={{ minHeight: 130, borderRadius: 26, padding: 16 }}>
+        {rest.map((it, i) => { const pic = (pics[ideaKey(it)] || [])[0]; const tn = pic ? 'for' : ['clay', 'sand', 'for', 'moss'][i % 4]; return <Tile key={it.id} tone={tn} data-idea-item data-idea-has-photo={pic ? '1' : undefined} onClick={() => onOpen(it)} style={{ minHeight: 130, borderRadius: 26, padding: 16, ...(pic ? { backgroundImage: `linear-gradient(to top,rgba(30,14,10,.85),rgba(30,14,10,.1) 80%),url(${pic.image})`, backgroundSize: 'cover', backgroundPosition: 'center' } : {}) }}>
           <Cap>{it.sub1 ? String(it.sub1) : ''}</Cap><Big size={21} style={{ marginTop: 6, overflowWrap: 'anywhere' }}>{it.title}</Big><div style={{ fontSize: 11.5, opacity: .8, marginTop: 6 }}>{[it.distance, it.price].filter(Boolean).join(' · ')}</div>{lovedLabel(loves[ideaKey(it)]) && <div data-idea-loved style={{ marginTop: 6, fontSize: 11.5, fontWeight: 700 }}>♥ {lovedLabel(loves[ideaKey(it)])}</div>}
         </Tile>; })}
         {rest.length === 0 && <div style={{ gridColumn: '1 / -1', fontSize: 13, opacity: .7 }}>Nothing else here yet.</div>}
@@ -1019,6 +1063,22 @@ export function SoftRecaps({ cloud, Avatar, signedIn, tasks, onClose }) {
 
 // ---------- Ideas: what friends said ----------
 export const ideaKey = (it) => String((it && (it.placeId || (String(it.category || '') + ':' + String(it.title || '')))) || '').toLowerCase().slice(0, 160);
+export const PLACE_PHOTOS = {};
+const placeSetup = (e) => /idea_photos|add_idea_photo|function|schema/i.test(String(e && e.message));
+// Friends' photos kept on places (Ideas). Fills the shared PLACE_PHOTOS map: { [ideaKey]: [rows, newest first] }.
+export function usePlacePhotos(cloud, items, signedIn) {
+  const [, setTick] = React.useState(0);
+  const sig = (items || []).map(ideaKey).join('|');
+  React.useEffect(() => {
+    if (!signedIn || !cloud || !cloud.ideaPhotos) return undefined;
+    let live = true;
+    const keys = (items || []).map(ideaKey).filter(Boolean).slice(0, 60);
+    const load = () => { if (!keys.length) return; cloud.ideaPhotos(keys).then(rows => { if (!live) return; keys.forEach(k => { delete PLACE_PHOTOS[k]; }); rows.forEach(r => { (PLACE_PHOTOS[r.idea_key] || (PLACE_PHOTOS[r.idea_key] = [])).push(r); }); setTick(x => x + 1); window.dispatchEvent(new Event('pact-place-photos')); }).catch(() => {}); };
+    load(); window.addEventListener('pact-places-changed', load);
+    return () => { live = false; window.removeEventListener('pact-places-changed', load); };
+  }, [sig, signedIn]); // eslint-disable-line
+  return PLACE_PHOTOS;
+}
 const noteSetup = (e) => /idea_notes|set_idea_note|function|schema/i.test(String(e && e.message));
 
 // Chips for many ideas at once: returns { [key]: { loved: ['Maya', ...], notes: n } } for friends only.
@@ -1049,12 +1109,34 @@ export function IdeaFriends({ cloud, Avatar, idea, signedIn }) {
   const [err, setErr] = React.useState('');
   const load = React.useCallback(async () => { try { setRows(await cloud.ideaNotes([key])); setErr(''); } catch (e) { setRows([]); setErr(noteSetup(e) ? 'setup' : 'Could not load notes.'); } }, [key]); // eslint-disable-line
   React.useEffect(() => { if (signedIn && cloud && cloud.ideaNotes) load(); }, [load, signedIn]); // eslint-disable-line
+  const [pics, setPics] = React.useState(null);
+  const [picErr, setPicErr] = React.useState('');
+  const loadPics = React.useCallback(async () => { try { setPics(await cloud.ideaPhotos([key])); setPicErr(''); } catch (e) { setPics([]); setPicErr(placeSetup(e) ? 'setup' : ''); } }, [key]); // eslint-disable-line
+  React.useEffect(() => { if (!(signedIn && cloud && cloud.ideaPhotos)) return undefined; loadPics(); window.addEventListener('pact-places-changed', loadPics); return () => window.removeEventListener('pact-places-changed', loadPics); }, [loadPics, signedIn]); // eslint-disable-line
+  const removePic = async (id) => { try { await cloud.deleteIdeaPhoto(id); await loadPics(); window.dispatchEvent(new Event('pact-places-changed')); } catch (e) { /* ignore */ } };
   if (!signedIn || !cloud || !cloud.ideaNotes) return null;
   const mine = (rows || []).find(r => r.mine);
   const others = (rows || []).filter(r => !r.mine && (r.loved || r.note));
   const save = async (loved, note) => { if (busy) return; setBusy(true); try { await cloud.setIdeaNote(key, loved, note); await load(); } catch (e) { setErr(noteSetup(e) ? 'setup' : 'Could not save.'); } setBusy(false); };
   return (
     <div data-idea-friends className="soft-sand" style={{ marginTop: 12, borderRadius: 22, padding: 16, background: TONE.sand, color: INK }}>
+      <div data-place-photos>
+        <Cap>Photos from here</Cap>
+        {picErr === 'setup' && <div data-place-setup style={{ marginTop: 8, fontSize: 13 }}>Place photos need one setup step: run UPGRADE_PLACE_PHOTOS.sql in Supabase.</div>}
+        {pics && !picErr && pics.length === 0 && <div style={{ marginTop: 8, fontSize: 13, opacity: .75 }}>No photos yet. Be the first to add one from here.</div>}
+        {pics && pics.length > 0 && <div className="no-scrollbar" style={{ display: 'flex', gap: 10, overflowX: 'auto', marginTop: 10, paddingBottom: 2 }}>
+          {pics.map(r => <div key={r.id} data-place-photo style={{ flex: 'none', width: 96 }}>
+            <div style={{ position: 'relative', width: 96, height: 96 }}>
+              <img src={r.image} alt={'Photo from ' + (r.display_name || r.username || 'a friend')} loading="lazy" style={{ width: 96, height: 96, objectFit: 'cover', borderRadius: 20, display: 'block', background: '#F4D68C' }} />
+              {r.mine && <button data-place-photo-remove aria-label="Remove my photo" onClick={() => removePic(r.id)} style={{ position: 'absolute', right: 4, top: 4, width: 24, height: 24, borderRadius: 999, border: 0, background: 'rgba(30,14,10,.6)', color: '#FBEFCB', fontSize: 15, lineHeight: 1 }}>×</button>}
+            </div>
+            <div style={{ fontSize: 12, fontWeight: 700, marginTop: 5 }}>{r.mine ? 'You' : String(r.display_name || r.username || 'A friend').split(' ')[0]}</div>
+            {r.note && <div style={{ fontSize: 11.5, lineHeight: 1.25, opacity: .85, overflow: 'hidden', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 3, overflowWrap: 'anywhere' }}>{r.note}</div>}
+          </div>)}
+        </div>}
+        {!picErr && <button data-place-add onClick={() => window.dispatchEvent(new CustomEvent('pact-postcard', { detail: { place: { key, name: idea.title } } }))} className="soft-sand" style={{ marginTop: 10, border: 0, borderRadius: 999, padding: '10px 16px', fontWeight: 700, fontSize: 13, background: 'rgba(103,60,51,.12)', color: INK, display: 'inline-flex', alignItems: 'center', gap: 8 }}><CamIcon size={16} /> Add a photo from here</button>}
+      </div>
+      <div style={{ height: 1, background: 'rgba(103,60,51,.15)', margin: '14px 0 12px' }} />
       <Cap>What friends said</Cap>
       {err === 'setup' && <div data-idea-notes-setup style={{ marginTop: 8, fontSize: 13 }}>Friends' notes need one setup step: run UPGRADE_IDEA_NOTES.sql in Supabase.</div>}
       {err && err !== 'setup' && <div style={{ marginTop: 8, fontSize: 13 }}>{err}</div>}

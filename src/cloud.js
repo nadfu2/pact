@@ -163,6 +163,20 @@ export const cloud = {
     const out = {}; (data || []).forEach(r => { out[r.post_id] = { likes: r.likes, liked: r.liked, comments: r.comments }; });
     return out;
   },
+  async addIdeaPhoto(key, image, note) {
+    const { data, error } = await sb.rpc('add_idea_photo', { p_key: key, p_image: image, p_note: note || '' });
+    if (error) throw new Error(error.message || 'could not add photo');
+    return data;
+  },
+  async ideaPhotos(keys) {
+    const { data, error } = await sb.rpc('idea_photos_for', { p_keys: keys || [] });
+    if (error) throw new Error(error.message || 'photos unavailable');
+    return data || [];
+  },
+  async deleteIdeaPhoto(id) {
+    const { error } = await sb.rpc('delete_idea_photo', { p_id: id });
+    if (error) throw new Error(error.message || 'could not remove photo');
+  },
   async ideaNotes(keys) {
     const { data, error } = await sb.rpc('idea_notes_for', { p_keys: keys || [] });
     if (error) throw new Error(error.message || 'notes unavailable');

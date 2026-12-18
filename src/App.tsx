@@ -7,7 +7,7 @@ import FrontPage, { JobFace } from './v10.jsx';
 import PushCheck from './push.jsx';
 import PlannerWizard from './planner.jsx';
 import { LOOK_KEY, readStoredLook, applyLook } from './look.js';
-import { SoftRoamieFab, SoftRoamieFace, useKeyboard, SoftBoard, SoftPinSheet, guessKind, SoftJar, SoftTogether, SoftMe, SoftSettingsHub, SoftAppearance, IdeaFriends, SoftRecaps, Spark, SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera, Title } from './soft.jsx';
+import { PLACE_PHOTOS, ideaKey, SoftRoamieFab, SoftRoamieFace, useKeyboard, SoftBoard, SoftPinSheet, guessKind, SoftJar, SoftTogether, SoftMe, SoftSettingsHub, SoftAppearance, IdeaFriends, SoftRecaps, Spark, SoftHome, SoftPlanBody, SoftIdeas, SoftGrowth, SoftSubNav, SoftFriendWall, SoftFeed, SoftProfileCard, SoftWrapped, PostcardCamera, Title } from './soft.jsx';
 import { InboxSheet, ShareSheet, ShareCard, TimeRequestPopup, ReplyBubble, SwipeRow, ArchiveSheet, packShare, packReply, parseShare, previewOf, shrinkPhoto } from './inbox.jsx';
 import { SITUATIONS, SIT_HINTS, presetPatch, hasSit, comfortOf, ZOOM, LifePanel, EnergyCard, CalmHome, JobHunt, TermPanel, RotaPanel, rotaEvents, CarePanel, BudgetCard, CirclePanel, priceNum, budgetLeft, budgetPass, dstr as gDstr } from './groups.jsx';
 import {
@@ -2706,6 +2706,13 @@ const photoCache = {};
 const kmBetween = (a, b, c, d) => { const R = 6371, rad = Math.PI / 180, dl = (c - a) * rad, dn = (d - b) * rad; const x = Math.sin(dl / 2) ** 2 + Math.cos(a * rad) * Math.cos(c * rad) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)); };
 function useIdeaPhoto(idea) {
   const key = (idea.title || '') + '|' + (idea.lat != null ? idea.lat.toFixed(2) : '');
+  const [, setPlaceTick] = useState(0);
+  useEffect(() => { const h = () => setPlaceTick(x => x + 1); window.addEventListener('pact-place-photos', h); return () => window.removeEventListener('pact-place-photos', h); }, []);
+  const friendPic = idea && idea.title ? ((PLACE_PHOTOS[ideaKey(idea)] || [])[0] || {}).image : '';
+  const own = useIdeaPhotoBase(idea, key);
+  return friendPic || own;
+}
+function useIdeaPhotoBase(idea, key) {
   const [src, setSrc] = useState(idea.img || photoCache[key] || null);
   useEffect(() => {
     if (idea.img) { setSrc(idea.img); return; }
@@ -4283,6 +4290,16 @@ function AppInner({ onReset }) {
     .filter(item => budgetPass(item, budgetFilter, budgetLeft(userProfile)))
     .filter(item => String(item.city || 'Manchester').toLowerCase() === loc.city.toLowerCase())
     .filter(item => ideaMatchesFilters(item, activeFilterDefs));
+  // Places you can keep a postcard on: today's and this week's plans with a location, saved ideas, and the ideas on screen.
+  const placeChoices = (() => {
+    const out = []; const seen = new Set(); const pool = [...ideaListAll, ...favourites, ...ideasFeed.filter(i => String(i.city || 'Manchester').toLowerCase() === loc.city.toLowerCase()).slice(0, 40)];
+    const byTitle = {}; pool.forEach(i => { if (i && i.title) byTitle[String(i.title).trim().toLowerCase()] = i; });
+    const push = (key, name) => { if (!key || !name || seen.has(key) || out.length >= 40) return; seen.add(key); out.push({ key, name }); };
+    const wk = addDaysStr(todayDateStr(), -3);
+    tasks.filter(t => t.location && t.date >= wk && t.date <= todayDateStr() && t.status !== 'skipped').sort((a, b) => String(b.date + b.startTime).localeCompare(String(a.date + a.startTime))).forEach(t => { const nm = String(t.location).replace(/\s*\(.*\)\s*$/, '').trim(); const hit = byTitle[nm.toLowerCase()]; push(hit ? ideaKey(hit) : ('place:' + nm.toLowerCase()).slice(0, 160), nm); });
+    pool.forEach(i => push(ideaKey(i), i.title));
+    return out;
+  })();
   const [ideaSearch, setIdeaSearch] = useState('');
   const [ideaSearchRes, setIdeaSearchRes] = useState(null);   // null | { q, items, busy }
   const runIdeaSearch = async () => {
@@ -6540,7 +6557,7 @@ function AppInner({ onReset }) {
           const tomorrow = tasks.filter(t => t.date === addDaysStr(todayS, 1)).sort((a, b) => String(a.startTime).localeCompare(String(b.startTime)))[0];
           const tap = (k) => { const el = document.querySelector(`[data-log-btn="${k}"]`); if (el) el.click(); };
           return (<>
-            <SoftHome c={{ allTasks: tasks, hr, name: accountInfo.name.split(' ')[0], todays, nextT, readyAt: nextT ? fromMins(readyStartFor(nextT, toMins(nextT.startTime), userProfile)) : '', cnt, addWater: () => setWater({ date: todayS, count: Math.min(40, cnt + 1) }), tomorrow,
+            <SoftHome c={{ signedIn: !!(authUser && authUser.cloud), placeKeyFor: (loc) => { const nm = String(loc || '').replace(/\s*\(.*\)\s*$/, '').trim(); const hit = ideasFeed.find(i => String(i.title || '').trim().toLowerCase() === nm.toLowerCase()); return { key: hit ? ideaKey(hit) : ('place:' + nm.toLowerCase()).slice(0, 160), name: nm }; }, allTasks: tasks, hr, name: accountInfo.name.split(' ')[0], todays, nextT, readyAt: nextT ? fromMins(readyStartFor(nextT, toMins(nextT.startTime), userProfile)) : '', cnt, addWater: () => setWater({ date: todayS, count: Math.min(40, cnt + 1) }), tomorrow,
               onPlan: () => { setPlannerMode('event'); setPlannerResultsStep(false); setPlannerOpen(true); }, onSchedule: () => setActiveTab('schedule'), onRoamie: () => setRoamieOpen(true),
               onMood: () => setRoamieOpen(true), todayMood, onLogMood: (l, sc) => handleLogMood(l, sc), onEnergy: () => tap('energy'), onNote: () => tap('note'), onOpenTask: (t) => { setSelectedDateStr(t.date); setActiveTab('schedule'); setSheetTaskId(t.id); } }} />
             <div aria-hidden="true" style={{ height: 0, overflow: 'hidden' }}><LogHome variant="log" profile={userProfile} patch={patchProfile} today={todayS} water={water} setWater={setWater} waterGoal={WATER_GOAL} reading={reading} setReading={setReading} notes={homeNotes} setNotes={setHomeNotes} targets={weeklyTargets} setTargets={setWeeklyTargets} onPlan={() => { setPlannerMode('event'); setPlannerResultsStep(false); setPlannerOpen(true); }} jobSlot={null} /></div>
@@ -9557,7 +9574,7 @@ function AppInner({ onReset }) {
       {lookNow === 'soft' && pinIdea && authUser && authUser.cloud && <SoftPinSheet cloud={cloud} Avatar={Avatar} idea={pinIdea} friends={friendsList} isSaved={isFav(pinIdea)} onToggleSaved={() => toggleFav(pinIdea)} onClose={() => setPinIdea(null)} />}
       {lookNow === 'soft' && jarView && <SoftJar key={jarView.jarId || 'mine'} cloud={cloud} Avatar={Avatar} signedIn={!!(authUser && authUser.cloud)} jarId={jarView.jarId || null} friend={jarView.friend || null} friends={friendsList} onClose={() => setJarView(null)} onOpenJar={(d) => setJarView(d)} onInvite={(fr) => { setJarView(null); setInviteDraft({ taskId: '', friend: fr.name }); setInviteOut(null); setSocialSub('plans'); setActiveTab('social'); }} />}
       {lookNow === 'soft' && recapsOpen && <SoftRecaps cloud={cloud} Avatar={Avatar} signedIn={!!(authUser && authUser.cloud)} tasks={tasks} onClose={() => setRecapsOpen(false)} />}
-      {lookNow === 'soft' && <PostcardCamera cloud={cloud} signedIn={!!(authUser && authUser.cloud)} showFab={['ideas'].includes(activeTab) && !plannerOpen} />}
+      {lookNow === 'soft' && <PostcardCamera cloud={cloud} signedIn={!!(authUser && authUser.cloud)} showFab={['ideas'].includes(activeTab) && !plannerOpen} places={placeChoices} />}
 
       {/* =========================================================
           ROAMIE AI ASSISTANT & BUG REPORT DRAWER
